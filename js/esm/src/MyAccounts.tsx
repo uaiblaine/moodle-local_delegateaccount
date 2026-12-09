@@ -20,7 +20,7 @@ import {getMyAccounts} from './services/api';
 import type {AccountRow, MyAccountsProps} from './types';
 
 /**
- * The accounts.
+ * The cards of the accounts the current user may open, with their search and pager.
  *
  * @param props The first page and the texts of the page.
  * @returns The accounts.

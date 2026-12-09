@@ -50,8 +50,17 @@ class manager {
     /** Allow the person creating a delegation to choose whether to notify. */
     public const NOTIFICATION_OPTIONAL = 'optional';
 
+    /** Seconds a write waits for the lock of an authorised user before it is refused. */
+    public const LOCK_TIMEOUT = 10;
+
+    /** The latest time a delegation may start or end: the largest value of the INT(10) time columns on every database. */
+    public const MAX_TIME = 2147483647;
+
     /**
      * Returns active users who currently have permission to use delegated accounts.
+     *
+     * Active site administrators count as authorised. With a search, only the first 500 matching users
+     * (by last name) are checked, so an authorised user further down the order is not returned.
      *
      * @param string $search Optional search query.
      * @param int $limit Maximum number of users to return (0 means no limit).
@@ -67,15 +76,13 @@ class manager {
         $authorisedusers = [];
 
         if ($search !== '') {
-            $searchvalue = '%' . $DB->sql_like_escape($search) . '%';
+            [$searchsql, $params] = self::get_user_search_condition(['u'], $search);
             $sql = "SELECT $fields
                       FROM {user} u
                      WHERE u.deleted = 0 AND u.suspended = 0
-                       AND (" . $DB->sql_like($DB->sql_fullname('u.firstname', 'u.lastname'), ':search1', false) . " OR " .
-                                $DB->sql_like('u.username', ':search2', false) . ")
+                       AND $searchsql
                   ORDER BY u.lastname ASC, u.firstname ASC";
 
-            $params = ['search1' => $searchvalue, 'search2' => $searchvalue];
             $users = $DB->get_records_sql($sql, $params, 0, 500);
 
             $admins = get_admins();
@@ -171,32 +178,27 @@ class manager {
      * user, that user and the accounts already delegated to them.
      *
      * @param int $realuserid Authorised user the targets are for, or zero.
-     * @param string $search Optional name or email fragment.
+     * @param string $search Optional fragment of the name or of an identity field the current user may see.
      * @param int $limit Maximum number of options, or zero for no limit.
      * @return array<int, string> Full names indexed by user ID.
      */
     public static function get_delegated_account_options(int $realuserid = 0, string $search = '', int $limit = 0): array {
         global $DB;
 
-        $wheresql = 'deleted = 0 AND suspended = 0';
+        $wheresql = 'u.deleted = 0 AND u.suspended = 0';
         $params = [];
         if ($search !== '') {
-            $searchparam = '%' . $DB->sql_like_escape($search) . '%';
-            $wheresql .= ' AND (' . implode(' OR ', [
-                $DB->sql_like($DB->sql_fullname('firstname', 'lastname'), ':search1', false, false),
-                $DB->sql_like('email', ':search2', false, false),
-            ]) . ')';
-            $params['search1'] = $searchparam;
-            $params['search2'] = $searchparam;
+            [$searchsql, $params] = self::get_user_search_condition(['u'], $search);
+            $wheresql .= ' AND ' . $searchsql;
         }
 
         // Read a larger page than requested, so that the options left after exclusions still fill the limit.
-        $users = $DB->get_records_select(
-            'user',
-            $wheresql,
+        $users = $DB->get_records_sql(
+            "SELECT u.id, u.firstname, u.lastname, u.middlename, u.alternatename, u.firstnamephonetic, u.lastnamephonetic
+               FROM {user} u
+              WHERE $wheresql
+           ORDER BY u.lastname ASC, u.firstname ASC",
             $params,
-            'lastname ASC, firstname ASC',
-            'id, firstname, lastname, middlename, alternatename, firstnamephonetic, lastnamephonetic',
             0,
             $limit > 0 ? max($limit, 300) : 0
         );
@@ -295,16 +297,64 @@ class manager {
             return 'error_unauthorised';
         }
 
-        $target = $DB->get_record('user', ['id' => $targetuserid], 'id, deleted, suspended');
-        if (!$target || (int)$target->deleted !== 0 || (int)$target->suspended !== 0 || isguestuser($target)) {
-            return 'error_targetunavailable';
+        if (self::is_eligible_target($targetuserid)) {
+            return null;
         }
 
-        if (self::protect_privileged_targets() && is_siteadmin($targetuserid)) {
-            return 'error_privilegedtarget';
+        // Only the message depends on which part refused: an account that would pass but for the protection of
+        // administrators gets the message about that protection.
+        return self::is_eligible_target($targetuserid, false) ? 'error_privilegedtarget' : 'error_targetunavailable';
+    }
+
+    /**
+     * Returns the SQL condition an account must meet to be opened through a delegation, now.
+     *
+     * Not deleted, not suspended, not the guest account and, while administrators are protected, not a site
+     * administrator. The access check of every page and the lists of the accounts a person may open both read this
+     * condition, so a list never offers an account the check would refuse.
+     *
+     * @param string $alias Alias of the user table in the query.
+     * @param bool $withprivileged Whether the protection of site administrators is part of the condition.
+     * @param string $prefix Prefix of the parameter names, for a query that reads the condition more than once.
+     * @return array The SQL condition and its named parameters.
+     */
+    public static function get_eligible_target_condition(
+        string $alias,
+        bool $withprivileged = true,
+        string $prefix = 'eligible'
+    ): array {
+        global $CFG, $DB;
+
+        $condition = "$alias.deleted = 0 AND $alias.suspended = 0 AND $alias.id <> :{$prefix}guestid";
+        $params = ["{$prefix}guestid" => (int)($CFG->siteguest ?? 0)];
+        if ($withprivileged && self::protect_privileged_targets()) {
+            $adminids = array_filter(array_map('intval', explode(',', (string)$CFG->siteadmins)));
+            if ($adminids) {
+                [$adminsql, $adminparams] = $DB->get_in_or_equal($adminids, SQL_PARAMS_NAMED, "{$prefix}admin", false);
+                $condition .= " AND $alias.id $adminsql";
+                $params += $adminparams;
+            }
         }
 
-        return null;
+        return [$condition, $params];
+    }
+
+    /**
+     * Whether an account meets get_eligible_target_condition() now.
+     *
+     * @param int $userid Account identifier.
+     * @param bool $withprivileged Whether the protection of site administrators is part of the condition.
+     * @return bool Whether the account may be opened through a delegation.
+     */
+    private static function is_eligible_target(int $userid, bool $withprivileged = true): bool {
+        global $DB;
+
+        [$condition, $params] = self::get_eligible_target_condition('u', $withprivileged);
+
+        return $DB->record_exists_sql(
+            "SELECT 1 FROM {user} u WHERE u.id = :eligibleuserid AND $condition",
+            $params + ['eligibleuserid' => $userid]
+        );
     }
 
     /**
@@ -317,10 +367,9 @@ class manager {
 
         $delegationid = self::get_current_delegation_id((int)$USER->id, $targetuserid);
         \core\session\manager::loginas($targetuserid, \context_system::instance());
-        // The login-as session has a fresh user object, so the marker only exists inside the delegated session, as the
-        // loginascontext of Moodle does. A session cache cannot hold it: Moodle keeps session caches in the session
-        // object that existed before loginas() replaced it, so a value cached in this request would be lost.
-        // It holds the delegation, whose permission overrides apply to the session.
+        // The marker lives on the login-as $USER, like core's loginascontext, so it exists only inside the delegated session.
+        // A session cache cannot hold it: session cache entries belong to the user they were set for, and loginas() changes
+        // the user. Its value is the delegation whose permission overrides session_capabilities::apply() uses.
         $USER->local_delegateaccount_delegated = $delegationid > 0 ? $delegationid : true;
         if ($delegationid > 0) {
             self::remember_session($delegationid, session_id());
@@ -356,7 +405,7 @@ class manager {
         foreach ($cache->get_many($delegationids) as $delegationid => $sids) {
             foreach (array_keys($sids ?: []) as $sid) {
                 if ((string)$sid !== session_id()) {
-                    \core\session\manager::kill_session((string)$sid);
+                    \core\session\manager::destroy((string)$sid);
                 }
             }
             $cache->delete($delegationid);
@@ -365,6 +414,11 @@ class manager {
 
     /**
      * Logs out a delegated session whose delegation is no longer usable.
+     *
+     * A session is bound to the delegation it was opened under, not to the pair of people: once that delegation is
+     * revoked, a later delegation between the same people does not keep it open, even when the list of remembered
+     * sessions that end_sessions() reads was lost. A marker of true (no delegation id was known when the session
+     * started) keeps the check by pair.
      *
      * @return bool Whether the current session was ended.
      */
@@ -380,7 +434,10 @@ class manager {
         }
 
         $realuserid = (int)\core\session\manager::get_realuser()->id;
-        if (self::get_delegated_access_error($realuserid, (int)$USER->id) === null) {
+        $marker = $USER->local_delegateaccount_delegated;
+        $samedelegation = !is_int($marker) || $marker <= 0
+            || $marker === self::get_current_delegation_id($realuserid, (int)$USER->id);
+        if ($samedelegation && self::get_delegated_access_error($realuserid, (int)$USER->id) === null) {
             return false;
         }
 
@@ -404,16 +461,39 @@ class manager {
      * @param array $delegateduserids Array of delegated account user IDs.
      * @param array $options Delegation period and notification options.
      * @return int Number of successfully created delegations.
+     * @throws \moodle_exception When the request breaks a rule of the site or the lock cannot be taken.
      */
     public static function create_delegations(
         array $realuserids,
         array $delegateduserids,
         array $options = []
     ): int {
+        return count(self::create_delegation_pairs($realuserids, $delegateduserids, $options));
+    }
+
+    /**
+     * Creates delegations between multiple real users and multiple delegated accounts, and says which ones it created.
+     *
+     * The whole request is bounded before anything is built from it: the number of pairs asked for, not the number
+     * left after the existing ones, is held against the bulk limit. The per-person limit and the pairs that already
+     * exist are read again under the lock of every authorised user involved, so two requests at once can neither pass
+     * the limit together nor both insert one pair; a pair that exists by then is left as it is.
+     *
+     * @param array $realuserids Array of real user IDs.
+     * @param array $delegateduserids Array of delegated account user IDs.
+     * @param array $options Delegation period and notification options.
+     * @return array<string, int> Identifiers of the delegations this call created, by "realuserid:delegateduserid".
+     * @throws \moodle_exception When the request breaks a rule of the site or the lock cannot be taken.
+     */
+    public static function create_delegation_pairs(
+        array $realuserids,
+        array $delegateduserids,
+        array $options = []
+    ): array {
         global $DB, $USER;
 
         if (empty($realuserids) || empty($delegateduserids)) {
-            return 0;
+            return [];
         }
 
         $now = time();
@@ -427,56 +507,57 @@ class manager {
 
         $realuserids = array_values(array_unique(array_map('intval', $realuserids)));
         $delegateduserids = array_values(array_unique(array_map('intval', $delegateduserids)));
+        self::validate_bulk_operation_count(count($realuserids) * count($delegateduserids));
         self::validate_users($realuserids, $delegateduserids);
 
-        $existingmap = self::get_current_delegation_ids($realuserids, $delegateduserids);
-
-        $candidates = [];
-        $newcounts = [];
-        foreach ($realuserids as $realid) {
-            foreach ($delegateduserids as $delid) {
-                if ($realid === $delid || isset($existingmap[$realid . ':' . $delid])) {
-                    continue;
-                }
-
-                $candidates[] = (object) [
-                    'realuserid' => $realid,
-                    'delegateduserid' => $delid,
-                ];
-                $newcounts[$realid] = ($newcounts[$realid] ?? 0) + 1;
-            }
-        }
-
-        self::validate_bulk_operation_count(count($candidates));
-        self::validate_delegation_limit($newcounts);
-
-        $count = 0;
         $createddelegations = [];
-        $transaction = $DB->start_delegated_transaction();
+        $locks = self::lock_authorised_users($realuserids);
+        try {
+            $existingmap = self::get_current_delegation_ids($realuserids, $delegateduserids);
 
-        foreach ($candidates as $candidate) {
-            $record = new \stdClass();
-            $record->realuserid = $candidate->realuserid;
-            $record->delegateduserid = $candidate->delegateduserid;
-            $record->timecreated = $now;
-            $record->usercreated = (int) $USER->id;
-            $record->timestart = $timestart;
-            $record->timeend = $timeend;
-            $record->timemodified = $now;
-            $record->usermodified = (int) $USER->id;
-            $record->timerevoked = 0;
-            $record->userrevoked = 0;
-            $record->activekey = 0;
-            $record->notificationmode = $notificationmode;
-            $record->timenotified = 0;
+            $candidates = [];
+            $newcounts = [];
+            foreach ($realuserids as $realid) {
+                foreach ($delegateduserids as $delid) {
+                    if ($realid === $delid || isset($existingmap[$realid . ':' . $delid])) {
+                        continue;
+                    }
 
-            $record->id = (int) $DB->insert_record('local_delegateaccount', $record);
-            self::trigger_event('delegation_created', $record, (int) $USER->id);
-            $createddelegations[] = $record;
-            $count++;
+                    $candidates[] = (object) [
+                        'realuserid' => $realid,
+                        'delegateduserid' => $delid,
+                    ];
+                    $newcounts[$realid] = ($newcounts[$realid] ?? 0) + 1;
+                }
+            }
+
+            self::validate_delegation_limit($newcounts);
+
+            $transaction = $DB->start_delegated_transaction();
+            foreach ($candidates as $candidate) {
+                $record = new \stdClass();
+                $record->realuserid = $candidate->realuserid;
+                $record->delegateduserid = $candidate->delegateduserid;
+                $record->timecreated = $now;
+                $record->usercreated = (int) $USER->id;
+                $record->timestart = $timestart;
+                $record->timeend = $timeend;
+                $record->timemodified = $now;
+                $record->usermodified = (int) $USER->id;
+                $record->timerevoked = 0;
+                $record->userrevoked = 0;
+                $record->activekey = 0;
+                $record->notificationmode = $notificationmode;
+                $record->timenotified = 0;
+
+                $record->id = (int) $DB->insert_record('local_delegateaccount', $record);
+                self::trigger_event('delegation_created', $record, (int) $USER->id);
+                $createddelegations[$record->realuserid . ':' . $record->delegateduserid] = $record;
+            }
+            $transaction->allow_commit();
+        } finally {
+            self::release_locks($locks);
         }
-
-        $transaction->allow_commit();
 
         foreach ($createddelegations as $delegation) {
             notification_manager::notify(
@@ -486,7 +567,45 @@ class manager {
             );
         }
 
-        return $count;
+        return array_map(fn(\stdClass $delegation): int => (int)$delegation->id, $createddelegations);
+    }
+
+    /**
+     * Takes the lock of every authorised user a write changes the delegations of.
+     *
+     * The locks are taken in the order of the identifiers, so two writes that share people wait for each other
+     * instead of each holding a lock the other needs.
+     *
+     * @param int[] $realuserids Authorised user identifiers.
+     * @return \core\lock\lock[] The locks taken, to give to release_locks().
+     * @throws \moodle_exception error_locktimeout when one of them cannot be taken within LOCK_TIMEOUT seconds.
+     */
+    private static function lock_authorised_users(array $realuserids): array {
+        $realuserids = array_values(array_unique(array_map('intval', $realuserids)));
+        sort($realuserids);
+        $factory = \core\lock\lock_config::get_lock_factory('local_delegateaccount');
+        $locks = [];
+        foreach ($realuserids as $realuserid) {
+            $lock = $factory->get_lock('realuser_' . $realuserid, self::LOCK_TIMEOUT);
+            if (!$lock) {
+                self::release_locks($locks);
+                throw new \moodle_exception('error_locktimeout', 'local_delegateaccount');
+            }
+            $locks[] = $lock;
+        }
+
+        return $locks;
+    }
+
+    /**
+     * Releases the locks lock_authorised_users() took.
+     *
+     * @param \core\lock\lock[] $locks Locks.
+     */
+    private static function release_locks(array $locks): void {
+        foreach (array_reverse($locks) as $lock) {
+            $lock->release();
+        }
     }
 
     /**
@@ -523,30 +642,37 @@ class manager {
         $delegationids = array_values(array_unique(array_map('intval', $delegationids)));
         self::validate_bulk_operation_count(count($delegationids));
         [$inorsql, $params] = $DB->get_in_or_equal($delegationids, SQL_PARAMS_NAMED, 'delegation');
-        $records = $DB->get_records_select(
-            'local_delegateaccount',
-            "id $inorsql AND activekey = 0",
-            $params
-        );
-
-        if (empty($records)) {
+        $select = "id $inorsql AND activekey = 0";
+        $realuserids = $DB->get_fieldset_select('local_delegateaccount', 'DISTINCT realuserid', $select, $params);
+        if (empty($realuserids)) {
             return 0;
         }
 
-        $now = time();
-        $revokeddelegations = [];
-        $transaction = $DB->start_delegated_transaction();
-        foreach ($records as $record) {
-            $record->timerevoked = $now;
-            $record->userrevoked = (int)$USER->id;
-            $record->timemodified = $now;
-            $record->usermodified = (int)$USER->id;
-            $record->activekey = (int)$record->id;
-            $DB->update_record('local_delegateaccount', $record);
-            self::trigger_event('delegation_revoked', $record, (int)$USER->id);
-            $revokeddelegations[] = $record;
+        // Under the locks the updates take, and read again inside them: an update that read a row before the revocation
+        // would otherwise write it back whole, undoing the revocation.
+        $locks = self::lock_authorised_users($realuserids);
+        try {
+            $records = $DB->get_records_select('local_delegateaccount', $select, $params);
+            $now = time();
+            $revokeddelegations = [];
+            $transaction = $DB->start_delegated_transaction();
+            foreach ($records as $record) {
+                $record->timerevoked = $now;
+                $record->userrevoked = (int)$USER->id;
+                $record->timemodified = $now;
+                $record->usermodified = (int)$USER->id;
+                $record->activekey = (int)$record->id;
+                $DB->update_record('local_delegateaccount', $record);
+                self::trigger_event('delegation_revoked', $record, (int)$USER->id);
+                $revokeddelegations[] = $record;
+            }
+            $transaction->allow_commit();
+        } finally {
+            self::release_locks($locks);
         }
-        $transaction->allow_commit();
+        if (empty($revokeddelegations)) {
+            return 0;
+        }
 
         // The sessions that are open through them end now, not at their next request.
         self::end_sessions(array_map(fn(\stdClass $delegation): int => (int)$delegation->id, $revokeddelegations));
@@ -570,6 +696,7 @@ class manager {
      * @param int $timeend Unix timestamp when access ends, or zero for no end date.
      * @param string $notificationmode Site, always, or never.
      * @return bool Whether an active delegation was updated.
+     * @throws \moodle_exception When the change breaks a rule of the site or the lock cannot be taken.
      */
     public static function update_delegation(
         int $delegationid,
@@ -581,20 +708,30 @@ class manager {
 
         self::validate_period($timestart, $timeend);
         $notificationmode = self::resolve_notification_mode($notificationmode);
-        $record = $DB->get_record('local_delegateaccount', ['id' => $delegationid, 'activekey' => 0]);
-
-        if ($record === false) {
+        $realuserid = $DB->get_field('local_delegateaccount', 'realuserid', ['id' => $delegationid, 'activekey' => 0]);
+        if ($realuserid === false) {
             return false;
         }
-        self::validate_update([$record], $timeend);
 
-        $record->timestart = $timestart;
-        $record->timeend = $timeend;
-        $record->notificationmode = $notificationmode;
-        $record->timemodified = time();
-        $record->usermodified = (int)$USER->id;
-        $DB->update_record('local_delegateaccount', $record);
-        self::trigger_event('delegation_updated', $record, (int)$USER->id);
+        $locks = self::lock_authorised_users([(int)$realuserid]);
+        try {
+            // Read again under the lock: the delegation may have been revoked, and the limit counted, meanwhile.
+            $record = $DB->get_record('local_delegateaccount', ['id' => $delegationid, 'activekey' => 0]);
+            if ($record === false) {
+                return false;
+            }
+            self::validate_update([$record], $timeend);
+
+            $record->timestart = $timestart;
+            $record->timeend = $timeend;
+            $record->notificationmode = $notificationmode;
+            $record->timemodified = time();
+            $record->usermodified = (int)$USER->id;
+            $DB->update_record('local_delegateaccount', $record);
+            self::trigger_event('delegation_updated', $record, (int)$USER->id);
+        } finally {
+            self::release_locks($locks);
+        }
 
         return true;
     }
@@ -608,6 +745,7 @@ class manager {
      * @param int $timeend Unix timestamp when access ends, or zero for no end date.
      * @param string $notificationmode Site, always, or never.
      * @return int Number of updated delegations.
+     * @throws \moodle_exception When the change breaks a rule of the site or the lock cannot be taken.
      */
     public static function update_delegations(
         array $delegationids,
@@ -633,24 +771,35 @@ class manager {
             $select .= ' AND realuserid = :realuserid';
             $params['realuserid'] = $realuserid;
         }
-        $records = $DB->get_records_select('local_delegateaccount', $select, $params);
-        if (count($records) !== count($delegationids)) {
+        $realuserids = $DB->get_fieldset_select('local_delegateaccount', 'realuserid', $select, $params);
+        if (count($realuserids) !== count($delegationids)) {
             throw new \moodle_exception('error_invaliddelegations', 'local_delegateaccount');
         }
-        self::validate_update($records, $timeend);
 
-        $now = time();
-        $transaction = $DB->start_delegated_transaction();
-        foreach ($records as $record) {
-            $record->timestart = $timestart;
-            $record->timeend = $timeend;
-            $record->notificationmode = $notificationmode;
-            $record->timemodified = $now;
-            $record->usermodified = (int)$USER->id;
-            $DB->update_record('local_delegateaccount', $record);
-            self::trigger_event('delegation_updated', $record, (int)$USER->id);
+        $locks = self::lock_authorised_users($realuserids);
+        try {
+            // Read again under the locks: a delegation may have been revoked, and the limit counted, meanwhile.
+            $records = $DB->get_records_select('local_delegateaccount', $select, $params);
+            if (count($records) !== count($delegationids)) {
+                throw new \moodle_exception('error_invaliddelegations', 'local_delegateaccount');
+            }
+            self::validate_update($records, $timeend);
+
+            $now = time();
+            $transaction = $DB->start_delegated_transaction();
+            foreach ($records as $record) {
+                $record->timestart = $timestart;
+                $record->timeend = $timeend;
+                $record->notificationmode = $notificationmode;
+                $record->timemodified = $now;
+                $record->usermodified = (int)$USER->id;
+                $DB->update_record('local_delegateaccount', $record);
+                self::trigger_event('delegation_updated', $record, (int)$USER->id);
+            }
+            $transaction->allow_commit();
+        } finally {
+            self::release_locks($locks);
         }
-        $transaction->allow_commit();
 
         return count($records);
     }
@@ -713,7 +862,10 @@ class manager {
     }
 
     /**
-     * Retrieves the target accounts a specific real user has been delegated to.
+     * Retrieves the target accounts a specific real user has been delegated to and may open now.
+     *
+     * The accounts meet get_eligible_target_condition(), the condition get_delegated_access_error() applies when one
+     * is opened.
      *
      * @param int $realuserid The real user ID.
      * @param int $limit Maximum number of accounts to return, or zero for all accounts.
@@ -723,6 +875,7 @@ class manager {
         global $DB;
 
         $userfields = \core_user\fields::for_name()->get_sql('u', false, '', '', false)->selects;
+        [$eligiblesql, $params] = self::get_eligible_target_condition('u');
 
         $sql = "SELECT da.id, da.delegateduserid, $userfields
                   FROM {local_delegateaccount} da
@@ -731,12 +884,11 @@ class manager {
                    AND da.activekey = 0
                    AND da.timestart <= :timestartnow
                    AND (da.timeend = 0 OR da.timeend > :timeendnow)
-                   AND u.deleted = 0
-                   AND u.suspended = 0
+                   AND $eligiblesql
               ORDER BY u.lastname, u.firstname, u.id";
 
         $now = time();
-        return $DB->get_records_sql($sql, [
+        return $DB->get_records_sql($sql, $params + [
             'realuserid' => $realuserid,
             'timestartnow' => $now,
             'timeendnow' => $now,
@@ -769,19 +921,9 @@ class manager {
             $params['realuserid'] = $realuserid;
         }
         if ($search !== '') {
-            $searchvalue = '%' . $DB->sql_like_escape($search) . '%';
-            $searchparts = [];
-            foreach (
-                [
-                    'u1.firstname', 'u1.lastname', 'u1.username', 'u1.email',
-                    'u2.firstname', 'u2.lastname', 'u2.username', 'u2.email',
-                ] as $index => $field
-            ) {
-                $paramname = 'search' . $index;
-                $searchparts[] = $DB->sql_like($field, ':' . $paramname, false);
-                $params[$paramname] = $searchvalue;
-            }
-            $where[] = '(' . implode(' OR ', $searchparts) . ')';
+            [$searchsql, $searchparams] = self::get_user_search_condition(['u1', 'u2'], $search);
+            $where[] = $searchsql;
+            $params += $searchparams;
         }
 
         $now = time();
@@ -833,6 +975,38 @@ class manager {
         }
 
         return ['total' => $total, 'delegations' => array_values($records)];
+    }
+
+    /**
+     * Returns the SQL condition of a search for people: their full name, or an identity field the current user may see.
+     *
+     * Which identity fields count is decided by {@see local\identity::search_fields()}, as core decides which ones a
+     * list shows, so a search never tells apart people by a field the searcher could not read.
+     *
+     * @param string[] $aliases Aliases of the user tables searched; a row matches when any of them matches.
+     * @param string $search Text searched for, anywhere in a field.
+     * @return array The SQL condition, in parentheses, and its named parameters.
+     */
+    public static function get_user_search_condition(array $aliases, string $search): array {
+        global $DB;
+
+        $fields = local\identity::search_fields(\context_system::instance());
+        $value = '%' . $DB->sql_like_escape($search) . '%';
+        $parts = [];
+        $params = [];
+        foreach (array_values($aliases) as $index => $alias) {
+            $columns = [$DB->sql_fullname("$alias.firstname", "$alias.lastname")];
+            foreach ($fields as $field) {
+                $columns[] = "$alias.$field";
+            }
+            foreach ($columns as $position => $column) {
+                $name = "usersearch{$index}_{$position}";
+                $parts[] = $DB->sql_like($column, ':' . $name, false, false);
+                $params[$name] = $value;
+            }
+        }
+
+        return ['(' . implode(' OR ', $parts) . ')', $params];
     }
 
     /**
@@ -1027,6 +1201,12 @@ class manager {
      * @return array|null The string identifier and its parameter, or null when the period is allowed.
      */
     private static function get_period_problem(int $timestart, int $timeend): ?array {
+        // Every status test and every SQL filter reads timeend as zero (no end) or a positive time: a negative end would
+        // read as current here and as not current in every list, past the limits below. A time past MAX_TIME does not fit
+        // the columns: PostgreSQL refuses it and MariaDB without strict mode stores the largest value, an end never reached.
+        if ($timestart <= 0 || $timeend < 0 || $timestart > self::MAX_TIME || $timeend > self::MAX_TIME) {
+            return ['error_invalidtime', null];
+        }
         if ($timeend > 0 && $timeend <= $timestart) {
             return ['error_invalidperiod', null];
         }
@@ -1062,11 +1242,9 @@ class manager {
      *
      * @param int $timestart Unix timestamp when access starts.
      * @param int $timeend Unix timestamp when access ends, or zero for no end date.
+     * @throws \moodle_exception When the period is not allowed.
      */
     private static function validate_period(int $timestart, int $timeend): void {
-        if ($timestart <= 0) {
-            throw new \coding_exception('A delegation must have a start date.');
-        }
         if ($problem = self::get_period_problem($timestart, $timeend)) {
             throw new \moodle_exception($problem[0], 'local_delegateaccount', '', $problem[1]);
         }
@@ -1139,7 +1317,7 @@ class manager {
             }
         }
 
-        // Bulk capability preloading to avoid N+1 queries inside loops.
+        // The site administrators are read once; has_capability() is still checked per authorised user.
         $syscontext = \context_system::instance();
         $adminmap = [];
         foreach (get_admins() as $admin) {
@@ -1207,13 +1385,15 @@ class manager {
 
         [$inorsql, $params] = $DB->get_in_or_equal(array_keys($newcounts), SQL_PARAMS_NAMED, 'realuser');
         $params['timeendnow'] = time();
+        // A delegation to a deleted account no longer counts, whether or not its row was removed with the account.
         $existingcounts = $DB->get_records_sql_menu(
-            "SELECT realuserid, COUNT(1)
-               FROM {local_delegateaccount}
-              WHERE realuserid $inorsql
-                AND activekey = 0
-                AND (timeend = 0 OR timeend > :timeendnow)
-           GROUP BY realuserid",
+            "SELECT da.realuserid, COUNT(1)
+               FROM {local_delegateaccount} da
+               JOIN {user} u ON u.id = da.delegateduserid AND u.deleted = 0
+              WHERE da.realuserid $inorsql
+                AND da.activekey = 0
+                AND (da.timeend = 0 OR da.timeend > :timeendnow)
+           GROUP BY da.realuserid",
             $params
         );
 
@@ -1281,13 +1461,21 @@ class manager {
     /**
      * Reads a boolean plugin configuration value.
      *
+     * Only the value a checkbox stores for the other state changes the default: a setting that is on by default is off
+     * only for an explicit '0', and one that is off by default is on only for '1'. An empty or unexpected value, as an
+     * import or a hand-edited configuration can leave, keeps the default.
+     *
      * @param string $name Configuration name.
      * @param bool $default Default value when the setting is absent.
      * @return bool Configured boolean value.
      */
-    private static function get_config_bool(string $name, bool $default): bool {
+    public static function get_config_bool(string $name, bool $default): bool {
         $value = get_config('local_delegateaccount', $name);
-        return $value === false ? $default : (bool) $value;
+        if ($value === false) {
+            return $default;
+        }
+
+        return $default ? (string)$value !== '0' : (string)$value === '1';
     }
 
     /**

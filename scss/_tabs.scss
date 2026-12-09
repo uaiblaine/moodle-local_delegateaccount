@@ -50,11 +50,10 @@
                 color: var(--dd-ink);
             }
 
-            // No frame around a tab, clicked, pressed or reached with the keyboard: the one with the focus takes the line of a tab
-            // under the pointer, and the open one keeps its own line. Moodle paints a halo around a tab that is pressed with rules as
-            // heavy as these, loaded after the plugin, and the row clips it to two lines at its sides; so the line and the outline
-            // of a tab are said with !important, and no state of the theme can draw a frame. On a narrow screen Moodle fills the open
-            // tab with the primary colour; its background and its colour are said with !important too.
+            // No frame around a tab, clicked, pressed or reached with the keyboard: the focused one takes the hover line, and
+            // the open one keeps its own. Moodle's halo for a pressed tab comes from rules as specific as these that load after
+            // the plugin's sheet, and the scrolling row would clip it, so outline, background and line use !important. On a
+            // narrow screen Moodle fills the open tab with the primary colour, so its background and colour use !important too.
             &:is(:focus, :focus-visible, :active, .focus):not(.active) {
                 /* stylelint-disable-next-line declaration-no-important */
                 outline: 0 !important;

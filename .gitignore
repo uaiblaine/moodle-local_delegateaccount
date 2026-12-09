@@ -5,3 +5,12 @@
 composer.lock
 
 /phpunit.xml
+
+# Fleet additions
+.DS_Store
+.vscode/
+.idea/
+.claude/
+node_modules/
+package.json
+package-lock.json

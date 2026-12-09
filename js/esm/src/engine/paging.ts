@@ -9,8 +9,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/** The sizes a page of a list may have, 0 being every row at once. */
-export const PAGE_SIZES = [12, 24, 48, 96, 0];
+/** The sizes a page of a list may have; the list services refuse 0 and anything above 100, so there is no "All". */
+export const PAGE_SIZES = [12, 24, 48, 96];
 
 /** The size a list starts with. */
 export const DEFAULT_PAGE_SIZE = 12;
@@ -30,7 +30,7 @@ export const pageSize = (perpage: number, fallback = DEFAULT_PAGE_SIZE): number 
  * ends in the list.
  *
  * @param page The page, from 0.
- * @param perpage Rows per page, 0 for all of them.
+ * @param perpage Rows per page.
  * @param total How many rows there are.
  * @returns The range of the page.
  */
@@ -44,14 +44,21 @@ export const pageRange = (page: number, perpage: number, total: number):
 };
 
 /**
- * The sizes a pager offers for a list, the sizes smaller than it and all of it, and the one it shows: All when every row
- * fits on the page.
+ * The sizes a pager offers for a list, the sizes smaller than it and the first that holds all of it, and the one it
+ * shows: that one when every row already fits on the page.
  *
- * @param perpage Rows per page, 0 for all of them.
+ * @param perpage Rows per page.
  * @param total How many rows there are.
  * @returns The sizes and the one shown.
  */
-export const fitPageSizes = (perpage: number, total: number): {sizes: number[]; shown: number} => ({
-    sizes: PAGE_SIZES.filter((size) => size === 0 || size < total),
-    shown: perpage > 0 && perpage < total ? perpage : 0,
-});
+export const fitPageSizes = (perpage: number, total: number): {sizes: number[]; shown: number} => {
+    const sizes = PAGE_SIZES.filter((size) => size < total);
+    const whole = PAGE_SIZES.find((size) => size >= total);
+    if (whole !== undefined) {
+        sizes.push(whole);
+    }
+    if (perpage >= total && whole !== undefined) {
+        return {sizes, shown: whole};
+    }
+    return {sizes, shown: sizes.includes(perpage) ? perpage : sizes[sizes.length - 1]};
+};

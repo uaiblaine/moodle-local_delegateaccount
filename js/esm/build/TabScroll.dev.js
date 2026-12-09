@@ -16,7 +16,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 import { useEffect } from "react";
 function TabScroll() {
   useEffect(() => {
-    document.querySelectorAll(".lda .nav-tabs").forEach((row) => {
+    document.querySelectorAll(".local-delegateaccount .nav-tabs").forEach((row) => {
       const tab = row.querySelector(".nav-link.active");
       if (tab) {
         const outer = row.getBoundingClientRect();

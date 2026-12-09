@@ -20,6 +20,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_delegateaccount\local\listing;
+use local_delegateaccount\permission;
 
 /**
  * What the web services of the screens share: the structures of a person, of a list and of a selection.
@@ -36,14 +37,17 @@ abstract class list_service extends delegation_service {
     public const MANAGE_PERMISSIONS = 'local/delegateaccount:managepermissions';
 
     /**
-     * Validates the page of a list: a page from 0, and 1 to 100 rows per page, or 0 for every row at once.
+     * Validates the page of a list: a page from 0, and 1 to 100 rows per page.
+     *
+     * The list functions hand perpage to queries where 0 means no limit, so 0 is refused like any other size out of range.
      *
      * @param int $page Zero-based page number.
-     * @param int $perpage Rows per page, 0 for all of them.
+     * @param int $perpage Rows per page, from 1 to MAX_PAGE_SIZE.
+     * @throws \invalid_parameter_exception When either value is out of range.
      */
     protected static function validate_page(int $page, int $perpage): void {
-        if ($page < 0 || $perpage < 0 || $perpage > self::MAX_PAGE_SIZE) {
-            throw new \invalid_parameter_exception('Page must be non-negative and perpage must be 0 (all) or between 1 and 100.');
+        if ($page < 0 || $perpage < 1 || $perpage > self::MAX_PAGE_SIZE) {
+            throw new \invalid_parameter_exception('Page must be non-negative and perpage must be between 1 and 100.');
         }
     }
 
@@ -102,6 +106,7 @@ abstract class list_service extends delegation_service {
      *
      * @param array $filters realuserid, status and search.
      * @return array The same filters, trimmed.
+     * @throws \invalid_parameter_exception When a status is not one of listing::STATUSES.
      */
     protected static function clean_filters(array $filters): array {
         $filters['search'] = trim((string)($filters['search'] ?? ''));
@@ -167,6 +172,7 @@ abstract class list_service extends delegation_service {
      *
      * @param array $changes Changes as change_structure() describes them.
      * @return int[] Permission by capability name.
+     * @throws \moodle_exception When someone other than a site administrator sets Allow.
      */
     protected static function changes_to_map(array $changes): array {
         $map = [];
@@ -182,11 +188,15 @@ abstract class list_service extends delegation_service {
     }
 
     /**
-     * Requires the capability that changes permission overrides.
+     * Requires the capability that changes permission overrides, outside any Log in as session.
+     *
+     * @throws \moodle_exception Inside a Log in as session.
+     * @throws \required_capability_exception When the current user lacks it.
      */
     protected static function require_manage_permissions(): void {
         $context = \context_system::instance();
         self::validate_context($context);
+        permission::require_real_session();
         require_capability(self::MANAGE_PERMISSIONS, $context);
     }
 }

@@ -3,7 +3,7 @@
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * What was done through one delegation, newest first, narrowed by a search (words of the component, the action or the event)
- * and by a menu of the date, as every list of the design system.
+ * and by a date range.
  *
  * Mounted by core/react_autoinit from the data-react-component that the page writes.
  *
@@ -66,8 +66,9 @@ export default function ActivityList({strings, delegationid, mindate, maxdate}: 
             <div className="d-flex align-items-center gap-2 flex-grow-1">
                 <SearchBox strings={strings} value={search} onChange={setSearch} label={text('activity_search')} />
                 <div data-region="filter-menus">
-                    <DateMenu label={text('activity_filter_date')} from={String(state.datefrom)} to={String(state.dateto)} min={mindate}
-                        max={maxdate} text={text} strings={strings} onChange={(datefrom, dateto) => list.update({datefrom, dateto})} />
+                    <DateMenu label={text('activity_filter_date')} from={String(state.datefrom)} to={String(state.dateto)}
+                        min={mindate} max={maxdate} text={text} strings={strings}
+                        onChange={(datefrom, dateto) => list.update({datefrom, dateto})} />
                 </div>
             </div>
             <div className="d-flex align-items-center gap-2 flex-shrink-0">

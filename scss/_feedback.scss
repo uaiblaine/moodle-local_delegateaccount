@@ -1,12 +1,13 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// What the design system adds to Bootstrap for feedback and actions: round icon buttons, tonal buttons, soft badges, icon
-// tiles and the floating bar of a selection. They are scoped to the screens of the plugin and to its dialogs.
+// What the design system adds to Bootstrap for feedback and actions: the search field, the selects of a list's toolbar and
+// pager and the menus they open, round and tinted icon buttons, soft badges, icon tiles and the floating bar of a selection.
+// They are scoped to the screens of the plugin and to its dialogs.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-.lda,
+.local-delegateaccount,
 #{$lda-modal} {
     // Search field: the magnifier is a decoration inside the field.
     & [role="search"] {
@@ -297,7 +298,7 @@
 
 // The floating bar of a selection, a card of Bootstrap fixed at the foot of the window: how many rows are chosen, what to do
 // with them and the close button of Bootstrap that clears the choice.
-.lda [data-region="floatbar"].card {
+.local-delegateaccount [data-region="floatbar"].card {
     position: fixed;
     flex-direction: row;
     bottom: 1.5rem;
@@ -337,14 +338,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lda [data-region="floatbar"].card {
+    .local-delegateaccount [data-region="floatbar"].card {
         animation: none;
     }
 }
 
 @media (max-width: 576px) {
     // On a phone the bar takes the width of the screen, so its actions keep one row or two, never a column.
-    .lda [data-region="floatbar"].card {
+    .local-delegateaccount [data-region="floatbar"].card {
         right: 0.75rem;
         left: 0.75rem;
         flex-wrap: wrap;
@@ -358,7 +359,7 @@
 
 // The menu a select opens, the dropdown menu of the design system: the chosen option tinted and checked, the groups as
 // headers. It is fixed to the window, so the card of a list never cuts it, and opens below or above the select.
-.lda,
+.local-delegateaccount,
 #{$lda-modal} {
     & .dropdown-menu.show {
         position: fixed;
@@ -467,7 +468,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lda,
+    .local-delegateaccount,
     #{$lda-modal} {
         & .dropdown-menu {
             animation: none;
@@ -476,7 +477,7 @@
 }
 
 // The small select of a pager: the shape of the others, the height of the small buttons beside it.
-.lda :is(.form-select, .custom-select).form-select-sm {
+.local-delegateaccount :is(.form-select, .custom-select).form-select-sm {
     min-width: 4.75rem;
     min-height: var(--dd-h-sm);
     padding-top: 0.125rem;
@@ -488,7 +489,7 @@
 // border (the utility of Bootstrap) is outlined instead. The markup names the role with text-bg-*; Bootstrap 5 paints those with
 // !important, so the tint has to say it as well.
 /* stylelint-disable declaration-no-important */
-.lda,
+.local-delegateaccount,
 #{$lda-modal} {
     & .badge {
         display: inline-flex;
@@ -510,8 +511,8 @@
 }
 /* stylelint-enable declaration-no-important */
 
-// On Moodle 5.3 the icon of a search comes wrapped in a span; it sits in the field as the icon itself does.
-.lda,
+// The Icon component (components/ui.tsx) wraps each icon in a span; in a search field the span sits where the icon would.
+.local-delegateaccount,
 #{$lda-modal} {
     & [role="search"] > span[aria-hidden="true"] {
         position: absolute;

@@ -26,8 +26,8 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
+use local_delegateaccount\local\deleted_user;
 use local_delegateaccount\manager;
-use local_delegateaccount\output\exporter;
 use local_delegateaccount\permission;
 
 admin_externalpage_setup('local_delegateaccount_manage');
@@ -36,19 +36,20 @@ permission::require_action(permission::VIEWACTIVITY);
 $realuserid = required_param('realuserid', PARAM_INT);
 $delegationid = required_param('delegationid', PARAM_INT);
 $delegation = $DB->get_record('local_delegateaccount', ['id' => $delegationid, 'realuserid' => $realuserid], '*', MUST_EXIST);
-$realuser = $DB->get_record('user', ['id' => $realuserid, 'deleted' => 0], '*', MUST_EXIST);
-$delegateduser = $DB->get_record('user', ['id' => $delegation->delegateduserid, 'deleted' => 0], '*', MUST_EXIST);
+// Core keeps the row of a deleted account: the activity stays readable, with the person shown as deleted.
+$realuser = $DB->get_record('user', ['id' => $realuserid], '*', MUST_EXIST);
+$delegateduser = $DB->get_record('user', ['id' => $delegation->delegateduserid], '*', MUST_EXIST);
 
 $params = ['realuserid' => $realuserid, 'delegationid' => $delegationid];
 $url = new moodle_url('/local/delegateaccount/pages/activity.php', $params);
-$names = (object)['authoriseduser' => fullname($realuser), 'delegateduser' => fullname($delegateduser)];
+$names = (object)['authoriseduser' => deleted_user::name($realuser), 'delegateduser' => deleted_user::name($delegateduser)];
 $title = get_string('delegated_activity_for', 'local_delegateaccount', $names);
 $PAGE->set_url($url);
 $PAGE->set_title($title);
 $PAGE->set_heading(get_string('view_delegated_activity', 'local_delegateaccount'));
 $manageurl = new moodle_url('/local/delegateaccount/pages/manage.php');
 $PAGE->navbar->add(get_string('manage_accounts', 'local_delegateaccount'), $manageurl);
-$PAGE->navbar->add(fullname($realuser), new moodle_url('/local/delegateaccount/pages/delegations.php', [
+$PAGE->navbar->add(deleted_user::name($realuser), new moodle_url('/local/delegateaccount/pages/delegations.php', [
     'realuserid' => $realuserid,
 ]));
 $PAGE->navbar->add(
@@ -72,7 +73,7 @@ echo $OUTPUT->render_from_template('local_delegateaccount/activity/page', [
         'timestart' => userdate((int)$delegation->timestart),
         'timeend' => $accessend > 0 ? userdate($accessend) : get_string('delegation_no_end', 'local_delegateaccount'),
     ]),
-    'delegateduser' => exporter::user($delegateduser) + ['size' => 50],
+    'delegateduser' => deleted_user::export($delegateduser) + ['size' => 50],
     'list' => \local_delegateaccount\output\page::render('ActivityList', [
         'id' => 'lda-activity',
         'delegationid' => $delegationid,

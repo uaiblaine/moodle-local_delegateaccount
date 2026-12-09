@@ -7,7 +7,7 @@
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-.lda,
+.local-delegateaccount,
 #{$lda-modal} {
     // One choice among a few: a group of Bootstrap buttons (btn-group) on a quiet track, each a radio, with the chosen one raised.
     // A permission keeps the class of its colour (btn-success, btn-warning, btn-danger) and shows it only when chosen, as a tint;
@@ -258,7 +258,7 @@
         }
     }
 
-    // The dialog keeps the size of its body, the search stays at the top of it and the list takes all the room that is left under it,
+    // The dialog keeps the size of its body, the search stays at the top of it and the list takes all the room left under it,
     // with a scroll bar of its own when it holds more.
     & .modal-body:has([data-region="bulk"]) {
         display: flex;
@@ -278,8 +278,8 @@
         flex-direction: column;
     }
 
-    // The dialog to copy from has only the search and its list: the size of its body does not depend on how many results there are, and
-    // the list scrolls inside it.
+    // The dialog to copy from has only the search and its list: the size of its body does not depend on how many results there
+    // are, and the list scrolls inside it.
     & .modal-body:has([data-region="bulk"] > [data-region="copy"]:first-child) {
         height: 32rem;
         min-height: 0;
@@ -345,7 +345,7 @@
 }
 
 @media (max-width: 576px) {
-    .lda,
+    .local-delegateaccount,
     #{$lda-modal} {
         & .list-group-item .btn-group[role="radiogroup"] {
             width: 100%;
@@ -358,7 +358,7 @@
     }
 
     // On a phone the bar takes the width of the screen, as the bar of a selection.
-    .lda [data-region="savebar"].card {
+    .local-delegateaccount [data-region="savebar"].card {
         right: 0.75rem;
         left: 0.75rem;
         flex-wrap: wrap;

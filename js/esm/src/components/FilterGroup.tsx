@@ -16,7 +16,7 @@ import type {ReactNode} from 'react';
 import {Icon} from './ui';
 import type {Strings, Text} from '../types';
 
-/** The width the search keeps beside the filters before they are grouped, in pixels (10rem). */
+/** The width the search keeps beside the filters before they are grouped, in pixels: its 10rem min-width in scss/_chrome.scss. */
 const SEARCH_ROOM = 160;
 
 /**
@@ -90,7 +90,8 @@ export default function FilterGroup({count, text, strings, children}: {
                 onClick={() => setOpen(!open)}>
                 <Icon name="i/filter" strings={strings} /> {label}
             </button>
-            <div id={id} className="dropdown-menu show dropdown-menu-end" role="group" aria-label={text('core:filters')} hidden={!open}>
+            <div id={id} className="dropdown-menu show dropdown-menu-end" role="group" aria-label={text('core:filters')}
+                hidden={!open}>
                 <div data-region="filter-panel">{children}</div>
             </div>
         </span>

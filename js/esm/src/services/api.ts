@@ -63,7 +63,7 @@ export const getDelegationIds = (filters: Filters): Promise<{ids: number[]; tota
 /**
  * One page of the activity of a delegation.
  *
- * @param args Delegation, days, component, action and page.
+ * @param args delegationid, datefrom and dateto (YYYY-MM-DD or empty), search, optional component and action, page and perpage.
  * @returns The page.
  */
 export const getActivityList = (args: Record<string, string | number>): Promise<Page<ActivityRow>> =>

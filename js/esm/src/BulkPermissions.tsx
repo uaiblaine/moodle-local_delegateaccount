@@ -63,7 +63,7 @@ export function SourcePicker({chosen, onChoose, exclude, strings}: {
     }, [typed, exclude]);
 
     return <div>
-        <label className="font-weight-bold fw-bold d-block mb-2">{text('bulk_copy_source')}</label>
+        <label className="fw-bold d-block mb-2">{text('bulk_copy_source')}</label>
         <div className="mb-2">
             <SearchBox wide strings={strings} value={search} onChange={setSearch} label={text('search_delegations')} />
         </div>
@@ -191,7 +191,7 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
             ]} />
             {mode === 'change' ? <div data-region="change">
                 <div>
-                    <label className="font-weight-bold fw-bold d-block mb-2">{text('bulk_add_capability')}</label>
+                    <label className="fw-bold d-block mb-2">{text('bulk_add_capability')}</label>
                     <div className="mb-2">
                         <SearchBox wide strings={strings} value={search} onChange={setSearch} label={text('bulk_add_capability')}
                             placeholder={text('perm_search_placeholder')} />
@@ -208,7 +208,7 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
                                     <span>{capability.label}</span>
                                     <small>{capability.name} · {capability.componentlabel}</small>
                                 </span>
-                                <span className="small font-weight-bold fw-bold text-primary">
+                                <span className="small fw-bold text-primary">
                                     {text(changes.has(capability.name) ? 'bulk_added' : 'bulk_add')}
                                 </span>
                             </button>
@@ -216,7 +216,7 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
                     </ul>
                 </div>
                 <div>
-                    <p className="font-weight-bold fw-bold d-block mb-2">
+                    <p className="fw-bold d-block mb-2">
                         {text('bulk_changes')} {changes.size > 0 && <span className="text-muted fw-normal">({changes.size})</span>}
                     </p>
                     {changes.size === 0 ? <p className="text-muted mb-0">{text('bulk_changes_empty')}</p>
@@ -225,7 +225,7 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
                                 const capability = byname.get(name);
                                 return <li key={name} className="list-group-item">
                                     <span className="d-flex flex-column">
-                                        <span className="font-weight-bold fw-bold">{capability?.label ?? name}</span>
+                                        <span className="fw-bold">{capability?.label ?? name}</span>
                                         <span className="small text-muted">{name}</span>
                                     </span>
                                     <Segmented label={capability?.label ?? name} value={permission}
@@ -250,7 +250,7 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
             </div> : <div data-region="copy">
                 <SourcePicker chosen={source?.id ?? 0} onChoose={setSource} exclude={0} strings={strings} />
                 <div>
-                    <p className="font-weight-bold fw-bold d-block mb-2">{text('bulk_copy_how')}</p>
+                    <p className="fw-bold d-block mb-2">{text('bulk_copy_how')}</p>
                     <ul className="row list-unstyled mb-0">
                         {[false, true].map((value) => <li key={String(value)} className="col-sm-6 mb-2">
                             <label className="card card-body flex-row h-100 mb-0">

@@ -1,16 +1,29 @@
 * text=auto eol=lf
 amd/build/** linguist-generated=true
-/.github export-ignore
-/.gitattributes export-ignore
-/.gitignore export-ignore
-/.phpunit.cache export-ignore
-.mustachelintignore export-ignore
-CHANGELOG.md export-ignore
-/docs export-ignore
+js/esm/build/** linguist-generated=true
 
-# Translations: they are kept in the repository, but they are not part of the release package, so a change in them never needs a new version.
-/lang/es export-ignore
-/lang/fr export-ignore
-/lang/it export-ignore
-/lang/pt export-ignore
-/rup.config.json export-ignore
+# Release hygiene: `git archive HEAD` builds the install zip, so every tracked path lands in the
+# package unless it is export-ignored here. tests/ ships (Moodle convention). lang/ ships whole,
+# every translation included: sites install from GitHub downloads and release zips. The plugins
+# directory's English-only package is built on request with `mdl release-check --marketplace`.
+#
+# Verify with:  git check-attr export-ignore -- <path>
+
+/.claude              export-ignore
+/.DS_Store            export-ignore
+/.gitattributes       export-ignore
+/.github              export-ignore
+/.gitignore           export-ignore
+/.mdl-ci.yml          export-ignore
+/.mdlshield           export-ignore
+/.moodle-plugin-ci.yml export-ignore
+/.mustachelintignore  export-ignore
+/.phpcsignore         export-ignore
+/.phpunit.cache       export-ignore
+/CHANGELOG.md         export-ignore
+/CLAUDE.md            export-ignore
+/CONTRIBUTING.md      export-ignore
+/docs                 export-ignore
+/mutations            export-ignore
+/phpcs.xml            export-ignore
+/rup.config.json      export-ignore

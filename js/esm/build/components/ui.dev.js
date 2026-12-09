@@ -6,8 +6,8 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * The pieces every screen of the plugin is made of, drawn with the classes of Bootstrap, Moodle and the Didactika design
- * system: a person, the chips of a list, the search, the pager, the states of a list, the menu of a select, a segmented
- * control, the floating bar of a selection and a dialog.
+ * system: a person, the search, the pager, the states of a list, sortable headers, the menu of a select, a segmented
+ * control, the floating bar of a selection, dialogs, and hooks that size a table to the window and keep its columns still.
  *
  * @module     local_delegateaccount/components/ui
  * @copyright  2026 Didactika.org
@@ -150,6 +150,16 @@ function ClearSearch({ strings, onClear }) {
 }
 __name(ClearSearch, "ClearSearch");
 const fold = /* @__PURE__ */ __name((value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), "fold");
+const listedOptions = /* @__PURE__ */ __name((all, words, clearable) => (clearable ? all.filter((option) => option.value !== "") : all).filter((option) => words.every((word) => fold(option.label).includes(word))), "listedOptions");
+const menuStyle = /* @__PURE__ */ __name((place) => {
+  if (!place) {
+    return { visibility: "hidden" };
+  }
+  const vertical = place.bottom === null ? { top: place.top } : { top: "auto", bottom: place.bottom };
+  return { ...vertical, left: place.left, minWidth: place.width, maxHeight: place.height };
+}, "menuStyle");
+const menuFocus = /* @__PURE__ */ __name((menu) => menu.querySelector("input") ?? menu.querySelector('[aria-selected="true"]') ?? menu.querySelector('[role="option"]'), "menuFocus");
+const menuScope = /* @__PURE__ */ __name((select) => select?.closest(".local-delegateaccount, .modal") ?? document.body, "menuScope");
 function SelectMenu({
   options: all,
   value,
@@ -164,7 +174,7 @@ function SelectMenu({
 }) {
   const [query, setQuery] = useState("");
   const words = fold(query).split(/\s+/).filter(Boolean);
-  const options = (clearable ? all.filter((option) => option.value !== "") : all).filter((option) => words.every((word) => fold(option.label).includes(word)));
+  const options = listedOptions(all, words, clearable);
   const set = clearable && value !== "";
   const select = useRef(null);
   const menu = useRef(null);
@@ -194,7 +204,7 @@ function SelectMenu({
     if (!open || !place || !menu.current) {
       return;
     }
-    (menu.current.querySelector("input") ?? menu.current.querySelector('[aria-selected="true"]') ?? menu.current.querySelector('[role="option"]'))?.focus({ preventScroll: true });
+    menuFocus(menu.current)?.focus({ preventScroll: true });
   }, [open, place]);
   useEffect(() => {
     if (!open) {
@@ -290,13 +300,8 @@ function SelectMenu({
       }
     }
   }, "keys");
-  const scope = select.current?.closest(".lda, .modal") ?? document.body;
-  const position = place ? {
-    ...place.bottom === null ? { top: place.top } : { top: "auto", bottom: place.bottom },
-    left: place.left,
-    minWidth: place.width,
-    maxHeight: place.height
-  } : { visibility: "hidden" };
+  const scope = menuScope(select.current);
+  const position = menuStyle(place);
   const classes = ["form-select", small ? "form-select-sm" : "", set ? "border-primary" : "", className].filter(Boolean).join(" ");
   const control = /* @__PURE__ */ jsxDEV(Fragment, { children: [
     /* @__PURE__ */ jsxDEV(
@@ -322,7 +327,7 @@ function SelectMenu({
         },
         children: all.map((option) => /* @__PURE__ */ jsxDEV("option", { value: option.value, children: option.label }, option.value, false, {
           fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-          lineNumber: 315,
+          lineNumber: 358,
           columnNumber: 34
         }, this))
       },
@@ -330,7 +335,7 @@ function SelectMenu({
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 301,
+        lineNumber: 344,
         columnNumber: 9
       },
       this
@@ -349,7 +354,7 @@ function SelectMenu({
           searchable && /* @__PURE__ */ jsxDEV("div", { className: "position-relative d-flex align-items-center p-1", role: "search", children: [
             strings && /* @__PURE__ */ jsxDEV(Icon, { name: "a/search", strings }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-              lineNumber: 320,
+              lineNumber: 363,
               columnNumber: 29
             }, this),
             /* @__PURE__ */ jsxDEV(
@@ -370,7 +375,7 @@ function SelectMenu({
               false,
               {
                 fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-                lineNumber: 321,
+                lineNumber: 364,
                 columnNumber: 17
               },
               this
@@ -381,12 +386,12 @@ function SelectMenu({
               menu.current?.querySelector("input")?.focus();
             } }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-              lineNumber: 327,
+              lineNumber: 370,
               columnNumber: 45
             }, this)
           ] }, void 0, true, {
             fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-            lineNumber: 319,
+            lineNumber: 362,
             columnNumber: 28
           }, this),
           options.map((option, index) => /* @__PURE__ */ jsxDEV(
@@ -403,14 +408,14 @@ function SelectMenu({
             false,
             {
               fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-              lineNumber: 333,
+              lineNumber: 376,
               columnNumber: 45
             },
             this
           )),
           searchable && options.length === 0 && /* @__PURE__ */ jsxDEV("p", { className: "text-muted small px-3 py-2 mb-0", role: "status", children: text ? text("core:noresults") : "" }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-            lineNumber: 336,
+            lineNumber: 379,
             columnNumber: 52
           }, this)
         ]
@@ -419,14 +424,14 @@ function SelectMenu({
       true,
       {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 317,
+        lineNumber: 360,
         columnNumber: 31
       },
       this
     ), scope)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 300,
+    lineNumber: 343,
     columnNumber: 21
   }, this);
   if (!clearable) {
@@ -440,16 +445,16 @@ function SelectMenu({
       select.current?.focus();
     }, children: strings && /* @__PURE__ */ jsxDEV(Icon, { name: "e/cancel", strings }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 351,
+      lineNumber: 394,
       columnNumber: 25
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 347,
+      lineNumber: 390,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 345,
+    lineNumber: 388,
     columnNumber: 12
   }, this);
 }
@@ -461,7 +466,7 @@ function Pager({ page, perpage, total, onChange, text, strings }) {
     /* @__PURE__ */ jsxDEV("div", { className: "d-none d-sm-flex align-items-center gap-2", children: [
       /* @__PURE__ */ jsxDEV("span", { children: text("rows_per_page") }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 376,
+        lineNumber: 419,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -470,27 +475,27 @@ function Pager({ page, perpage, total, onChange, text, strings }) {
           small: true,
           label: text("rows_per_page"),
           value: String(shown),
-          options: sizes.map((size) => ({ value: String(size), label: size ? String(size) : text("core:all") })),
+          options: sizes.map((size) => ({ value: String(size), label: String(size) })),
           onChange: (size) => onChange({ perpage: Number(size), page: 0 })
         },
         void 0,
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-          lineNumber: 377,
+          lineNumber: 420,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 375,
+      lineNumber: 418,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-wrap align-items-center gap-3 ms-auto", children: [
       /* @__PURE__ */ jsxDEV("span", { className: "text-body text-nowrap", role: "status", children: text("pager_range", { from, to, total }) }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 382,
+        lineNumber: 425,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "d-flex gap-1", children: [
@@ -505,7 +510,7 @@ function Pager({ page, perpage, total, onChange, text, strings }) {
             onClick: () => onChange({ page: page - 1 }),
             children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/previous", strings }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-              lineNumber: 386,
+              lineNumber: 429,
               columnNumber: 25
             }, this)
           },
@@ -513,7 +518,7 @@ function Pager({ page, perpage, total, onChange, text, strings }) {
           false,
           {
             fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-            lineNumber: 384,
+            lineNumber: 427,
             columnNumber: 21
           },
           this
@@ -529,7 +534,7 @@ function Pager({ page, perpage, total, onChange, text, strings }) {
             onClick: () => onChange({ page: page + 1 }),
             children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/next", strings }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-              lineNumber: 390,
+              lineNumber: 433,
               columnNumber: 25
             }, this)
           },
@@ -537,28 +542,28 @@ function Pager({ page, perpage, total, onChange, text, strings }) {
           false,
           {
             fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-            lineNumber: 388,
+            lineNumber: 431,
             columnNumber: 21
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 383,
+        lineNumber: 426,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 381,
+      lineNumber: 424,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 374,
+    lineNumber: 417,
     columnNumber: 9
   }, this) }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 373,
+    lineNumber: 416,
     columnNumber: 12
   }, this);
 }
@@ -567,31 +572,31 @@ function Empty({ filtered, icon, title, message, onClear, text, strings }) {
   return /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-column align-items-center gap-2 px-4 py-5 text-center", "data-region": "empty", children: [
     /* @__PURE__ */ jsxDEV("span", { className: "icon-box", children: /* @__PURE__ */ jsxDEV(Icon, { name: filtered ? "a/search" : icon, strings }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 414,
+      lineNumber: 457,
       columnNumber: 36
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 414,
+      lineNumber: 457,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("p", { className: "fw-bold mb-0", children: filtered ? text("empty_search_title") : title }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 415,
+      lineNumber: 458,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("p", { className: "text-muted mb-0", children: filtered ? text("empty_search_text") : message }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 416,
+      lineNumber: 459,
       columnNumber: 9
     }, this),
     filtered && onClear && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-secondary", onClick: onClear, children: text("clear_filters") }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 417,
+      lineNumber: 460,
       columnNumber: 33
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 413,
+    lineNumber: 456,
     columnNumber: 12
   }, this);
 }
@@ -600,17 +605,17 @@ function ListError({ message, onRetry, text }) {
   return /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger d-flex flex-wrap align-items-center justify-content-between", role: "status", children: [
     /* @__PURE__ */ jsxDEV("span", { children: text("error_loading", message) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 431,
+      lineNumber: 474,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-danger btn-sm", onClick: onRetry, children: text("try_again") }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 432,
+      lineNumber: 475,
       columnNumber: 9
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 430,
+    lineNumber: 473,
     columnNumber: 12
   }, this);
 }
@@ -620,13 +625,13 @@ function ListBody({ error, empty, isEmpty, onRetry, text, children }) {
     const message = error instanceof Error ? error.message : String(error?.message ?? error);
     return /* @__PURE__ */ jsxDEV(ListError, { message, onRetry, text }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 452,
+      lineNumber: 495,
       columnNumber: 16
     }, this);
   }
   return /* @__PURE__ */ jsxDEV(Fragment, { children: isEmpty ? empty : children }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 454,
+    lineNumber: 497,
     columnNumber: 12
   }, this);
 }
@@ -646,13 +651,13 @@ function SortHeader({ column, label, sort, direction, onSort, numeric = false })
     false,
     {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 474,
+      lineNumber: 517,
       columnNumber: 9
     },
     this
   ) }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 473,
+    lineNumber: 516,
     columnNumber: 12
   }, this);
 }
@@ -660,19 +665,19 @@ __name(SortHeader, "SortHeader");
 function SkeletonRows({ columns, rows = 5 }) {
   return /* @__PURE__ */ jsxDEV(Fragment, { children: Array.from({ length: rows }, (_, row) => /* @__PURE__ */ jsxDEV("tr", { "aria-hidden": "true", children: Array.from({ length: columns }, (__, cell) => /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV("span", { className: "placeholder" }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 487,
+    lineNumber: 530,
     columnNumber: 69
   }, this) }, cell, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 487,
+    lineNumber: 530,
     columnNumber: 54
   }, this)) }, row, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 486,
+    lineNumber: 529,
     columnNumber: 54
   }, this)) }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 486,
+    lineNumber: 529,
     columnNumber: 12
   }, this);
 }
@@ -709,13 +714,13 @@ function Segmented({ options, value, onChange, label }) {
     false,
     {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 517,
+      lineNumber: 560,
       columnNumber: 34
     },
     this
   )) }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 516,
+    lineNumber: 559,
     columnNumber: 12
   }, this);
 }
@@ -727,17 +732,17 @@ function FloatBar({ count, offerAll, total, onAll, onClear, label, children, tex
   return /* @__PURE__ */ jsxDEV("div", { className: "card", role: "region", "aria-label": label, "data-region": "floatbar", children: [
     /* @__PURE__ */ jsxDEV("span", { className: "fw-bold text-nowrap", role: "status", children: text("selected_count", count) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 546,
+      lineNumber: 589,
       columnNumber: 9
     }, this),
     offerAll && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-link btn-sm fw-bold text-nowrap p-0", onClick: onAll, children: text("select_all_matching", total) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 547,
+      lineNumber: 590,
       columnNumber: 22
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-wrap gap-2", children }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 550,
+      lineNumber: 593,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -753,14 +758,14 @@ function FloatBar({ count, offerAll, total, onAll, onClear, label, children, tex
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 551,
+        lineNumber: 594,
         columnNumber: 9
       },
       this
     )
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 545,
+    lineNumber: 588,
     columnNumber: 12
   }, this);
 }
@@ -816,36 +821,36 @@ function Dialog({ title, children, footer, onClose, size = "lg", initialFocus })
           /* @__PURE__ */ jsxDEV("div", { className: "modal-header", children: [
             /* @__PURE__ */ jsxDEV("h5", { className: "modal-title", id: titleid, children: title }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-              lineNumber: 612,
+              lineNumber: 655,
               columnNumber: 25
             }, this),
             /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn-close", "aria-label": "\xD7", onClick: onClose }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-              lineNumber: 613,
+              lineNumber: 656,
               columnNumber: 25
             }, this)
           ] }, void 0, true, {
             fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-            lineNumber: 611,
+            lineNumber: 654,
             columnNumber: 21
           }, this),
           /* @__PURE__ */ jsxDEV("div", { className: "modal-body", children }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-            lineNumber: 615,
+            lineNumber: 658,
             columnNumber: 21
           }, this),
           /* @__PURE__ */ jsxDEV("div", { className: "modal-footer", children: footer }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-            lineNumber: 616,
+            lineNumber: 659,
             columnNumber: 21
           }, this)
         ] }, void 0, true, {
           fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-          lineNumber: 610,
+          lineNumber: 653,
           columnNumber: 17
         }, this) }, void 0, false, {
           fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-          lineNumber: 609,
+          lineNumber: 652,
           columnNumber: 13
         }, this)
       },
@@ -853,19 +858,19 @@ function Dialog({ title, children, footer, onClose, size = "lg", initialFocus })
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 607,
+        lineNumber: 650,
         columnNumber: 9
       },
       this
     ),
     /* @__PURE__ */ jsxDEV("div", { className: "modal-backdrop show" }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 620,
+      lineNumber: 663,
       columnNumber: 9
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 606,
+    lineNumber: 649,
     columnNumber: 25
   }, this), document.body);
 }
@@ -887,47 +892,47 @@ function ConfirmDialog({ title, message, button, onConfirm, onClose, text, strin
   return /* @__PURE__ */ jsxDEV(Dialog, { title, size: "md", onClose, initialFocus: "[data-action='cancel']", footer: /* @__PURE__ */ jsxDEV(Fragment, { children: [
     /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-secondary", "data-action": "cancel", onClick: onClose, children: text("core:cancel") }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 654,
+      lineNumber: 697,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-danger", disabled: working, onClick: confirm, children: button }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 655,
+      lineNumber: 698,
       columnNumber: 9
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 653,
+    lineNumber: 696,
     columnNumber: 108
   }, this), children: [
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-start", children: [
       /* @__PURE__ */ jsxDEV("span", { className: "icon-box text-danger me-3", children: /* @__PURE__ */ jsxDEV(Icon, { name: "t/delete", strings }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 658,
+        lineNumber: 701,
         columnNumber: 57
       }, this) }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 658,
+        lineNumber: 701,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV("p", { className: "mb-0", children: message }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-        lineNumber: 659,
+        lineNumber: 702,
         columnNumber: 13
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 657,
+      lineNumber: 700,
       columnNumber: 9
     }, this),
     error && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger mt-3 mb-0", role: "alert", children: error }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-      lineNumber: 661,
+      lineNumber: 704,
       columnNumber: 19
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
-    lineNumber: 653,
+    lineNumber: 696,
     columnNumber: 12
   }, this);
 }

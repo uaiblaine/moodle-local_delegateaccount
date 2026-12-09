@@ -1,8 +1,8 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// What stays Moodle: the forms that create and edit delegations, in a Moodle dialog, and the guided tour of the user menu.
-// Their layout is Moodle's, with a few adjustments so the date fields fit the dialog.
+// Adjustments to what Moodle draws for the plugin: the date fields of the form dialogs that create and edit delegations, the
+// guided tour of the user menu, the look of the plugin's dialogs and its accounts in the user menu.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
@@ -11,8 +11,8 @@
         max-width: 56rem;
     }
 
-    // Moodle writes a no-break space between the selects of a date, and in a row that wraps each one takes room of its own, so
-    // the gaps came out uneven on a narrow dialog. The spaces are given no size and the row no column gap, which would count
+    // Moodle writes a no-break space between the selects of a date, and in a row that wraps each one takes room of its own,
+    // which makes the gaps uneven on a narrow dialog. The spaces are given no size and the row no column gap, which would count
     // them as items; a margin after each select separates them, and the box that turns the date on takes a row of its own.
     & .fdate_time_selector,
     & .fdate_selector {
@@ -38,7 +38,7 @@
 
 // The guided tour of delegated accounts is shown only to people who have the submenu. Its popover has no arrow, and the
 // steps that wait for a click on the user menu have no Next or End button, so the tour cannot be skipped from the popover.
-// The selectors name the controls of Moodle's user menu one by one, so their lines are longer than the rest.
+// Keep the selectors in step with TOUR_TARGETS in UserMenu.tsx.
 body:has(#carousel-item-delegatedaccounts, template[data-region="local-delegateaccount-usermenu-source"]):has(
     #user-menu-toggle[data-flexitour="highlight"],
     a[data-carousel-target-id="carousel-item-delegatedaccounts"][data-flexitour="highlight"],
@@ -157,7 +157,7 @@ body:has(#carousel-item-delegatedaccounts, template[data-region="local-delegatea
 
 // The accounts of the user menu, which Moodle draws: a long name ends with an ellipsis and the whole name stays in the title of
 // its link, so the menu never scrolls sideways.
-#carousel-item-delegatedaccounts .items {
+#carousel-item-delegatedaccounts.local-delegateaccount-usermenu .items {
     overflow-x: hidden;
 
     & > .dropdown-item {

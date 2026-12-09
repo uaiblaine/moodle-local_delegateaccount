@@ -3,8 +3,8 @@ import{useEffect as $,useId as S,useRef as E,useState as L}from"react";import{Ic
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * The menu of a date of the design system: a button with the shape of a select that says the period chosen and, under it, the
- * usual periods and the two days of choice. The days stay inside the bounds given and never go the wrong way round; once a period
- * is chosen the menu is tinted and a cross takes the place of its arrow.
+ * usual periods and two date fields for a custom range. The days stay inside the bounds given and never go the wrong way
+ * round; once a period is chosen the menu is tinted and a cross takes the place of its arrow.
  *
  * @module     local_delegateaccount/components/DateMenu
  * @copyright  2026 Didactika.org

@@ -31,7 +31,8 @@ use local_delegateaccount\manager;
 use local_delegateaccount\output\page;
 use local_delegateaccount\permission;
 
-// The page is the same node of the administration tree whatever tab a link opens, so the breadcrumb is always there.
+// The page URL never carries the tab, so the administration tree node, the breadcrumb and the active node are the same
+// whatever tab is open.
 navigation_node::override_active_url(new moodle_url('/local/delegateaccount/pages/manage.php'));
 admin_externalpage_setup('local_delegateaccount_manage', '', null, new moodle_url('/local/delegateaccount/pages/manage.php'));
 permission::require_action(permission::VIEW);
@@ -41,8 +42,7 @@ if (!in_array($tab, [listing::SCOPE_AUTHORISED, listing::SCOPE_HISTORICAL, 'dele
     $tab = listing::SCOPE_AUTHORISED;
 }
 
-// The page keeps the address of the administration tree whatever tab is open, so the breadcrumb is always the same; the tab
-// only chooses which one is open first, and the tabs change the list without loading the page again.
+// The tab parameter only chooses the tab open first; the tabs then switch in the browser without loading the page again.
 $PAGE->set_url(new moodle_url('/local/delegateaccount/pages/manage.php'));
 $PAGE->set_title(get_string('manage_accounts', 'local_delegateaccount'));
 $PAGE->set_heading(get_string('manage_accounts', 'local_delegateaccount'));
@@ -64,9 +64,11 @@ foreach (
         ))
             ->out(false),
         'active' => $key === $tab,
-        'description' => $key === 'delegations'
-            ? get_string('all_delegations_description', 'local_delegateaccount')
-            : get_string('manage_' . $key . '_users_description', 'local_delegateaccount'),
+        'description' => match ($key) {
+            listing::SCOPE_AUTHORISED => get_string('manage_authorised_users_description', 'local_delegateaccount'),
+            listing::SCOPE_HISTORICAL => get_string('manage_historical_users_description', 'local_delegateaccount'),
+            default => get_string('all_delegations_description', 'local_delegateaccount'),
+        },
         'helpicon' => $key === listing::SCOPE_AUTHORISED ? manager::get_role_setup_help_icon() : '',
         'list' => $key === 'delegations' ? page::delegation_list(0, 'lda-delegations') : page::people_list($key, 'lda-people'),
     ];

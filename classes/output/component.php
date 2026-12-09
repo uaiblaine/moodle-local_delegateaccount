@@ -33,7 +33,7 @@ class component implements react_component_renderable, \renderable {
 
     /** Core texts the components use. */
     private const CORE = [
-        'actions' => 'moodle', 'all' => 'moodle', 'cancel' => 'moodle', 'savechanges' => 'moodle',
+        'actions' => 'moodle', 'cancel' => 'moodle', 'savechanges' => 'moodle',
         'time' => 'moodle', 'filters' => 'moodle', 'clear' => 'moodle', 'status' => 'moodle', 'search' => 'moodle',
         'noresults' => 'moodle',
         'riskmanagetrustshort' => 'admin', 'riskconfigshort' => 'admin', 'riskxssshort' => 'admin',
@@ -82,8 +82,10 @@ class component implements react_component_renderable, \renderable {
     }
 
     /**
-     * Every text of the plugin in the language of the person, with the places of the values written the way the script
-     * fills them, the core texts as core:name and the icons as pix:id.
+     * Returns every string of the plugin in the current language, with the core strings and icons the components use.
+     *
+     * Placeholders are rewritten for the client: {$a->name} becomes {name} and {$a} becomes {n}; only lower-case
+     * letter names are matched. Core strings are keyed 'core:<identifier>' and icons, as HTML, 'pix:<icon>'.
      *
      * @param \renderer_base $renderer Renderer that draws the icons.
      * @return string[] Texts by name.

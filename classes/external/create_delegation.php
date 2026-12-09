@@ -41,8 +41,8 @@ final class create_delegation extends delegation_service {
         return new external_function_parameters([
             'realuserid' => new external_value(PARAM_INT, 'Authorised user identifier.'),
             'delegateduserid' => new external_value(PARAM_INT, 'Target account identifier.'),
-            'timestart' => new external_value(PARAM_INT, 'Access start timestamp.'),
-            'timeend' => new external_value(PARAM_INT, 'Access end timestamp, or zero.', VALUE_DEFAULT, 0),
+            'timestart' => new external_value(PARAM_INT, 'Access start timestamp, greater than zero.'),
+            'timeend' => new external_value(PARAM_INT, 'Access end after the start, or zero for no end.', VALUE_DEFAULT, 0),
             'notificationmode' => new external_value(
                 PARAM_ALPHA,
                 'Site, always, or never.',

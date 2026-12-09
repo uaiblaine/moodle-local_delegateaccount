@@ -16,7 +16,9 @@
 
 namespace local_delegateaccount;
 
+use local_delegateaccount\local\identity;
 use local_delegateaccount\local\listing;
+use local_delegateaccount\output\exporter;
 
 /**
  * Tests for the queries behind the lists of the plugin.
@@ -27,6 +29,8 @@ use local_delegateaccount\local\listing;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\local\listing::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\local\identity::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\output\exporter::class)]
 final class listing_test extends \advanced_testcase {
     /** @var \stdClass[] People who may use delegations. */
     private array $authorised = [];
@@ -162,5 +166,182 @@ final class listing_test extends \advanced_testcase {
         $this->assertSame((int)$this->accounts[0]->id, $result['rows'][0]->id);
         $this->assertSame($this->delegations[manager::STATUS_ACTIVE], $result['rows'][0]->delegationid);
         $this->assertSame(0, listing::my_accounts((int)$this->authorised[0]->id, 'nobody', 0, 20)['total']);
+    }
+
+    /**
+     * The accounts a person may open, and the ones listed as in use now, are only those the gate would open.
+     */
+    public function test_listed_accounts_follow_target_eligibility(): void {
+        global $CFG, $DB;
+
+        $real = (int)$this->authorised[0]->id;
+        $account = (int)$this->accounts[0]->id;
+        $inuse = function () use ($real): array {
+            foreach (listing::users(listing::SCOPE_AUTHORISED, '', '', 'name', 'asc', 0, 20)['rows'] as $row) {
+                if ((int)$row->id === $real) {
+                    return array_map(fn(\stdClass $user): int => (int)$user->id, $row->accounts);
+                }
+            }
+            return [];
+        };
+        $mine = fn(): array => array_map(fn(\stdClass $row): int => (int)$row->id, listing::my_accounts($real, '', 0, 20)['rows']);
+        // An active delegation to the guest account, which no form creates and the gate refuses.
+        $DB->insert_record('local_delegateaccount', (object)[
+            'realuserid' => $real,
+            'delegateduserid' => (int)$CFG->siteguest,
+            'timecreated' => time(),
+            'timestart' => time() - DAYSECS,
+            'timeend' => 0,
+            'timemodified' => time(),
+            'activekey' => 0,
+            'notificationmode' => 'never',
+        ]);
+        $this->assertSame([$account], $mine());
+        $this->assertSame([$account], $inuse());
+
+        // A site administrator is left out while privileged targets are protected, which is the default.
+        set_config('siteadmins', $CFG->siteadmins . ',' . $account);
+        $this->assertSame([], $mine());
+        $this->assertSame([], $inuse());
+        set_config('protectprivilegedtargets', '0', 'local_delegateaccount');
+        $this->assertSame([$account], $mine());
+        $this->assertSame([$account], $inuse());
+
+        // A suspended account is left out of both.
+        $DB->set_field('user', 'suspended', 1, ['id' => $account]);
+        $this->assertSame([], $mine());
+        $this->assertSame([], $inuse());
+    }
+
+    /**
+     * Email and ID number are searched, and email is returned, only as "Show user identity" allows the viewer.
+     */
+    public function test_identity_fields_decide_search_and_email(): void {
+        global $DB;
+
+        $account = $this->accounts[0];
+        $DB->set_field('user', 'email', 'zeta.hidden@example.org', ['id' => $account->id]);
+        $DB->set_field('user', 'idnumber', 'IDX-77', ['id' => $account->id]);
+        $account = $DB->get_record('user', ['id' => $account->id]);
+        $filters = ['realuserid' => (int)$this->authorised[0]->id, 'status' => ''];
+        $found = fn(string $search): int =>
+            listing::delegations(['search' => $search] + $filters, 'account', 'asc', 0, 20)['total'];
+
+        set_config('showuseridentity', 'email');
+        $this->assertSame(['email'], identity::search_fields(\context_system::instance()));
+        $this->assertSame(1, $found('zeta.hidden'));
+        $this->assertSame(0, $found('IDX-77'));
+        $this->assertSame('zeta.hidden@example.org', exporter::user($account)['email']);
+
+        set_config('showuseridentity', 'email,idnumber');
+        $this->assertSame(1, $found('IDX-77'));
+
+        set_config('showuseridentity', '');
+        $this->assertSame(0, $found('zeta.hidden'));
+        $this->assertSame(0, $found('IDX-77'));
+        $this->assertSame('', exporter::user($account)['email']);
+        // The name is still searched.
+        $this->assertSame(1, $found('carla'));
+    }
+
+    /**
+     * A viewer of the management list without moodle/site:viewuseridentity neither reads nor finds email through the web
+     * service; with it, they do.
+     */
+    public function test_identity_fields_in_the_web_service_follow_the_viewer(): void {
+        global $DB;
+
+        set_config('showuseridentity', 'email');
+        $DB->set_field('user', 'email', 'alice.mail@example.org', ['id' => $this->authorised[0]->id]);
+        $viewer = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('local/delegateaccount:view', CAP_ALLOW, $roleid, \context_system::instance()->id);
+        role_assign($roleid, $viewer->id, \context_system::instance()->id);
+        $this->setUser($viewer);
+        $call = function (string $search): array {
+            $_POST['sesskey'] = sesskey();
+            $response = \core_external\external_api::call_external_function('local_delegateaccount_get_user_list', [
+                'search' => $search,
+            ]);
+            $this->assertFalse($response['error'], json_encode($response));
+            return $response['data'];
+        };
+
+        $this->assertFalse(has_capability('moodle/site:viewuseridentity', \context_system::instance()));
+        $this->assertSame(0, $call('alice.mail')['total']);
+        $everyone = $call('');
+        $this->assertSame(3, $everyone['total']);
+        $this->assertSame(['', '', ''], array_map(fn(array $row): string => $row['user']['email'], $everyone['rows']));
+
+        // Control: the same viewer with the capability core asks for.
+        assign_capability('moodle/site:viewuseridentity', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertSame(1, $call('alice.mail')['total']);
+        $this->assertContains('alice.mail@example.org', array_map(
+            fn(array $row): string => $row['user']['email'],
+            $call('')['rows']
+        ));
+    }
+
+    /**
+     * A name with a bare `<` or an `&` comes back as plain text the web service accepts, not escaped.
+     */
+    public function test_names_are_plain_text(): void {
+        global $DB;
+
+        // Core's PARAM_TEXT strips a tag-like `<2`; returned as it is stored, the response would fail as a whole.
+        $DB->set_field('user', 'lastname', 'Smith & Co<2', ['id' => $this->authorised[0]->id]);
+        $_POST['sesskey'] = sesskey();
+        $response = \core_external\external_api::call_external_function('local_delegateaccount_get_user_list', []);
+
+        $this->assertFalse($response['error'], json_encode($response));
+        $names = implode('|', array_map(fn(array $row): string => $row['user']['fullname'], $response['data']['rows']));
+        $this->assertStringContainsString('Alice Smith & Co', $names);
+        $this->assertStringContainsString('Bruno Person', $names);
+        $this->assertStringNotContainsString('&amp;', $names);
+    }
+
+    /**
+     * The name of the context of an activity row is plain text: React prints it, escaping it once.
+     */
+    public function test_activity_context_name_is_plain_text(): void {
+        $course = $this->getDataGenerator()->create_course(['fullname' => 'Rock & Roll']);
+        $context = \context_course::instance($course->id);
+
+        $row = exporter::activity_row((object)[
+            'id' => 1,
+            'contextid' => $context->id,
+            'timecreated' => time(),
+            'component' => 'core',
+            'eventname' => '\\core\\event\\course_viewed',
+            'relateduserid' => 0,
+        ]);
+
+        $this->assertStringContainsString('Rock & Roll', $row['contextname']);
+        $this->assertStringNotContainsString('&amp;', $row['contextname']);
+    }
+
+    /**
+     * Sorting by email follows email only for a viewer who sees it; otherwise the list sorts by name, which tells nothing.
+     */
+    public function test_email_sort_needs_visible_email(): void {
+        global $DB;
+
+        $DB->set_field('user', 'email', 'zz@example.org', ['id' => $this->authorised[0]->id]);
+        $DB->set_field('user', 'email', 'aa@example.org', ['id' => $this->authorised[1]->id]);
+        $order = fn(): array => array_map(
+            fn(\stdClass $row): int => (int)$row->id,
+            listing::users(listing::SCOPE_AUTHORISED, '', '', 'email', 'asc', 0, 20)['rows']
+        );
+        $alice = (int)$this->authorised[0]->id;
+        $bruno = (int)$this->authorised[1]->id;
+
+        set_config('showuseridentity', 'email');
+        $visible = $order();
+        $this->assertLessThan(array_search($alice, $visible), array_search($bruno, $visible));
+
+        set_config('showuseridentity', '');
+        $hidden = $order();
+        $this->assertLessThan(array_search($bruno, $hidden), array_search($alice, $hidden));
     }
 }

@@ -7,6 +7,18 @@
     "eject": "risky",
     "wrap": "risky"
   },
+  "components/DateMenu": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/FilterGroup": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/StatusMenu": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
   "CreateButton": {
     "eject": "risky",
     "wrap": "risky"

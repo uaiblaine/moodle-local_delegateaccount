@@ -43,7 +43,9 @@ Each delegation has a lifecycle:
 | Expired | The end date has passed |
 | Revoked | An administrator ended it. Revoked delegations are kept for the record |
 
-Access is checked when the account is opened and again on every page while the delegated session lasts. The session ends on the next page if the delegation is revoked or expires, if the person loses the permission, or if the account is suspended, deleted or becomes a site administrator while that is protected.
+Access is checked when the account is opened and again on every page while the delegated session lasts. The session ends on the next page if the delegation is revoked or expires, if the person loses the permission, or if the account is suspended, deleted or becomes a site administrator while that is protected. Each check reads the delegation the session was opened with, so a session opened through a delegation that was revoked ends even when another delegation between the same two people is active.
+
+The plugin decides only the sessions it opens. Someone who holds Moodle's own `moodle/user:loginas` can still use core's **Log in as** on any account it allows, and those sessions are not checked by the plugin. Inside any **Log in as** session, delegated or not, the management pages and services of the plugin refuse every action, so nobody manages delegations while acting as someone else.
 
 ### Features
 
@@ -58,12 +60,15 @@ Access is checked when the account is opened and again on every page while the d
 
 ## Installation
 
-**Requirements:** Moodle 5.3, with the PHP version it requires. For Moodle 4.5 to 5.2, use the `MOODLE_405_STABLE` branch and the `-m405` releases, which bring the same features.
+**Requirements:** Moodle 5.3, with the PHP version it requires. No other plugin is needed. For Moodle 4.5 to 5.2, use the `MOODLE_405_STABLE` branch of the upstream repository and its `-m405` releases.
 
-| Moodle | Branch | Releases |
+This repository is a fork of [didactika/moodle-local_delegateaccount](https://github.com/didactika/moodle-local_delegateaccount): `main` follows upstream, and the fork's own line, with the fixes listed in `CHANGELOG.md`, is `MOODLE_503_STABLE`, released as `<upstream release>+uai.<N>`.
+
+| Moodle | Repository and branch | Releases |
 |---|---|---|
-| 4.5 to 5.2 | `MOODLE_405_STABLE` | `X.Y.Z-m405` |
-| 5.3 | `main` | `X.Y.Z-m503` |
+| 4.5 to 5.2 | upstream, `MOODLE_405_STABLE` | `X.Y.Z-m405` |
+| 5.3 | upstream, `main` | `X.Y.Z-m503` |
+| 5.3 | this fork, `MOODLE_503_STABLE` | `X.Y.Z-m503+uai.N` |
 
 **From a release:** download the latest release ZIP, go to **Site administration > Plugins > Install plugins**, upload the file and follow the prompts.
 
@@ -71,7 +76,7 @@ Access is checked when the account is opened and again on every page while the d
 
 ```bash
 cd /path/to/moodle
-git clone https://github.com/didactika/moodle-local_delegateaccount.git public/local/delegateaccount
+git clone -b MOODLE_503_STABLE https://github.com/uaiblaine/moodle-local_delegateaccount.git public/local/delegateaccount
 php admin/cli/upgrade.php
 ```
 
@@ -90,7 +95,7 @@ Until a role grants the capability, the management page shows a reminder with li
 
 ### 2. Create delegations
 
-Go to **Site administration > Users > Accounts > Delegated accounts**. The **Authorised users** tab lists everyone who holds the permission, with their active and scheduled delegations. Search by name, username, email or ID number, and use the chips to see the people who have delegations in a status, or none.
+Go to **Site administration > Users > Accounts > Delegated accounts**. The **Authorised users** tab lists everyone who holds the permission, with their active and scheduled delegations. Search by name, or by the identity fields the site shows (**Show user identity**, for instance email or ID number) when you hold `moodle/site:viewuseridentity`; the lists and pickers show those same fields and no others. Use the chips to see the people who have delegations in a status, or none.
 
 - Select **Create delegations** at the top of the page to choose several authorised users and several accounts at once, or the add icon on a user's row to create delegations for that user only.
 - Choose when access starts and, optionally, when it ends.
@@ -177,14 +182,16 @@ The **Session permissions** tab of the settings, and the **Session permissions**
 | Prevent | The capability is taken from the roles of the account on the whole site, as Prevent does in **Define roles**. An override of a role in a course or an activity still applies |
 | Prohibit | The capability is refused everywhere in the session, and nothing can grant it back |
 
-The setting of a delegation wins over the one of the site; a delegation set to Not set follows the site. Find capabilities by name, technical name or component, narrow them with the chips (overridden, each permission, with risks), and save the changes from the bar at the foot of the window. **Copy from another delegation** loads the overrides of another delegation to review before saving.
+The setting of a delegation wins over the one of the site, except a Prohibit of the site, which no delegation can soften; a delegation set to Not set follows the site. Find capabilities by name, technical name or component, narrow them with the chips (overridden, each permission, with risks), and save the changes from the bar at the foot of the window. **Copy from another delegation** loads the overrides of another delegation to review before saving.
 
 To change many delegations at once, select them in a list and choose **Session permissions** in the bar: pick the capabilities and the permission each gets (or **Remove the override**), or copy the overrides of one delegation, adding them to the ones there or replacing them. The selection can be every delegation that matches the list, and the change is written in batches, so it scales to any number of delegations.
 
 The overrides apply only to sessions opened through a delegation. No role is created or changed: the access data of the session is rewritten on every request, so a change reaches open sessions from their next page, and the owner of the account keeps every permission when logging in normally. Site administrator accounts have every capability whatever is set, which is another reason to keep **Protect site administrator accounts** enabled. Capabilities that Moodle checks with database queries instead of the session (for instance some lists of users or courses) are not affected.
 
+Some capabilities are always prohibited in a delegated session, whatever the site or the delegation sets: each one sets or reveals a way to log in, and what the person did with it would outlive the delegation and let them in after it is revoked or expires. They are `auth/oauth2:managelinkedlogins`, `moodle/api:createtoken`, `moodle/user:changeownpassword`, `moodle/user:create`, `moodle/user:editownprofile`, `moodle/user:editprofile`, `moodle/user:update`, `moodle/webservice:createmobiletoken`, `moodle/webservice:createtoken`, `moodle/webservice:managealltokens` and `tool/mfa:mfaaccess`. A delegated session therefore cannot change the account's password, email address or profile, link a login, create a token or set up a second factor. Keys that Moodle gives without a capability, such as the calendar export and RSS tokens, are not held back. Like every other setting here, the list does not reach a site administrator's account, which Moodle gives every capability: keep **Protect site administrator accounts** enabled.
+
 > [!WARNING]
-> Allow gives a capability to a session even when the account does not have it. Changing session permissions needs `local/delegateaccount:managepermissions`, which no role has by default, and a person can only allow capabilities they hold themselves.
+> Allow gives a capability to a session even when the account does not have it. Changing session permissions needs `local/delegateaccount:managepermissions`, which no role has by default, and only site administrators can set Allow.
 
 ### Capabilities
 
@@ -214,7 +221,8 @@ None. Start and end dates are checked each time an account is opened and on ever
 
 ### Privacy and backup
 
-- **Privacy:** the plugin implements the Privacy API. It stores, for each delegation, the authorised user, the delegated account, the period, the notification choice and who created, changed or revoked it. This data can be exported. Deleting a user's data removes the delegations they are part of and removes their name from the ones they only created, changed or revoked.
+- **Data stored:** two tables. `local_delegateaccount` keeps each delegation: the authorised user, the delegated account, the period, the notification choice, and who created, changed or revoked it and when. `local_delegateaccount_caps` keeps the session permissions, for the whole site or for one delegation. Both are kept until they are deleted: revoked and expired delegations stay for the record. Two application caches, `overrides` and `sessions`, hold copies of the session permissions and of the open delegated sessions.
+- **Privacy:** the plugin implements the Privacy API. The delegations a user is part of can be exported. Deleting a user's data removes the delegations they are part of, with their session permissions and their open delegated sessions, and removes their name from the ones they only created, changed or revoked. The same happens when an account is deleted in Moodle.
 - **Activity:** the plugin keeps no activity of its own. The activity report reads the site's log store, so it follows your log retention settings.
 - **Backup:** delegations are site-level data and are not part of course backups.
 

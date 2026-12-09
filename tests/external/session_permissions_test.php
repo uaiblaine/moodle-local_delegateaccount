@@ -119,7 +119,7 @@ final class session_permissions_test extends \advanced_testcase {
     }
 
     /**
-     * Allowing gives the capability to the session, so a person may only allow what they have; reducing is always possible.
+     * A person who is not a site administrator can set Prohibit, but not Allow, on a capability they lack.
      */
     public function test_only_own_capabilities_can_be_allowed(): void {
         [$id] = $this->create_delegations(1);
@@ -157,7 +157,7 @@ final class session_permissions_test extends \advanced_testcase {
     }
 
     /**
-     * The site overrides are only for who configures the site.
+     * Changing the site-wide overrides (delegation id 0) also requires moodle/site:config.
      */
     public function test_site_requires_config(): void {
         $this->create_delegations(1);
@@ -206,7 +206,7 @@ final class session_permissions_test extends \advanced_testcase {
         $this->assertSame(2, $result['count']);
         $this->assertSame(['moodle/user:update' => CAP_ALLOW], session_capabilities::get_overrides($ids[2]));
 
-        // Someone who does not have the capability cannot copy an Allow of it.
+        // Someone who is not a site administrator cannot copy an Allow.
         $this->setUser($this->create_permissions_manager());
         $this->expectException(\moodle_exception::class);
         update_session_permissions::execute(['delegationids' => [$ids[1]], 'all' => false, 'filters' => []], [], $ids[0], false);

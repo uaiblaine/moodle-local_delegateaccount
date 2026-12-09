@@ -39,4 +39,8 @@ $callbacks = [
         'hook' => \core\hook\output\before_standard_top_of_body_html_generation::class,
         'callback' => [\local_delegateaccount\hook\before_top_of_body::class, 'execute'],
     ],
+    [
+        'hook' => \core_user\hook\before_user_deleted::class,
+        'callback' => [\local_delegateaccount\hook\before_user_deleted::class, 'execute'],
+    ],
 ];

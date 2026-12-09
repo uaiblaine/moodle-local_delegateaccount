@@ -43,6 +43,7 @@ abstract class delegation_service extends external_api {
      * Validates the system context and requires permission for an external operation.
      *
      * @param string $action One of the \local_delegateaccount\permission action constants.
+     * @throws \required_capability_exception When the current user may not perform the action.
      */
     protected static function require_permission(string $action): void {
         self::validate_context(context_system::instance());
@@ -50,10 +51,11 @@ abstract class delegation_service extends external_api {
     }
 
     /**
-     * Validates stable pagination limits.
+     * Validates the pagination parameters of a read endpoint.
      *
      * @param int $page Zero-based page number.
-     * @param int $perpage Requested page size.
+     * @param int $perpage Requested page size, from 1 to MAX_PAGE_SIZE.
+     * @throws \invalid_parameter_exception When either value is out of range.
      */
     protected static function validate_page(int $page, int $perpage): void {
         if ($page < 0 || $perpage < 1 || $perpage > self::MAX_PAGE_SIZE) {
@@ -80,8 +82,9 @@ abstract class delegation_service extends external_api {
     ): array {
         $realuserids = array_values(array_unique(array_map('intval', $realuserids)));
         $delegateduserids = array_values(array_unique(array_map('intval', $delegateduserids)));
-        $existing = manager::get_current_delegation_ids($realuserids, $delegateduserids);
-        $createdcount = manager::create_delegations($realuserids, $delegateduserids, [
+        // The outcome comes from what this call created, so a pair another request created at the same time reads
+        // as unchanged, not as created twice.
+        $created = manager::create_delegation_pairs($realuserids, $delegateduserids, [
             'timestart' => $timestart,
             'timeend' => $timeend,
             'notificationmode' => $notificationmode,
@@ -97,14 +100,14 @@ abstract class delegation_service extends external_api {
                     'realuserid' => $realuserid,
                     'delegateduserid' => $delegateduserid,
                     'delegationid' => $delegationid,
-                    'outcome' => isset($existing[$key])
-                        ? 'unchanged'
-                        : ($delegationid > 0 ? 'created' : 'skipped'),
+                    'outcome' => isset($created[$key])
+                        ? 'created'
+                        : ($delegationid > 0 ? 'unchanged' : 'skipped'),
                 ];
             }
         }
 
-        return ['createdcount' => $createdcount, 'results' => $results];
+        return ['createdcount' => count($created), 'results' => $results];
     }
 
     /**

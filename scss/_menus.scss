@@ -1,12 +1,12 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// The menus with the shape of a select that hold a list or a form, such as the menu of a date, as the Autograder report and
-// Service manager draw them.
+// The menus with the shape of a select that hold a list or a form: the menu of a date, the menu of statuses and the group
+// of filters.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-.lda {
+.local-delegateaccount {
     // The box of a menu that holds a list or a form: the surface, the line, the shadow and its items.
     & .dropdown > .dropdown-menu {
         position: fixed;
@@ -187,8 +187,8 @@
         gap: 0.5rem;
         padding: 0.5rem;
 
-        // Every menu of the group as wide as the group, whatever it says; the element in the selector weighs as much as the
-        // width that the menus of the row take.
+        // Every menu of the group as wide as the group, whatever it says; the element in the selector makes it as specific
+        // as the max-width of the menus of the row above, and it wins by coming later.
         & .dropdown,
         & :is(button, select):is(.form-select, .custom-select) {
             width: 100%;

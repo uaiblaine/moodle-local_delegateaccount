@@ -155,7 +155,7 @@ final class delegation_api_test extends \advanced_testcase {
     }
 
     /**
-     * Creates an idempotent matrix and exposes it through stable pagination.
+     * Creates a user-by-account matrix idempotently and lists it in the authorised user's page of delegations.
      */
     public function test_create_and_list_delegations_are_idempotent(): void {
         $this->resetAfterTest();
@@ -202,7 +202,7 @@ final class delegation_api_test extends \advanced_testcase {
     }
 
     /**
-     * Requires the exact operation capability rather than the transitional manage capability.
+     * Checks each service against its own action: a user with only the view capability can list but not revoke.
      */
     public function test_service_functions_enforce_independent_capabilities(): void {
         $this->resetAfterTest();

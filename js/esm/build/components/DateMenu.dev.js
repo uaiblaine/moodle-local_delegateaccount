@@ -6,8 +6,8 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * The menu of a date of the design system: a button with the shape of a select that says the period chosen and, under it, the
- * usual periods and the two days of choice. The days stay inside the bounds given and never go the wrong way round; once a period
- * is chosen the menu is tinted and a cross takes the place of its arrow.
+ * usual periods and two date fields for a custom range. The days stay inside the bounds given and never go the wrong way
+ * round; once a period is chosen the menu is tinted and a cross takes the place of its arrow.
  *
  * @module     local_delegateaccount/components/DateMenu
  * @copyright  2026 Didactika.org
@@ -23,7 +23,12 @@ const iso = /* @__PURE__ */ __name((date) => [
 const periods = /* @__PURE__ */ __name((min, max) => {
   const today = /* @__PURE__ */ new Date();
   const back = /* @__PURE__ */ __name((days) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days), "back");
-  const clamp = /* @__PURE__ */ __name((day) => min && day < min ? min : max && day > max ? max : day, "clamp");
+  const clamp = /* @__PURE__ */ __name((day) => {
+    if (min && day < min) {
+      return min;
+    }
+    return max && day > max ? max : day;
+  }, "clamp");
   return [
     { key: "today", from: iso(today), to: iso(today) },
     { key: "week", from: iso(back(6)), to: iso(today) },
@@ -96,24 +101,39 @@ function DateMenu({ label, from, to, min, max, text, strings, onChange }) {
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-        lineNumber: 120,
+        lineNumber: 125,
         columnNumber: 9
       },
       this
     ),
-    active && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-link p-0", "data-menu-clear": true, title: clear, "aria-label": clear, onClick: () => {
-      setOpen(false);
-      onChange("", "");
-      toggle.current?.focus();
-    }, children: /* @__PURE__ */ jsxDEV(Icon, { name: "e/cancel", strings }, void 0, false, {
-      fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-      lineNumber: 126,
-      columnNumber: 12
-    }, this) }, void 0, false, {
-      fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-      lineNumber: 122,
-      columnNumber: 20
-    }, this),
+    active && /* @__PURE__ */ jsxDEV(
+      "button",
+      {
+        type: "button",
+        className: "btn btn-link p-0",
+        "data-menu-clear": true,
+        title: clear,
+        "aria-label": clear,
+        onClick: () => {
+          setOpen(false);
+          onChange("", "");
+          toggle.current?.focus();
+        },
+        children: /* @__PURE__ */ jsxDEV(Icon, { name: "e/cancel", strings }, void 0, false, {
+          fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
+          lineNumber: 133,
+          columnNumber: 12
+        }, this)
+      },
+      void 0,
+      false,
+      {
+        fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
+        lineNumber: 128,
+        columnNumber: 20
+      },
+      this
+    ),
     open && /* @__PURE__ */ jsxDEV("div", { id, className: "dropdown-menu show", role: "group", "aria-label": label, children: [
       list.map((period) => /* @__PURE__ */ jsxDEV(
         "button",
@@ -132,21 +152,21 @@ function DateMenu({ label, from, to, min, max, text, strings, onChange }) {
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-          lineNumber: 128,
+          lineNumber: 135,
           columnNumber: 35
         },
         this
       )),
       /* @__PURE__ */ jsxDEV("hr", {}, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-        lineNumber: 133,
+        lineNumber: 140,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "d-grid gap-2 px-3 pt-2 pb-3", children: /* @__PURE__ */ jsxDEV("div", { className: "d-flex gap-2", children: [
         /* @__PURE__ */ jsxDEV("div", { className: "flex-fill", children: [
           /* @__PURE__ */ jsxDEV("label", { className: "form-label small mb-1", htmlFor: `${id}-from`, children: text("activity_filter_datefrom") }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-            lineNumber: 137,
+            lineNumber: 144,
             columnNumber: 25
           }, this),
           /* @__PURE__ */ jsxDEV(
@@ -164,20 +184,20 @@ function DateMenu({ label, from, to, min, max, text, strings, onChange }) {
             false,
             {
               fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-              lineNumber: 138,
+              lineNumber: 145,
               columnNumber: 25
             },
             this
           )
         ] }, void 0, true, {
           fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-          lineNumber: 136,
+          lineNumber: 143,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("div", { className: "flex-fill", children: [
           /* @__PURE__ */ jsxDEV("label", { className: "form-label small mb-1", htmlFor: `${id}-to`, children: text("activity_filter_dateto") }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-            lineNumber: 142,
+            lineNumber: 150,
             columnNumber: 25
           }, this),
           /* @__PURE__ */ jsxDEV(
@@ -195,33 +215,33 @@ function DateMenu({ label, from, to, min, max, text, strings, onChange }) {
             false,
             {
               fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-              lineNumber: 143,
+              lineNumber: 151,
               columnNumber: 25
             },
             this
           )
         ] }, void 0, true, {
           fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-          lineNumber: 141,
+          lineNumber: 149,
           columnNumber: 21
         }, this)
       ] }, void 0, true, {
         fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-        lineNumber: 135,
+        lineNumber: 142,
         columnNumber: 17
       }, this) }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-        lineNumber: 134,
+        lineNumber: 141,
         columnNumber: 13
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-      lineNumber: 127,
+      lineNumber: 134,
       columnNumber: 18
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/DateMenu.tsx",
-    lineNumber: 119,
+    lineNumber: 124,
     columnNumber: 12
   }, this);
 }

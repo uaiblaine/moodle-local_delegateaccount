@@ -5,6 +5,36 @@ All notable changes to this plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2-m503+uai.1] - 2026-12-09
+
+First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOODLE_503_STABLE`), on top of upstream 1.3.2-m503.
+
+### Security
+
+- A delegation with a negative end date is refused: it passed the check of the period and stayed active forever in the plugin while every list read it as ended.
+- Nobody manages delegations or session permissions from inside a Log in as session: a person delegated to a manager's account could create delegations for themselves.
+- The check on every page of a delegated session reads the delegation the session was opened with, so revoking it ends the session even when another delegation between the same two people is active; a failure of that check ends the session instead of letting the page run unchecked.
+- Credentials and identity cannot be changed from a delegated session, whatever the session permissions say: password, email address, profile, linked logins, tokens and second factors are always prohibited there, since what was done with them would outlive the delegation.
+- A Prohibit of the site wins over the session permissions of a delegation, and only site administrators can write an Allow, through every path that stores one.
+- Deleting an account, in Moodle or through the Privacy API, removes the delegations it is part of with their session permissions and ends their open sessions; the limit per person no longer counts delegations to deleted accounts.
+- Revoking ends the session through the current API of Moodle 5.3 instead of a deprecated one.
+- Email, ID number and username are shown and searched only as the site's identity fields allow the viewer.
+- Bulk creation is limited before the pairs are built, two requests creating the same delegation at once no longer fail the whole action, and a list page holds at most 100 rows: the pager no longer offers All.
+- Cached session permissions carry a revision, so a node never keeps permissions older than the last change.
+- Names with `&` or `<` are shown once escaped, in the lists, the activity report and the notifications.
+- Listings no longer offer accounts the plugin would refuse to open (guest, suspended, protected administrators).
+
+### Fixed
+
+- The upgrade no longer stops on MariaDB when an administrator renamed one of the shipped tours by changing only its case.
+- A notification that cannot be sent is reported to developers instead of being dropped without a trace.
+
+### Changed
+
+- Brazilian Portuguese translation (`lang/pt_br`), shipped with the plugin.
+- The stylesheet is scoped to the plugin's own classes.
+- Fleet tooling: CI through `uaiblaine/moodle-workflows`, the release workflow that tagged on every version change removed, `COPYING.txt`, a readiness test for the plugins directory, and the comments of the code rewritten to say what the code does not.
+
 ## [1.3.2-m503] - 2026-12-09
 
 ### Fixed

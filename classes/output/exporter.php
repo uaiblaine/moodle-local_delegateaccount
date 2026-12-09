@@ -16,6 +16,7 @@
 
 namespace local_delegateaccount\output;
 
+use local_delegateaccount\local\identity;
 use local_delegateaccount\local\listing;
 use local_delegateaccount\manager;
 use local_delegateaccount\permission;
@@ -48,6 +49,9 @@ final class exporter {
     /**
      * A person, with what is needed to draw their picture or initials and their name.
      *
+     * Names are plain text for the PARAM_TEXT fields of the web services and for Mustache, which escapes them once: a bare
+     * `<` would otherwise fail the whole response. The email address is empty unless the current user may see it.
+     *
      * @param \stdClass $user User record with the name and picture fields.
      * @return array The person.
      */
@@ -56,13 +60,15 @@ final class exporter {
 
         $hasimage = !empty($user->picture);
         $initials = \core_text::strtoupper(
-            \core_text::substr((string)($user->firstname ?? ''), 0, 1) . \core_text::substr((string)($user->lastname ?? ''), 0, 1)
+            \core_text::substr(self::text((string)($user->firstname ?? '')), 0, 1)
+            . \core_text::substr(self::text((string)($user->lastname ?? '')), 0, 1)
         );
+        $showemail = in_array('email', identity::visible_fields(\context_system::instance()), true);
 
         return [
             'id' => (int)$user->id,
-            'fullname' => fullname($user),
-            'email' => (string)($user->email ?? ''),
+            'fullname' => self::text(fullname($user)),
+            'email' => $showemail ? (string)($user->email ?? '') : '',
             'hasimage' => $hasimage,
             'imageurl' => $hasimage ? (new \user_picture($user))->get_url($PAGE)->out(false) : '',
             'initials' => $initials,
@@ -93,7 +99,10 @@ final class exporter {
                 array_slice($row->accounts ?? [], 0, self::STACK)
             ),
             'moreaccounts' => max(0, count($row->accounts ?? []) - self::STACK),
-            'accountnames' => implode(', ', array_map(fn(\stdClass $account): string => fullname($account), $row->accounts ?? [])),
+            'accountnames' => implode(', ', array_map(
+                fn(\stdClass $account): string => self::text(fullname($account)),
+                $row->accounts ?? []
+            )),
             'next' => self::next_change($row),
             'url' => (new \moodle_url('/local/delegateaccount/pages/delegations.php', ['realuserid' => $user['id']]))->out(false),
             'cancreate' => $cancreate,
@@ -128,7 +137,10 @@ final class exporter {
         $day = userdate($time, get_string('strftimedate', 'core_langconfig'));
         return [
             'kind' => $kind,
-            'label' => get_string('next_change_' . $kind, 'local_delegateaccount', $day),
+            'label' => match ($kind) {
+                'starts' => get_string('next_change_starts', 'local_delegateaccount', $day),
+                'ends' => get_string('next_change_ends', 'local_delegateaccount', $day),
+            },
             'relative' => get_string('time_in', 'local_delegateaccount', $amount),
             'tone' => $kind === 'starts' ? 'info' : ($left < WEEKSECS ? 'warning' : 'secondary'),
         ];
@@ -168,7 +180,7 @@ final class exporter {
             'realuser' => $real,
             'delegateduser' => $delegated,
             'status' => $status,
-            'statuslabel' => get_string('delegation_status_' . $status, 'local_delegateaccount'),
+            'statuslabel' => self::status_label($status),
             'statustone' => self::STATUS_TONES[$status],
             'timestart' => (int)$row->timestart,
             'start' => self::date((int)$row->timestart),
@@ -247,10 +259,35 @@ final class exporter {
             'component' => $componentname,
             'contextname' => $context['name'],
             'contexturl' => $context['url'],
-            'relateduser' => $related ? fullname($related) : '',
+            'relateduser' => $related ? self::text(fullname($related)) : '',
             'ip' => (string)($event->ip ?? ''),
             'origin' => (string)($event->origin ?? ''),
         ];
+    }
+
+    /**
+     * The name of a status, in the language of the person.
+     *
+     * @param string $status A status of manager::get_delegation_status().
+     * @return string The name.
+     */
+    public static function status_label(string $status): string {
+        return match ($status) {
+            manager::STATUS_ACTIVE => get_string('delegation_status_active', 'local_delegateaccount'),
+            manager::STATUS_SCHEDULED => get_string('delegation_status_scheduled', 'local_delegateaccount'),
+            manager::STATUS_EXPIRED => get_string('delegation_status_expired', 'local_delegateaccount'),
+            manager::STATUS_REVOKED => get_string('delegation_status_revoked', 'local_delegateaccount'),
+        };
+    }
+
+    /**
+     * A text someone wrote (a name), filtered for the site as plain text: escaped by whoever prints it, once.
+     *
+     * @param string $text The text.
+     * @return string The text, with multi-language spans resolved and any tag taken out.
+     */
+    private static function text(string $text): string {
+        return format_string($text, true, ['context' => \context_system::instance(), 'escape' => false]);
     }
 
     /**
@@ -274,7 +311,8 @@ final class exporter {
             $context = $contextid ? \context::instance_by_id($contextid, IGNORE_MISSING) : false;
             $url = $context ? $context->get_url() : null;
             self::$contexts[$contextid] = [
-                'name' => $context ? $context->get_context_name(true) : get_string('other'),
+                // Plain text: the screens print it through React or Mustache, which escape it once.
+                'name' => $context ? $context->get_context_name(true, false, false) : get_string('other'),
                 'url' => $url ? $url->out(false) : '',
             ];
         }

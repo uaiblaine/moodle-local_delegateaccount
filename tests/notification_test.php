@@ -61,6 +61,33 @@ final class notification_test extends \advanced_testcase {
     }
 
     /**
+     * The revocation notice is off only for an explicit '0': a setting that was never stored, or is empty, keeps it on.
+     */
+    public function test_revocation_notice_is_off_only_for_an_explicit_zero(): void {
+        // An unset and an empty setting still notify both people.
+        foreach ([null, ''] as $value) {
+            if ($value === null) {
+                unset_config('notifyonrevocation', 'local_delegateaccount');
+            } else {
+                set_config('notifyonrevocation', $value, 'local_delegateaccount');
+            }
+            $id = $this->create_delegation();
+            $sink = $this->redirectMessages();
+            manager::revoke_delegations([$id]);
+            $this->assertCount(2, $sink->get_messages(), var_export($value, true));
+            $sink->close();
+        }
+
+        // Control: an explicit '0' is the only value that silences it.
+        set_config('notifyonrevocation', '0', 'local_delegateaccount');
+        $id = $this->create_delegation();
+        $sink = $this->redirectMessages();
+        manager::revoke_delegations([$id]);
+        $this->assertCount(0, $sink->get_messages());
+        $sink->close();
+    }
+
+    /**
      * Each recipient of a granted-access notification reads about their own side of the delegation.
      */
     public function test_granted_message_is_worded_for_each_recipient(): void {
@@ -235,7 +262,7 @@ final class notification_test extends \advanced_testcase {
     }
 
     /**
-     * The person who acted only fills {$a->actor}, so the notification is sent without them, with that placeholder empty.
+     * The actor only fills {$a->actor}: with no actor (id 0) the notification is still sent, with that placeholder empty.
      */
     public function test_notification_is_sent_without_the_actor(): void {
         global $DB, $USER;
@@ -324,7 +351,7 @@ final class notification_test extends \advanced_testcase {
     }
 
     /**
-     * A web-service request without a notification decision is stored as the decision that was applied.
+     * A web-service request with no notification decision ('site') is stored as the mode applied, 'always', and sends.
      */
     public function test_web_service_default_is_stored_as_always(): void {
         global $DB;
@@ -336,6 +363,59 @@ final class notification_test extends \advanced_testcase {
             'realuserid' => $this->realuser->id,
         ]));
         $this->assertCount(2, $sink->get_messages());
+    }
+
+    /**
+     * The site name and the names of the people reach the built-in message escaped once, and the plain body as written.
+     */
+    public function test_names_with_ampersand_and_less_than_are_escaped_once(): void {
+        global $DB, $SITE;
+
+        $DB->set_field('user', 'lastname', 'Target & <Co>', ['id' => $this->target->id]);
+        $SITE->fullname = 'Rock & Roll < Jazz';
+        $sink = $this->redirectMessages();
+        $this->create_delegation();
+        $messages = $this->index_by_recipient($sink->get_messages());
+
+        $this->assertStringContainsString('Tom Target &amp; &lt;Co&gt;', $messages[(int)$this->realuser->id]->fullmessagehtml);
+        $message = $messages[(int)$this->target->id];
+        $this->assertStringContainsString('Hello Tom Target &amp; &lt;Co&gt;,', $message->fullmessagehtml);
+        $this->assertStringContainsString('on Rock &amp; Roll &lt; Jazz.', $message->fullmessagehtml);
+        foreach ($messages as $one) {
+            $this->assertStringNotContainsString('&amp;amp;', $one->fullmessagehtml);
+            $this->assertStringNotContainsString('&amp;lt;', $one->fullmessagehtml);
+        }
+        $this->assertStringContainsString('Hello Tom Target & <Co>,', $message->fullmessage);
+        $this->assertStringContainsString('Rock & Roll < Jazz', $message->fullmessage);
+    }
+
+    /**
+     * An administrator's message receives the site name and the names escaped once, and their subject stays plain text.
+     */
+    public function test_custom_message_and_subject_are_escaped_once(): void {
+        global $DB, $SITE;
+
+        set_config('notificationsubject_granted_en', 'Access & review', 'local_delegateaccount');
+        set_config(
+            'notificationtemplate_granted_en',
+            '<p>{$a->delegateduser} on {$a->sitefullname}</p>',
+            'local_delegateaccount'
+        );
+        $DB->set_field('user', 'lastname', 'Target & <Co>', ['id' => $this->target->id]);
+        $SITE->fullname = 'Rock & Roll < Jazz';
+        $sink = $this->redirectMessages();
+        $this->create_delegation();
+
+        $this->assertCount(2, $sink->get_messages());
+        foreach ($sink->get_messages() as $message) {
+            $this->assertSame('Access & review', $message->subject);
+            $this->assertStringContainsString(
+                'Tom Target &amp; &lt;Co&gt; on Rock &amp; Roll &lt; Jazz',
+                $message->fullmessagehtml
+            );
+            $this->assertStringNotContainsString('&amp;amp;', $message->fullmessagehtml);
+            $this->assertStringContainsString('Tom Target & <Co> on Rock & Roll < Jazz', $message->fullmessage);
+        }
     }
 
     /**

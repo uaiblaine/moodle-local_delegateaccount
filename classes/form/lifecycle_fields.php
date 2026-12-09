@@ -34,12 +34,12 @@ trait lifecycle_fields {
     protected function add_lifecycle_fields(\MoodleQuickForm $mform): void {
         $mform->addElement('date_time_selector', 'timestart', get_string('delegation_start', 'local_delegateaccount'));
 
-        $allowopenended = get_config('local_delegateaccount', 'allowopenended');
+        // The end date may be left empty only while open-ended access is allowed, read as the period rule reads it.
         $mform->addElement(
             'date_time_selector',
             'timeend',
             get_string('delegation_end', 'local_delegateaccount'),
-            ['optional' => $allowopenended === false || (bool)$allowopenended]
+            ['optional' => manager::get_config_bool('allowopenended', true)]
         );
 
         $policy = get_config('local_delegateaccount', 'notificationpolicy') ?: manager::NOTIFICATION_OPTIONAL;

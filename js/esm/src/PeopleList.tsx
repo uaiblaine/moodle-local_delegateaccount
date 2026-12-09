@@ -12,7 +12,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {useEffect, useRef, useState} from 'react';
-import {Avatar, Empty, Icon, ListBody, Pager, Person, SearchBox, SkeletonRows, SortHeader, useFitHeight, useStableColumns} from './components/ui';
+import {
+    Avatar, Empty, Icon, ListBody, Pager, Person, SearchBox, SkeletonRows, SortHeader, useFitHeight, useStableColumns,
+} from './components/ui';
 import StatusMenu from './components/StatusMenu';
 import {useList, useDebounced} from './hooks/useList';
 import {useText} from './engine/text';
@@ -48,7 +50,7 @@ function Accounts({row, text}: {row: PersonRow; text: Text}) {
 }
 
 /**
- * The list.
+ * The people of one tab of the management page, chosen by scope ('authorised' or 'historical').
  *
  * @param props Which people and the texts of the page.
  * @returns The list.

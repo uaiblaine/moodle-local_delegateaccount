@@ -47,10 +47,11 @@ class get_authorised_user_options extends external_api {
     }
 
     /**
-     * Executes the search mapping exactly to manager behaviour.
+     * Returns at most 30 users who may be authorised, as {@see manager::get_authorised_users()} lists them.
      *
      * @param string $query Active search query.
-     * @param int $realuserid Authed user ID to consider (not typically used here but required by the JS module).
+     * @param int $realuserid Ignored: accepted because the shared autocomplete transport (userSelector) sends it to both
+     *     option services.
      * @return array Array of user items.
      */
     public static function execute(string $query, int $realuserid): array {
@@ -65,9 +66,7 @@ class get_authorised_user_options extends external_api {
         self::validate_context($syscontext);
 
         // The manage capability also allows this, unless the create capability is explicitly refused.
-        if (!permission::has(permission::CREATE)) {
-            require_capability(permission::get_capability(permission::CREATE), $syscontext);
-        }
+        permission::require_action(permission::CREATE);
 
         $options = manager::get_authorised_users($query, 30);
 

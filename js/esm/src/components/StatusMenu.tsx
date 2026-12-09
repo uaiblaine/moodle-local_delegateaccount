@@ -2,10 +2,11 @@
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * The menu of the statuses of a list, as the design system draws it: a button with the shape of a select and, under it, one box
- * for each status with the rows it leaves. Several statuses can be chosen, and a row matches when it is in one of them; a menu of
- * one choice (single) offers the options as a list instead, and closes when one is chosen. The menu does not offer its base state:
- * while nothing is chosen the button says what it filters, and once something is, its arrow becomes a cross that clears it.
+ * The menu of the statuses of a list, as the design system draws it: a button with the shape of a select and, under it, one
+ * checkbox for each status with its row count. Several statuses can be chosen, and a row matches when it is in one of them; a
+ * menu of one choice (single) offers the options as a list instead, and closes when one is chosen. The menu does not offer its
+ * base state: while nothing is chosen the button says what it filters, and once something is, its arrow becomes a cross that
+ * clears it.
  *
  * @module     local_delegateaccount/components/StatusMenu
  * @copyright  2026 Didactika.org
@@ -16,7 +17,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {Icon} from './ui';
 import type {Strings, Text} from '../types';
 
-/** A status the list can be narrowed to, with its rows (undefined while they are not known). */
+/** A status the list can be narrowed to, with its row count (undefined while it is not known). */
 export interface StatusOption {
     key: string;
     label: string;
@@ -76,9 +77,11 @@ export default function StatusMenu({label, name = 'status', options, chosen, sin
 
     const clear = `${text('core:clear')}: ${label}`;
     return <span className="dropdown d-inline-flex" data-menu={name} ref={root}>
-        <button ref={toggle} type="button" aria-label={label} aria-haspopup="true" aria-expanded={open} aria-controls={open ? id : undefined}
-            className={`form-select${active ? ' border-primary' : ''}`} onClick={() => setOpen(!open)}>{button}</button>
-        {active && <button type="button" className="btn btn-link p-0" data-menu-clear title={clear} aria-label={clear} onClick={() => {
+        <button ref={toggle} type="button" aria-label={label} aria-haspopup="true" aria-expanded={open}
+            aria-controls={open ? id : undefined} className={`form-select${active ? ' border-primary' : ''}`}
+            onClick={() => setOpen(!open)}>{button}</button>
+        {active && <button type="button" className="btn btn-link p-0" data-menu-clear title={clear} aria-label={clear}
+            onClick={() => {
             setOpen(false);
             onChange([]);
             toggle.current?.focus();

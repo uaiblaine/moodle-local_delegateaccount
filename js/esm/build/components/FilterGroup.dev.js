@@ -100,15 +100,29 @@ function FilterGroup({ count, text, strings, children }) {
       },
       this
     ),
-    /* @__PURE__ */ jsxDEV("div", { id, className: "dropdown-menu show dropdown-menu-end", role: "group", "aria-label": text("core:filters"), hidden: !open, children: /* @__PURE__ */ jsxDEV("div", { "data-region": "filter-panel", children }, void 0, false, {
-      fileName: "public/local/delegateaccount/js/esm/src/components/FilterGroup.tsx",
-      lineNumber: 94,
-      columnNumber: 17
-    }, this) }, void 0, false, {
-      fileName: "public/local/delegateaccount/js/esm/src/components/FilterGroup.tsx",
-      lineNumber: 93,
-      columnNumber: 13
-    }, this)
+    /* @__PURE__ */ jsxDEV(
+      "div",
+      {
+        id,
+        className: "dropdown-menu show dropdown-menu-end",
+        role: "group",
+        "aria-label": text("core:filters"),
+        hidden: !open,
+        children: /* @__PURE__ */ jsxDEV("div", { "data-region": "filter-panel", children }, void 0, false, {
+          fileName: "public/local/delegateaccount/js/esm/src/components/FilterGroup.tsx",
+          lineNumber: 95,
+          columnNumber: 17
+        }, this)
+      },
+      void 0,
+      false,
+      {
+        fileName: "public/local/delegateaccount/js/esm/src/components/FilterGroup.tsx",
+        lineNumber: 93,
+        columnNumber: 13
+      },
+      this
+    )
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/components/FilterGroup.tsx",
     lineNumber: 87,

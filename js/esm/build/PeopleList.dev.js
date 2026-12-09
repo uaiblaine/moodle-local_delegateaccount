@@ -15,7 +15,19 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useRef, useState } from "react";
-import { Avatar, Empty, Icon, ListBody, Pager, Person, SearchBox, SkeletonRows, SortHeader, useFitHeight, useStableColumns } from "./components/ui";
+import {
+  Avatar,
+  Empty,
+  Icon,
+  ListBody,
+  Pager,
+  Person,
+  SearchBox,
+  SkeletonRows,
+  SortHeader,
+  useFitHeight,
+  useStableColumns
+} from "./components/ui";
 import StatusMenu from "./components/StatusMenu";
 import { useList, useDebounced } from "./hooks/useList";
 import { useText } from "./engine/text";
@@ -33,29 +45,29 @@ function Accounts({ row, text }) {
   if (row.accounts.length === 0) {
     return /* @__PURE__ */ jsxDEV("span", { className: "text-muted", children: text("current_accounts_none") }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-      lineNumber: 41,
+      lineNumber: 43,
       columnNumber: 16
     }, this);
   }
   return /* @__PURE__ */ jsxDEV("span", { className: "d-inline-flex align-items-center", "data-region": "accounts", title: row.accountnames, children: [
     row.accounts.map((account) => /* @__PURE__ */ jsxDEV(Avatar, { user: account, size: 30 }, account.id, false, {
       fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-      lineNumber: 44,
+      lineNumber: 46,
       columnNumber: 40
     }, this)),
     row.moreaccounts > 0 && /* @__PURE__ */ jsxDEV("span", { className: "userinitials size-30", children: text("current_accounts_more", row.moreaccounts) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-      lineNumber: 45,
+      lineNumber: 47,
       columnNumber: 34
     }, this),
     /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: row.accountnames }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-      lineNumber: 46,
+      lineNumber: 48,
       columnNumber: 9
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-    lineNumber: 43,
+    lineNumber: 45,
     columnNumber: 12
   }, this);
 }
@@ -111,7 +123,7 @@ function PeopleList({ strings, scope, initial }) {
     false,
     {
       fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-      lineNumber: 93,
+      lineNumber: 95,
       columnNumber: 19
     },
     this
@@ -121,7 +133,7 @@ function PeopleList({ strings, scope, initial }) {
       /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 flex-grow-1", children: [
         /* @__PURE__ */ jsxDEV(SearchBox, { strings, value: search, onChange: setSearch, label: text("search_people") }, void 0, false, {
           fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-          lineNumber: 99,
+          lineNumber: 101,
           columnNumber: 17
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -138,14 +150,14 @@ function PeopleList({ strings, scope, initial }) {
           false,
           {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 100,
+            lineNumber: 102,
             columnNumber: 17
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-        lineNumber: 98,
+        lineNumber: 100,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 flex-shrink-0", children: /* @__PURE__ */ jsxDEV(
@@ -159,7 +171,7 @@ function PeopleList({ strings, scope, initial }) {
           onClick: reset,
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/reload", strings }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 106,
+            lineNumber: 108,
             columnNumber: 72
           }, this)
         },
@@ -167,18 +179,18 @@ function PeopleList({ strings, scope, initial }) {
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-          lineNumber: 105,
+          lineNumber: 107,
           columnNumber: 17
         },
         this
       ) }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-        lineNumber: 104,
+        lineNumber: 106,
         columnNumber: 13
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-      lineNumber: 97,
+      lineNumber: 99,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -192,88 +204,88 @@ function PeopleList({ strings, scope, initial }) {
         children: /* @__PURE__ */ jsxDEV("div", { ref: fitbox, className: "table-responsive", "data-region": "tablewrap", "aria-busy": list.busy || void 0, children: /* @__PURE__ */ jsxDEV("table", { className: "table", ref: table, children: [
           /* @__PURE__ */ jsxDEV("caption", { className: "visually-hidden", children: text("list_caption_people") }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 113,
+            lineNumber: 115,
             columnNumber: 21
           }, this),
           /* @__PURE__ */ jsxDEV("thead", { children: /* @__PURE__ */ jsxDEV("tr", { children: [
             /* @__PURE__ */ jsxDEV(SortHeader, { column: "name", label: text("authoriseduser"), ...headers }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 116,
+              lineNumber: 118,
               columnNumber: 29
             }, this),
             /* @__PURE__ */ jsxDEV(SortHeader, { column: "accounts", label: text("current_accounts"), ...headers }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 117,
+              lineNumber: 119,
               columnNumber: 29
             }, this),
             /* @__PURE__ */ jsxDEV(SortHeader, { column: "next", label: text("next_change"), ...headers }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 118,
+              lineNumber: 120,
               columnNumber: 29
             }, this),
             /* @__PURE__ */ jsxDEV("th", { scope: "col", className: "text-end text-nowrap", "data-column": "actions", children: /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: text("core:actions") }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 120,
+              lineNumber: 122,
               columnNumber: 33
             }, this) }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 119,
+              lineNumber: 121,
               columnNumber: 29
             }, this)
           ] }, void 0, true, {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 115,
+            lineNumber: 117,
             columnNumber: 25
           }, this) }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 114,
+            lineNumber: 116,
             columnNumber: 21
           }, this),
           /* @__PURE__ */ jsxDEV("tbody", { children: list.skeleton || !page ? /* @__PURE__ */ jsxDEV(SkeletonRows, { columns: 4 }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 125,
+            lineNumber: 127,
             columnNumber: 51
           }, this) : page.rows.map((row) => /* @__PURE__ */ jsxDEV("tr", { children: [
             /* @__PURE__ */ jsxDEV("th", { scope: "row", children: /* @__PURE__ */ jsxDEV(Person, { user: row.user }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 126,
+              lineNumber: 128,
               columnNumber: 45
             }, this) }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 126,
+              lineNumber: 128,
               columnNumber: 29
             }, this),
             /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV(Accounts, { row, text }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 127,
+              lineNumber: 129,
               columnNumber: 33
             }, this) }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 127,
+              lineNumber: 129,
               columnNumber: 29
             }, this),
             /* @__PURE__ */ jsxDEV("td", { children: row.next.kind ? /* @__PURE__ */ jsxDEV("span", { className: "d-flex flex-column", children: [
               /* @__PURE__ */ jsxDEV("span", { className: `badge rounded-pill text-bg-${row.next.tone} align-self-start`, children: row.next.label }, void 0, false, {
                 fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-                lineNumber: 131,
+                lineNumber: 133,
                 columnNumber: 41
               }, this),
               /* @__PURE__ */ jsxDEV("span", { className: "small text-muted", children: row.next.relative }, void 0, false, {
                 fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-                lineNumber: 134,
+                lineNumber: 136,
                 columnNumber: 41
               }, this)
             ] }, void 0, true, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 130,
+              lineNumber: 132,
               columnNumber: 39
             }, this) : /* @__PURE__ */ jsxDEV("span", { className: "text-muted", children: row.next.label }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 136,
+              lineNumber: 138,
               columnNumber: 39
             }, this) }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 128,
+              lineNumber: 130,
               columnNumber: 29
             }, this),
             /* @__PURE__ */ jsxDEV("td", { className: "text-end text-nowrap", "data-column": "actions", children: row.cancreate && /* @__PURE__ */ jsxDEV(
@@ -286,7 +298,7 @@ function PeopleList({ strings, scope, initial }) {
                 onClick: (event) => void openCreate(row.user.id, event.currentTarget, text),
                 children: /* @__PURE__ */ jsxDEV(Icon, { name: "t/add", strings }, void 0, false, {
                   fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-                  lineNumber: 142,
+                  lineNumber: 144,
                   columnNumber: 37
                 }, this)
               },
@@ -294,31 +306,31 @@ function PeopleList({ strings, scope, initial }) {
               false,
               {
                 fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-                lineNumber: 139,
+                lineNumber: 141,
                 columnNumber: 51
               },
               this
             ) }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-              lineNumber: 138,
+              lineNumber: 140,
               columnNumber: 29
             }, this)
           ] }, row.user.id, true, {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 125,
+            lineNumber: 127,
             columnNumber: 105
           }, this)) }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-            lineNumber: 124,
+            lineNumber: 126,
             columnNumber: 21
           }, this)
         ] }, void 0, true, {
           fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-          lineNumber: 112,
+          lineNumber: 114,
           columnNumber: 17
         }, this) }, void 0, false, {
           fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-          lineNumber: 111,
+          lineNumber: 113,
           columnNumber: 13
         }, this)
       },
@@ -326,7 +338,7 @@ function PeopleList({ strings, scope, initial }) {
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-        lineNumber: 109,
+        lineNumber: 111,
         columnNumber: 9
       },
       this
@@ -345,14 +357,14 @@ function PeopleList({ strings, scope, initial }) {
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-        lineNumber: 150,
+        lineNumber: 152,
         columnNumber: 51
       },
       this
     )
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/PeopleList.tsx",
-    lineNumber: 96,
+    lineNumber: 98,
     columnNumber: 12
   }, this);
 }

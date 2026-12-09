@@ -3,8 +3,8 @@
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * The menu of a date of the design system: a button with the shape of a select that says the period chosen and, under it, the
- * usual periods and the two days of choice. The days stay inside the bounds given and never go the wrong way round; once a period
- * is chosen the menu is tinted and a cross takes the place of its arrow.
+ * usual periods and two date fields for a custom range. The days stay inside the bounds given and never go the wrong way
+ * round; once a period is chosen the menu is tinted and a cross takes the place of its arrow.
  *
  * @module     local_delegateaccount/components/DateMenu
  * @copyright  2026 Didactika.org
@@ -33,7 +33,12 @@ const iso = (date: Date): string => [date.getFullYear(), String(date.getMonth() 
 const periods = (min: string, max: string): Array<{key: string; from: string; to: string}> => {
     const today = new Date();
     const back = (days: number): Date => new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
-    const clamp = (day: string): string => (min && day < min ? min : max && day > max ? max : day);
+    const clamp = (day: string): string => {
+        if (min && day < min) {
+            return min;
+        }
+        return max && day > max ? max : day;
+    };
     return [
         {key: 'today', from: iso(today), to: iso(today)},
         {key: 'week', from: iso(back(6)), to: iso(today)},
@@ -117,9 +122,11 @@ export default function DateMenu({label, from, to, min, max, text, strings, onCh
 
     const clear = `${text('core:clear')}: ${label}`;
     return <span className="dropdown d-inline-flex" data-menu="date" ref={root}>
-        <button ref={toggle} type="button" aria-label={label} aria-haspopup="true" aria-expanded={open} aria-controls={open ? id : undefined}
-            className={`form-select${active ? ' border-primary' : ''}`} onClick={() => setOpen(!open)}>{button}</button>
-        {active && <button type="button" className="btn btn-link p-0" data-menu-clear title={clear} aria-label={clear} onClick={() => {
+        <button ref={toggle} type="button" aria-label={label} aria-haspopup="true" aria-expanded={open}
+            aria-controls={open ? id : undefined} className={`form-select${active ? ' border-primary' : ''}`}
+            onClick={() => setOpen(!open)}>{button}</button>
+        {active && <button type="button" className="btn btn-link p-0" data-menu-clear title={clear} aria-label={clear}
+            onClick={() => {
             setOpen(false);
             onChange('', '');
             toggle.current?.focus();
@@ -135,13 +142,15 @@ export default function DateMenu({label, from, to, min, max, text, strings, onCh
                 <div className="d-flex gap-2">
                     <div className="flex-fill">
                         <label className="form-label small mb-1" htmlFor={`${id}-from`}>{text('activity_filter_datefrom')}</label>
-                        <input id={`${id}-from`} type="date" className="form-control form-control-sm" value={from} min={min || undefined}
-                            max={to || max || undefined} onChange={(event) => onChange(...orderedDays(event.target.value, to, 'from'))} />
+                        <input id={`${id}-from`} type="date" className="form-control form-control-sm" value={from}
+                            min={min || undefined} max={to || max || undefined}
+                            onChange={(event) => onChange(...orderedDays(event.target.value, to, 'from'))} />
                     </div>
                     <div className="flex-fill">
                         <label className="form-label small mb-1" htmlFor={`${id}-to`}>{text('activity_filter_dateto')}</label>
-                        <input id={`${id}-to`} type="date" className="form-control form-control-sm" value={to} min={from || min || undefined}
-                            max={max || undefined} onChange={(event) => onChange(...orderedDays(from, event.target.value, 'to'))} />
+                        <input id={`${id}-to`} type="date" className="form-control form-control-sm" value={to}
+                            min={from || min || undefined} max={max || undefined}
+                            onChange={(event) => onChange(...orderedDays(from, event.target.value, 'to'))} />
                     </div>
                 </div>
             </div>

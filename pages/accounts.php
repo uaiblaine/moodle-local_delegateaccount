@@ -36,13 +36,15 @@ $PAGE->set_title($title);
 $PAGE->set_heading($title);
 
 
-// The first page is drawn here, so the cards are there when the page opens; the script takes over from it.
-$first = \local_delegateaccount\local\listing::my_accounts((int)$USER->id, '', 0, 12);
-$rows = \core\session\manager::is_loggedinas() ? [] : array_map(
+// The first page is drawn here, so the cards are there when the page opens; the script takes over from it. As in
+// get_my_accounts::execute(), no account is offered from inside a Log in as session.
+$realsession = \local_delegateaccount\permission::in_real_session();
+$first = $realsession ? \local_delegateaccount\local\listing::my_accounts((int)$USER->id, '', 0, 12) : ['total' => 0, 'rows' => []];
+$rows = array_map(
     fn(\stdClass $row): array => \local_delegateaccount\output\exporter::account_row($row),
     $first['rows']
 );
-$total = \core\session\manager::is_loggedinas() ? 0 : $first['total'];
+$total = $first['total'];
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/accounts/page', [

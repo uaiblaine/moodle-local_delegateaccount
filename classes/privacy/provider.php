@@ -290,22 +290,11 @@ class provider implements
     }
 
     /**
-     * Removes a user's access relationships and anonymises their creator link.
+     * Deletes what the plugin keeps about a user, through the function core's deletion of the account calls too.
      *
      * @param int $userid User identifier.
      */
     private static function delete_user_data(int $userid): void {
-        global $DB;
-
-        $select = 'realuserid = :realuserid OR delegateduserid = :delegateduserid';
-        $params = ['realuserid' => $userid, 'delegateduserid' => $userid];
-        \local_delegateaccount\session_capabilities::delete_for_delegations(
-            $DB->get_fieldset_select('local_delegateaccount', 'id', $select, $params)
-        );
-        $DB->delete_records_select('local_delegateaccount', $select, $params);
-        $DB->set_field('local_delegateaccount_caps', 'usermodified', 0, ['usermodified' => $userid]);
-        $DB->set_field('local_delegateaccount', 'usercreated', 0, ['usercreated' => $userid]);
-        $DB->set_field('local_delegateaccount', 'usermodified', 0, ['usermodified' => $userid]);
-        $DB->set_field('local_delegateaccount', 'userrevoked', 0, ['userrevoked' => $userid]);
+        \local_delegateaccount\local\user_cleanup::delete_user_data($userid);
     }
 }

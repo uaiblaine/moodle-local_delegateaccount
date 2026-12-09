@@ -143,6 +143,11 @@ function local_delegateaccount_update_tours(): int {
 
     $updated = 0;
     foreach ($records as $record) {
+        // A case-insensitive collation (MariaDB, MySQL) also returns a tour whose name differs by case only, which no
+        // shipped tour has: it was renamed, so it is left as it is.
+        if (!isset($shipped[$record->name])) {
+            continue;
+        }
         $ship = $shipped[$record->name];
         $tour = $ship['tour'];
         $steps = $ship['steps'];

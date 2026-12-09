@@ -3,15 +3,15 @@
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * The pieces every screen of the plugin is made of, drawn with the classes of Bootstrap, Moodle and the Didactika design
- * system: a person, the chips of a list, the search, the pager, the states of a list, the menu of a select, a segmented
- * control, the floating bar of a selection and a dialog.
+ * system: a person, the search, the pager, the states of a list, sortable headers, the menu of a select, a segmented
+ * control, the floating bar of a selection, dialogs, and hooks that size a table to the window and keep its columns still.
  *
  * @module     local_delegateaccount/components/ui
  * @copyright  2026 Didactika.org
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
-import type {KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject} from 'react';
+import type {CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject} from 'react';
 import {createPortal} from 'react-dom';
 import type {Counts, Person as PersonData, Strings, Text} from '../types';
 import {fitPageSizes, pageRange} from '../engine/paging';
@@ -112,6 +112,55 @@ export interface Option {
     label: string;
 }
 
+/** Where a select's menu sits: from the top, or held by its foot, with its left edge, width and height. */
+type MenuPlace = {top: number; bottom: number | null; left: number; width: number; height: number};
+
+/**
+ * The options a select's menu lists: without the base state when it filters, and only those holding every word typed.
+ *
+ * @param all Every option of the select.
+ * @param words The words typed in the search field, folded.
+ * @param clearable Whether the select filters a list.
+ * @returns The options to list.
+ */
+const listedOptions = (all: Option[], words: string[], clearable: boolean): Option[] => (clearable
+    ? all.filter((option) => option.value !== '')
+    : all).filter((option) => words.every((word) => fold(option.label).includes(word)));
+
+/**
+ * The style of a select's menu once it is placed; hidden until then.
+ *
+ * @param place Where the menu sits, or null before it is measured.
+ * @returns The style.
+ */
+const menuStyle = (place: MenuPlace | null): CSSProperties => {
+    if (!place) {
+        return {visibility: 'hidden'};
+    }
+    const vertical = place.bottom === null ? {top: place.top} : {top: 'auto', bottom: place.bottom};
+    return {...vertical, left: place.left, minWidth: place.width, maxHeight: place.height};
+};
+
+/**
+ * Where the focus goes when a menu opens: its search field, else the chosen option, else the first one.
+ *
+ * @param menu The menu.
+ * @returns The element, or null when the menu has none.
+ */
+const menuFocus = (menu: HTMLElement): HTMLElement | null =>
+    menu.querySelector<HTMLElement>('input')
+    ?? menu.querySelector<HTMLElement>('[aria-selected="true"]')
+    ?? menu.querySelector<HTMLElement>('[role="option"]');
+
+/**
+ * Where a menu is put: in the screen or dialog of the plugin that holds the select, so it takes their styles, else the body.
+ *
+ * @param select The select.
+ * @returns The element the menu goes in.
+ */
+const menuScope = (select: HTMLElement | null): Element =>
+    select?.closest('.local-delegateaccount, .modal') ?? document.body;
+
 /**
  * A select that opens the menu of the design system instead of the list the browser draws, below the select or above it,
  * wherever it fits. It keeps a native select underneath, so the value is the one of a form field.
@@ -143,14 +192,13 @@ export function SelectMenu({options: all, value, onChange, label, className = ''
 }) {
     const [query, setQuery] = useState('');
     const words = fold(query).split(/\s+/).filter(Boolean);
-    const options = (clearable ? all.filter((option) => option.value !== '') : all)
-        .filter((option) => words.every((word) => fold(option.label).includes(word)));
+    const options = listedOptions(all, words, clearable);
     const set = clearable && value !== '';
     const select = useRef<HTMLSelectElement>(null);
     const menu = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
-    const [place, setPlace] = useState<{top: number; bottom: number | null; left: number; width: number; height: number} | null>(null);
+    const [place, setPlace] = useState<MenuPlace | null>(null);
     const id = useId();
 
     useLayoutEffect(() => {
@@ -179,9 +227,7 @@ export function SelectMenu({options: all, value, onChange, label, className = ''
         if (!open || !place || !menu.current) {
             return;
         }
-        (menu.current.querySelector<HTMLElement>('input')
-            ?? menu.current.querySelector<HTMLElement>('[aria-selected="true"]')
-            ?? menu.current.querySelector<HTMLElement>('[role="option"]'))?.focus({preventScroll: true});
+        menuFocus(menu.current)?.focus({preventScroll: true});
     }, [open, place]);
 
     // Each time the menu opens it shows every option again.
@@ -290,11 +336,8 @@ export function SelectMenu({options: all, value, onChange, label, className = ''
         }
     };
 
-    const scope = select.current?.closest('.lda, .modal') ?? document.body;
-    const position = place
-        ? {...(place.bottom === null ? {top: place.top} : {top: 'auto', bottom: place.bottom}), left: place.left, minWidth: place.width,
-            maxHeight: place.height}
-        : {visibility: 'hidden' as const};
+    const scope = menuScope(select.current);
+    const position = menuStyle(place);
     const classes = ['form-select', small ? 'form-select-sm' : '', set ? 'border-primary' : '', className]
         .filter(Boolean).join(' ');
     const control = <>
@@ -368,14 +411,14 @@ export function Pager({page, perpage, total, onChange, text, strings}: {
     strings: Strings;
 }) {
     const {from, to} = pageRange(page, perpage, total);
-    // Only the sizes smaller than the list are offered, besides all of it, and the select always shows one of them.
+    // Only the sizes smaller than the list are offered, besides the first that holds it, and the select shows one of them.
     const {sizes, shown} = fitPageSizes(perpage, total);
     return <div className="px-3 py-2 border-top" data-region="foot">
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 small text-muted">
             <div className="d-none d-sm-flex align-items-center gap-2">
                 <span>{text('rows_per_page')}</span>
                 <SelectMenu small label={text('rows_per_page')} value={String(shown)}
-                    options={sizes.map((size) => ({value: String(size), label: size ? String(size) : text('core:all')}))}
+                    options={sizes.map((size) => ({value: String(size), label: String(size)}))}
                     onChange={(size) => onChange({perpage: Number(size), page: 0})} />
             </div>
             <div className="d-flex flex-wrap align-items-center gap-3 ms-auto">

@@ -126,7 +126,7 @@ $lda-forms: ".path-local-delegateaccount #region-main .mform, #{$lda-modal} .mfo
     }
 
     // The label of a checkbox sits beside the box, with the room of the system between them: Bootstrap 5 floats the box in the
-    // padding of its line, and Moodle 4 lays the line out as a flex row.
+    // padding of its line, and Moodle lays some lines out as a flex row (.form-check.d-flex, as its radio element does).
     & .form-check-label {
         color: var(--dd-ink);
         cursor: pointer;

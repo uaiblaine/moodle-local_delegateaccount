@@ -83,6 +83,54 @@ final class delegated_session_test extends \advanced_testcase {
     }
 
     /**
+     * Administrators stay protected unless the setting holds an explicit '0'; an empty value keeps the default.
+     */
+    public function test_protection_is_off_only_for_an_explicit_zero(): void {
+        $this->make_site_admin($this->target);
+        $realuserid = (int)$this->realuser->id;
+        $targetid = (int)$this->target->id;
+
+        foreach (['', '1', 'yes'] as $value) {
+            set_config('protectprivilegedtargets', $value, 'local_delegateaccount');
+            $this->assertSame('error_privilegedtarget', manager::get_delegated_access_error($realuserid, $targetid), $value);
+        }
+
+        // Control: the value the checkbox stores when it is cleared.
+        set_config('protectprivilegedtargets', '0', 'local_delegateaccount');
+        $this->assertNull(manager::get_delegated_access_error($realuserid, $targetid));
+    }
+
+    /**
+     * The accounts listed to the authorised user are the ones the access check lets them open.
+     */
+    public function test_listed_accounts_are_the_ones_that_can_be_opened(): void {
+        global $DB;
+
+        $realuserid = (int)$this->realuser->id;
+        $listed = fn(): array => array_values(array_map(
+            'intval',
+            array_column(manager::get_delegated_accounts_for_user($realuserid), 'delegateduserid')
+        ));
+        $guest = guest_user();
+        $DB->insert_record('local_delegateaccount', (object)[
+            'realuserid' => $realuserid,
+            'delegateduserid' => $guest->id,
+            'timecreated' => time(),
+            'timestart' => time() - 60,
+        ]);
+        $this->assertSame([(int)$this->target->id], $listed());
+
+        $this->make_site_admin($this->target);
+        $this->assertSame([], $listed());
+        $this->assertSame('error_privilegedtarget', manager::get_delegated_access_error($realuserid, (int)$this->target->id));
+
+        // Control: without the protection the administrator can be opened, and is listed.
+        set_config('protectprivilegedtargets', '0', 'local_delegateaccount');
+        $this->assertNull(manager::get_delegated_access_error($realuserid, (int)$this->target->id));
+        $this->assertSame([(int)$this->target->id], $listed());
+    }
+
+    /**
      * Suspended and deleted targets cannot be opened.
      */
     public function test_access_is_refused_for_unavailable_targets(): void {
@@ -94,8 +142,9 @@ final class delegated_session_test extends \advanced_testcase {
             manager::get_delegated_access_error((int)$this->realuser->id, (int)$this->target->id)
         );
 
+        // A deleted account whose delegation row is still there (core's deletion removes it; an older deletion did not).
         $DB->set_field('user', 'suspended', 0, ['id' => $this->target->id]);
-        delete_user($DB->get_record('user', ['id' => $this->target->id]));
+        $DB->set_field('user', 'deleted', 1, ['id' => $this->target->id]);
         $this->assertSame(
             'error_targetunavailable',
             manager::get_delegated_access_error((int)$this->realuser->id, (int)$this->target->id)
@@ -159,11 +208,74 @@ final class delegated_session_test extends \advanced_testcase {
 
         $this->start_session();
         $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+        // Record the revocation as revoke_delegations() does, without its end_sessions() call, so only the per-request
+        // check can end the session.
         $DB->set_field('local_delegateaccount', 'activekey', $id, ['id' => $id]);
         $DB->set_field('local_delegateaccount', 'timerevoked', time(), ['id' => $id]);
 
         $this->assertTrue(manager::end_invalid_delegated_session());
         $this->assertFalse(isloggedin());
+    }
+
+    /**
+     * A session opened under a delegation that was revoked and issued again ends, even when the list of open sessions
+     * was lost; while its own delegation is unchanged it stays.
+     */
+    public function test_session_of_a_replaced_delegation_ends(): void {
+        $this->start_session();
+        $first = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+
+        // Control: the delegation it was opened under is unchanged.
+        $this->assertFalse(manager::end_invalid_delegated_session());
+        $this->assertTrue(\core\session\manager::is_loggedinas());
+
+        manager::revoke_delegations([$first]);
+        // Lose the remembered sessions, as an upgrade's cache purge or an eviction does.
+        \cache::make('local_delegateaccount', 'sessions')->purge();
+        manager::create_delegations([(int)$this->realuser->id], [(int)$this->target->id], [
+            'notificationmode' => manager::NOTIFICATION_NEVER,
+        ]);
+        $second = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+        $this->assertNotSame($first, $second);
+        $this->assertNull(manager::get_delegated_access_error((int)$this->realuser->id, (int)$this->target->id));
+
+        $this->assertTrue(manager::end_invalid_delegated_session());
+        $this->assertFalse(isloggedin());
+    }
+
+    /**
+     * A session whose marker carries no delegation is checked by the pair of people, so a delegation issued again
+     * keeps it.
+     */
+    public function test_session_without_a_delegation_id_is_checked_by_pair(): void {
+        global $USER;
+
+        $this->start_session();
+        $USER->local_delegateaccount_delegated = true;
+        $first = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+        manager::revoke_delegations([$first]);
+        manager::create_delegations([(int)$this->realuser->id], [(int)$this->target->id], [
+            'notificationmode' => manager::NOTIFICATION_NEVER,
+        ]);
+
+        $this->assertFalse(manager::end_invalid_delegated_session());
+        $this->assertTrue(\core\session\manager::is_loggedinas());
+    }
+
+    /**
+     * Revoking a delegation ends its remembered sessions through core's current API, without a deprecation notice.
+     */
+    public function test_revocation_destroys_remembered_sessions(): void {
+        $this->start_session();
+        $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+        $cache = \cache::make('local_delegateaccount', 'sessions');
+        // PHPUnit has no session id, so remember one of another request.
+        $cache->set($id, ['delegateaccounttestsid' => time()]);
+
+        $this->assertSame(1, manager::revoke_delegations([$id]));
+
+        $this->assertDebuggingNotCalled();
+        $this->assertFalse($cache->get($id));
     }
 
     /**

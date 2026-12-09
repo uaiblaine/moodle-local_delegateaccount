@@ -24,7 +24,9 @@ use local_delegateaccount\manager;
 use local_delegateaccount\permission;
 
 /**
- * Returns standard-log activity for one immutable delegation period.
+ * Returns the logged events of one delegation period as raw fields; get_activity_list returns them ready to be drawn.
+ *
+ * Events are read from the first enabled SQL log reader. See {@see manager::get_delegation_log_selector()}.
  *
  * @package    local_delegateaccount
  * @category   external

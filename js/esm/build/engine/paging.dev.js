@@ -10,7 +10,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @copyright  2026 Didactika.org
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-const PAGE_SIZES = [12, 24, 48, 96, 0];
+const PAGE_SIZES = [12, 24, 48, 96];
 const DEFAULT_PAGE_SIZE = 12;
 const pageSize = /* @__PURE__ */ __name((perpage, fallback = DEFAULT_PAGE_SIZE) => PAGE_SIZES.includes(perpage) ? perpage : fallback, "pageSize");
 const pageRange = /* @__PURE__ */ __name((page, perpage, total) => {
@@ -20,10 +20,17 @@ const pageRange = /* @__PURE__ */ __name((page, perpage, total) => {
   const end = Math.min(total, start + size);
   return { from: total ? start + 1 : 0, to: end, lastpage, start, end };
 }, "pageRange");
-const fitPageSizes = /* @__PURE__ */ __name((perpage, total) => ({
-  sizes: PAGE_SIZES.filter((size) => size === 0 || size < total),
-  shown: perpage > 0 && perpage < total ? perpage : 0
-}), "fitPageSizes");
+const fitPageSizes = /* @__PURE__ */ __name((perpage, total) => {
+  const sizes = PAGE_SIZES.filter((size) => size < total);
+  const whole = PAGE_SIZES.find((size) => size >= total);
+  if (whole !== void 0) {
+    sizes.push(whole);
+  }
+  if (perpage >= total && whole !== void 0) {
+    return { sizes, shown: whole };
+  }
+  return { sizes, shown: sizes.includes(perpage) ? perpage : sizes[sizes.length - 1] };
+}, "fitPageSizes");
 export {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZES,

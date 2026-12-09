@@ -44,8 +44,8 @@ final class update_delegations extends delegation_service {
                 new external_value(PARAM_INT, 'Delegation identifier.')
             ),
             'realuserid' => new external_value(PARAM_INT, 'Owner of every selected delegation.'),
-            'timestart' => new external_value(PARAM_INT, 'Access start timestamp.'),
-            'timeend' => new external_value(PARAM_INT, 'Access end timestamp, or zero.', VALUE_DEFAULT, 0),
+            'timestart' => new external_value(PARAM_INT, 'Access start timestamp, greater than zero.'),
+            'timeend' => new external_value(PARAM_INT, 'Access end after the start, or zero for no end.', VALUE_DEFAULT, 0),
             'notificationmode' => new external_value(
                 PARAM_ALPHA,
                 'Site, always, or never.',
@@ -59,7 +59,7 @@ final class update_delegations extends delegation_service {
      * Executes the function.
      *
      * @param array $delegationids Delegation identifiers.
-     * @param int $realuserid Owner of all selected delegations.
+     * @param int $realuserid Authorised user who must own every selected delegation, or zero for any.
      * @param int $timestart Access start timestamp.
      * @param int $timeend Access end timestamp, or zero.
      * @param string $notificationmode Notification decision.

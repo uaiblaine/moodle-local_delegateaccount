@@ -13,7 +13,8 @@
  */
 import {useEffect, useRef, useState} from 'react';
 import {
-    ConfirmDialog, Empty, FloatBar, Icon, ListBody, Pager, Person, SearchBox, SkeletonRows, SortHeader, useFitHeight, useStableColumns,
+    ConfirmDialog, Empty, FloatBar, Icon, ListBody, Pager, Person, SearchBox, SkeletonRows, SortHeader, useFitHeight,
+    useStableColumns,
 } from './components/ui';
 import {BulkPermissions} from './BulkPermissions';
 import {useList, useDebounced} from './hooks/useList';
@@ -57,7 +58,9 @@ function Row({row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text,
         <td>
             <span className={`badge rounded-pill text-bg-${row.statustone}`}>{row.statuslabel}</span>
         </td>
-        <td className="text-nowrap"><span className="d-flex flex-column">{row.start}<small className="text-muted">{row.end}</small></span></td>
+        <td className="text-nowrap">
+            <span className="d-flex flex-column">{row.start}<small className="text-muted">{row.end}</small></span>
+        </td>
         <td className="text-nowrap"><small className="text-muted">{row.lastaccess}</small></td>
         <td>{overrides}</td>
         <td className="text-end text-nowrap" data-column="actions">
@@ -232,7 +235,8 @@ export default function DelegationList(props: DelegationListProps) {
     const showuser = !realuserid;
 
     /**
-     * The delegations an action on the selection reaches, within the limit of records per bulk action.
+     * The delegations an action on the selection reaches: the chosen ones, or every unrevoked one that matches the filters.
+     * Throws when the latter exceed the site's limit of records per bulk action.
      *
      * @returns Their identifiers.
      */
@@ -298,7 +302,11 @@ export default function DelegationList(props: DelegationListProps) {
                     <SearchBox strings={strings} value={search} onChange={setSearch}
                         label={text(realuserid ? 'search_accounts' : 'search_delegations')} />
                     <StatusMenu label={text('core:status')} chosen={chosen} text={text} strings={strings}
-                        options={STATUSES.map((key) => ({key, label: text(`delegation_status_${key}`), count: page?.counts?.[key]}))}
+                        options={STATUSES.map((key) => ({
+                            key,
+                            label: text(`delegation_status_${key}`),
+                            count: page?.counts?.[key],
+                        }))}
                         onChange={(statuses) => list.update({status: statuses.join(','), page: 0})} />
                 </div>
                 <div className="d-flex align-items-center gap-2 flex-shrink-0">

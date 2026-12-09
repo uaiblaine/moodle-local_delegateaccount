@@ -47,7 +47,7 @@ final class get_activity_list extends list_service {
             'action' => new external_value(PARAM_TEXT, 'Action fragment.', VALUE_DEFAULT, ''),
             'search' => new external_value(PARAM_TEXT, 'Words of the component, action or event.', VALUE_DEFAULT, ''),
             'page' => new external_value(PARAM_INT, 'Zero-based page.', VALUE_DEFAULT, 0),
-            'perpage' => new external_value(PARAM_INT, 'Rows per page, from 1 to 100, or 0 for all.', VALUE_DEFAULT, 12),
+            'perpage' => new external_value(PARAM_INT, 'Rows per page, from 1 to 100.', VALUE_DEFAULT, 12),
         ]);
     }
 
@@ -61,7 +61,7 @@ final class get_activity_list extends list_service {
      * @param string $action Action fragment.
      * @param string $search Words, each found in the component, the action or the name of the event.
      * @param int $page Zero-based page.
-     * @param int $perpage Rows per page, 0 for all.
+     * @param int $perpage Rows per page, from 1 to 100.
      * @return array The page.
      */
     public static function execute(

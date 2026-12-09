@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Executes the login-as functionality for delegated accounts.
+ * Starts a delegated Log in as session into the account given by id, when an active delegation of the current user allows it.
  *
  * @package    local_delegateaccount
  * @author     Miguel Rivas Morantes <miguelrivasmorantes@gmail.com>
@@ -26,6 +26,7 @@
 require_once(__DIR__ . '/../../../config.php');
 
 use local_delegateaccount\manager;
+use local_delegateaccount\permission;
 
 $targetuserid = required_param('id', PARAM_INT);
 
@@ -33,7 +34,7 @@ require_login();
 require_sesskey();
 
 $accountsurl = new moodle_url('/local/delegateaccount/pages/accounts.php');
-if (\core\session\manager::is_loggedinas()) {
+if (!permission::in_real_session()) {
     redirect(
         $accountsurl,
         get_string('error_alreadyloggedinas', 'local_delegateaccount'),
