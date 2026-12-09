@@ -19,10 +19,11 @@ namespace local_delegateaccount\hook;
 use local_delegateaccount\local\user_cleanup;
 
 /**
- * Removes the delegations of a person when core deletes their account.
+ * Revokes the delegations of a person when core starts deleting their account.
  *
- * Core keeps the user row (with deleted = 1) but nothing else of the person, so their delegations go with it, as a
- * privacy erasure removes them: {@see user_cleanup::delete_user_data()}.
+ * The rows stay as the history of the delegations: {@see user_cleanup::revoke_user_delegations()}. Core dispatches the
+ * hook before it marks the account deleted, so {@see \local_delegateaccount\observer::user_deleted()} sweeps again
+ * afterwards.
  *
  * @package    local_delegateaccount
  * @copyright  2026 Anderson Blaine
@@ -30,11 +31,22 @@ use local_delegateaccount\local\user_cleanup;
  */
 final class before_user_deleted {
     /**
-     * Deletes the person's delegations and anonymises the records they acted on.
+     * Revokes the person's open delegations and anonymises the records they acted on.
+     *
+     * A lock that cannot be taken does not stop core's deletion, which goes on for every other plugin: the observer
+     * of user_deleted revokes what is left.
      *
      * @param \core_user\hook\before_user_deleted $hook Hook dispatched by delete_user().
      */
     public static function execute(\core_user\hook\before_user_deleted $hook): void {
-        user_cleanup::delete_user_data((int)$hook->user->id);
+        try {
+            user_cleanup::revoke_user_delegations((int)$hook->user->id);
+        } catch (\moodle_exception $exception) {
+            if ($exception->errorcode !== 'error_locktimeout') {
+                throw $exception;
+            }
+            debugging('local_delegateaccount: the delegations of user ' . (int)$hook->user->id
+                . ' are revoked once the account is deleted: ' . $exception->getMessage(), DEBUG_DEVELOPER);
+        }
     }
 }

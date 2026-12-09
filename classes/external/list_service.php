@@ -20,6 +20,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_delegateaccount\local\listing;
+use local_delegateaccount\manager;
 use local_delegateaccount\permission;
 
 /**
@@ -143,14 +144,39 @@ abstract class list_service extends delegation_service {
      * Turns a selection into delegation identifiers.
      *
      * @param array $selection As selection_structure() describes it.
-     * @return int[] Delegation identifiers.
+     * @return int[] Identifiers of the open delegations it reaches.
      */
     protected static function resolve_selection(array $selection): array {
         if (!empty($selection['all'])) {
-            return listing::delegation_ids(self::clean_filters($selection['filters'] ?? []));
+            $ids = listing::delegation_ids(self::clean_filters($selection['filters'] ?? []));
+        } else {
+            $ids = array_values(array_unique(array_filter(array_map('intval', $selection['delegationids'] ?? []))));
         }
 
-        return array_values(array_unique(array_filter(array_map('intval', $selection['delegationids'] ?? []))));
+        return self::open_delegation_ids($ids);
+    }
+
+    /**
+     * Keeps the delegations that are not revoked: a revoked one keeps its overrides as they were.
+     *
+     * @param int[] $ids Delegation identifiers.
+     * @return int[] The ones that exist and are open, in the same order.
+     */
+    protected static function open_delegation_ids(array $ids): array {
+        global $DB;
+
+        $open = [];
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
+            $open += array_flip(array_map('intval', $DB->get_fieldset_select(
+                'local_delegateaccount',
+                'id',
+                "id $insql AND activekey = 0 AND timerevoked = 0",
+                $params
+            )));
+        }
+
+        return array_values(array_filter($ids, fn(int $id): bool => isset($open[$id])));
     }
 
     /**
@@ -172,9 +198,14 @@ abstract class list_service extends delegation_service {
      *
      * @param array $changes Changes as change_structure() describes them.
      * @return int[] Permission by capability name.
+     * @throws \invalid_parameter_exception When the list is longer than the capabilities that exist.
      * @throws \moodle_exception When someone other than a site administrator sets Allow.
      */
     protected static function changes_to_map(array $changes): array {
+        // No list can name more capabilities than exist: a longer one repeats names or pads with ones that do not exist.
+        if (count($changes) > count(get_all_capabilities())) {
+            throw new \invalid_parameter_exception('More changes than there are capabilities.');
+        }
         $map = [];
         foreach ($changes as $change) {
             $permission = (int)$change['permission'];
@@ -190,13 +221,31 @@ abstract class list_service extends delegation_service {
     /**
      * Requires the capability that changes permission overrides, outside any Log in as session.
      *
+     * Changing the overrides of delegations also shows them, so it needs the right to view delegations as well.
+     *
+     * @param bool $delegations False for the overrides of the whole site, which are not about any delegation.
      * @throws \moodle_exception Inside a Log in as session.
-     * @throws \required_capability_exception When the current user lacks it.
+     * @throws \required_capability_exception When the current user lacks one of them.
      */
-    protected static function require_manage_permissions(): void {
+    protected static function require_manage_permissions(bool $delegations = true): void {
         $context = \context_system::instance();
         self::validate_context($context);
         permission::require_real_session();
         require_capability(self::MANAGE_PERMISSIONS, $context);
+        if ($delegations) {
+            permission::require_action(permission::VIEW);
+        }
+    }
+
+    /**
+     * Refuses a bulk action that reaches more delegations than the site allows.
+     *
+     * @param int $count How many delegations the action reaches.
+     * @throws \moodle_exception When the configured limit is exceeded.
+     */
+    protected static function require_bulk_limit(int $count): void {
+        if ($error = manager::get_bulk_operation_error($count)) {
+            throw new \moodle_exception('generalexceptionmessage', 'error', '', $error);
+        }
     }
 }

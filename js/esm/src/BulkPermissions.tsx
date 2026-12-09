@@ -16,7 +16,7 @@ import {useDebounced} from './hooks/useList';
 import {useText} from './engine/text';
 import {describeError, toast} from './engine/moodle';
 import {ALLOW, INHERIT, PREVENT, PROHIBIT, matches, words} from './engine/capabilities';
-import {getDelegationList, getPermissions, updatePermissions} from './services/api';
+import {getDelegationIds, getDelegationList, getPermissions, updatePermissions} from './services/api';
 import type {Capability, DelegationRow, Selection, Strings} from './types';
 
 /** How many options a list shows at once; typing narrows it. */
@@ -136,11 +136,22 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
     const [working, setWorking] = useState(false);
 
     useEffect(() => {
-        getPermissions(0).then((data) => {
-            setCapabilities(data.capabilities);
-            return data;
-        }).catch((failure: unknown) => setError(describeError(failure)));
-    }, []);
+        // The catalogue comes with any delegation, which needs only the right to view them; the site's own needs site:config.
+        const load = async(): Promise<void> => {
+            let id = selection.delegationids[0] ?? 0;
+            if (!id) {
+                const found = await getDelegationIds(selection.filters);
+                if (found.error) {
+                    throw new Error(found.error);
+                }
+                id = found.ids[0] ?? 0;
+            }
+            if (id) {
+                setCapabilities((await getPermissions(id)).capabilities);
+            }
+        };
+        load().catch((failure: unknown) => setError(describeError(failure)));
+    }, [selection]);
 
     const byname = useMemo(() => new Map(capabilities.map((capability) => [capability.name, capability])), [capabilities]);
     const found = useMemo(

@@ -44,7 +44,7 @@ const FILTERS = [
  * @param props The delegation, or the site, and the texts of the page.
  * @returns The editor.
  */
-export default function PermissionEditor({strings, delegationid, site}: PermissionEditorProps) {
+export default function PermissionEditor({strings, delegationid, site, targetisadmin}: PermissionEditorProps) {
     const text = useText(strings);
     const root = useRef<HTMLDivElement>(null);
     const [capabilities, setCapabilities] = useState<Capability[] | null>(null);
@@ -208,6 +208,7 @@ export default function PermissionEditor({strings, delegationid, site}: Permissi
                 <b className="d-block text-body">{text(name)}</b>{text(description)}
             </li>)}
         </ul>
+        {targetisadmin && <div className="alert alert-warning mb-0" role="alert">{text('admin_target_warning')}</div>}
         {capabilities && !canedit && <div className="alert alert-info mb-0">{text('perm_readonly')}</div>}
         {notice && <div className="alert alert-info mb-0" role="status">{notice}</div>}
         <div className="card">

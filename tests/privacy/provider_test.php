@@ -43,6 +43,29 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
+     * The metadata describes every column of the plugin's tables but the keys, each with a string, read from the
+     * schema; the schema is read as the database has it, so a column added later is held too.
+     */
+    public function test_the_metadata_describes_every_column(): void {
+        global $DB;
+
+        $described = [];
+        $collection = provider::get_metadata(new \core_privacy\local\metadata\collection('local_delegateaccount'));
+        foreach ($collection->get_collection() as $item) {
+            $described[$item->get_name()] = $item->get_privacy_fields();
+        }
+        // Control: the schema read has the column this test was written for.
+        $this->assertContains('timenotified', array_keys($DB->get_columns('local_delegateaccount')));
+        foreach (['local_delegateaccount' => ['id', 'activekey'], 'local_delegateaccount_caps' => ['id']] as $table => $keys) {
+            $columns = array_diff(array_keys($DB->get_columns($table)), $keys);
+            $this->assertEqualsCanonicalizing($columns, array_keys($described[$table]), $table);
+            foreach ($described[$table] as $column => $stringid) {
+                $this->assertTrue(get_string_manager()->string_exists($stringid, 'local_delegateaccount'), $column);
+            }
+        }
+    }
+
+    /**
      * The columns that name a person.
      *
      * @return array Column name and whether the person is a party to the delegation (the row goes) or acted on it (the

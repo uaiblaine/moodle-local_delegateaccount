@@ -259,11 +259,15 @@ final class management_session_test extends \advanced_testcase {
     }
 
     /**
-     * Opens the target's account as the real user, as pages/loginas.php does.
+     * Opens the target's account through core's Log in as, with the account's management capabilities intact.
+     *
+     * A delegated session also prohibits the plugin's own capabilities (session_capabilities::ALWAYS_PROHIBITED, held by
+     * its own test), so a session opened through pages/loginas.php would be refused twice. Core's Log in as keeps them,
+     * and only the rule that refuses any Log in as session can refuse here.
      */
     private function open_delegated_session(): void {
-        $this->setUser($this->realuser);
-        manager::start_delegated_session((int)$this->target->id);
+        $this->setAdminUser();
+        \core\session\manager::loginas((int)$this->target->id, \context_system::instance());
         $this->assertTrue(\core\session\manager::is_loggedinas());
         $this->assertTrue(has_capability('local/delegateaccount:manage', \context_system::instance()));
     }

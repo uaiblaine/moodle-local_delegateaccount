@@ -1,2 +1,2 @@
 # A_S6a: the hook callback does nothing.
-s{user_cleanup::delete_user_data\(\(int\)\$hook->user->id\);}{};
+s{\n\s*user_cleanup::revoke_user_delegations\(\(int\)\$hook->user->id\);}{};

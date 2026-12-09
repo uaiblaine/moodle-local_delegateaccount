@@ -173,3 +173,25 @@ function local_delegateaccount_update_tours(): int {
 
     return $updated;
 }
+
+/**
+ * Applies the overrides of a delegated session again before each external function, then lets core run it.
+ *
+ * Core's AJAX service runs several functions in one request. One of them that marks the session's account or a context
+ * dirty (an unenrolment, a role change) makes the next capability check reload the access data from the database, which
+ * drops the overrides, the Prohibits of {@see \local_delegateaccount\session_capabilities::ALWAYS_PROHIBITED} included,
+ * for the rest of the request. Core calls this after the parameters are validated and before the function runs, so
+ * apply() reloads what is dirty now and then applies the overrides again. A function that marks the account dirty and
+ * checks a capability after it, within its own run, is not covered: core offers no point between the two.
+ *
+ * @param \stdClass $function Description of the external function, from external_api::external_function_info().
+ * @param array $params Its validated parameters.
+ * @return false Core runs the function itself.
+ */
+function local_delegateaccount_override_webservice_execution($function, $params) {
+    if (\local_delegateaccount\session_capabilities::is_delegated_session()) {
+        \local_delegateaccount\session_capabilities::apply();
+    }
+
+    return false;
+}

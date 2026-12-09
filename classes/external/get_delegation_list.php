@@ -21,6 +21,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_delegateaccount\local\listing;
+use local_delegateaccount\manager;
 use local_delegateaccount\output\exporter;
 use local_delegateaccount\permission;
 use local_delegateaccount\session_capabilities;
@@ -78,12 +79,17 @@ final class get_delegation_list extends list_service {
             $params['perpage']
         );
         $overrides = session_capabilities::count_overrides(array_map(fn(\stdClass $row): int => (int)$row->id, $result['rows']));
+        $lastaccess = manager::get_last_delegated_accesses($result['rows']);
 
         return [
             'total' => $result['total'],
             'counts' => $result['counts'],
             'rows' => array_map(
-                fn(\stdClass $row): array => exporter::delegation_row($row, $overrides[(int)$row->id] ?? 0),
+                fn(\stdClass $row): array => exporter::delegation_row(
+                    $row,
+                    $overrides[(int)$row->id] ?? 0,
+                    $lastaccess[(int)$row->id] ?? 0
+                ),
                 $result['rows']
             ),
         ];

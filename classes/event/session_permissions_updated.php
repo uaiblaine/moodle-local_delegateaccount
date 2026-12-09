@@ -26,7 +26,8 @@ namespace local_delegateaccount\event;
  *      - string scope: site, delegation, bulk or copy.
  *      - int count: number of delegations reached.
  *      - int sourceid: delegation the overrides were copied from, or zero.
- *      - array changes: permission by capability, at most 50 of them.
+ *      - array changes: permission by capability, at most 50 of them; longer lists are logged as several events.
+ *      - int totalchanges: (optional) how many capabilities the whole change reached, across those events.
  *      - int realuserid: (optional) authorised user of the delegation.
  * }
  *
@@ -59,7 +60,7 @@ final class session_permissions_updated extends \core\event\base {
      * @return string Event description.
      */
     public function get_description(): string {
-        $count = count($this->other['changes'] ?? []);
+        $count = (int)($this->other['totalchanges'] ?? count($this->other['changes'] ?? []));
         if (($this->other['scope'] ?? '') === 'site') {
             return "The user with id '{$this->userid}' changed $count permission overrides of every delegated session.";
         }

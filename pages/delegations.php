@@ -26,8 +26,8 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
+use local_delegateaccount\local\deleted_user;
 use local_delegateaccount\manager;
-use local_delegateaccount\output\exporter;
 use local_delegateaccount\output\page;
 use local_delegateaccount\permission;
 
@@ -35,24 +35,25 @@ admin_externalpage_setup('local_delegateaccount_manage');
 permission::require_action(permission::VIEW);
 
 $realuserid = required_param('realuserid', PARAM_INT);
-$realuser = $DB->get_record('user', ['id' => $realuserid, 'deleted' => 0], '*', MUST_EXIST);
+// Core keeps the row of a deleted account: the delegations of a deleted person stay readable, with the person shown as deleted.
+$realuser = $DB->get_record('user', ['id' => $realuserid], '*', MUST_EXIST);
 $url = new moodle_url('/local/delegateaccount/pages/delegations.php', ['realuserid' => $realuserid]);
-$title = get_string('delegated_accounts_for', 'local_delegateaccount', fullname($realuser));
+$title = get_string('delegated_accounts_for', 'local_delegateaccount', deleted_user::name($realuser));
 
 $PAGE->set_url($url);
 $PAGE->set_title($title);
 $PAGE->set_heading($title);
 $manageurl = new moodle_url('/local/delegateaccount/pages/manage.php');
 $PAGE->navbar->add(get_string('manage_accounts', 'local_delegateaccount'), $manageurl);
-$PAGE->navbar->add(fullname($realuser), $url);
+$PAGE->navbar->add(deleted_user::name($realuser), $url);
 
-$authorised = manager::can_use_delegated_accounts($realuserid);
+$authorised = empty($realuser->deleted) && manager::can_use_delegated_accounts($realuserid);
 // The list runs its web service for its first rows, which sets up the page, so it comes before the header.
 $list = page::delegation_list($realuserid, 'lda-delegations');
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/delegations/page', [
-    'user' => exporter::user($realuser) + ['size' => 50],
+    'user' => deleted_user::export($realuser) + ['size' => 50],
     'authorised' => $authorised,
     'cancreate' => $authorised && permission::has(permission::CREATE),
     'create' => $authorised && permission::has(permission::CREATE) ? page::create_button($realuserid) : '',

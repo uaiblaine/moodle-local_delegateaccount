@@ -35,10 +35,16 @@ class permission_editor extends component {
      * @param int $delegationid Delegation whose overrides are edited, or session_capabilities::SITE.
      */
     public function __construct(int $delegationid) {
+        global $DB;
+
+        $site = $delegationid === session_capabilities::SITE;
+        // Moodle gives a site administrator every capability, whatever the overrides say: the editor says so.
+        $delegateduserid = $site ? false : $DB->get_field('local_delegateaccount', 'delegateduserid', ['id' => $delegationid]);
         parent::__construct('PermissionEditor', [
             'id' => 'lda-permissions-' . random_string(10),
             'delegationid' => $delegationid,
-            'site' => $delegationid === session_capabilities::SITE,
+            'site' => $site,
+            'targetisadmin' => $delegateduserid !== false && is_siteadmin((int)$delegateduserid),
         ]);
     }
 }

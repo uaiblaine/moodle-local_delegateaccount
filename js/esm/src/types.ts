@@ -186,6 +186,7 @@ export interface PermissionEditorProps extends BaseProps {
     id: string;
     delegationid: number;
     site: boolean;
+    targetisadmin: boolean;
 }
 
 export interface CreateButtonProps extends BaseProps {
@@ -200,6 +201,4 @@ export interface DelegationActionsProps extends BaseProps {
     activityurl: string;
 }
 
-export interface UserMenuProps {
-    html: string;
-}
+export type UserMenuProps = Record<string, never>;

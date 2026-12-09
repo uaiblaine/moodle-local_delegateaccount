@@ -29,7 +29,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-if ($hassiteconfig) {
+// A Log in as session, a delegated one included, never reaches these settings: the account it opens may hold
+// moodle/site:config, and the settings decide which accounts can be delegated and who is told.
+if ($hassiteconfig && \local_delegateaccount\permission::in_real_session()) {
     require_once($CFG->dirroot . '/theme/boost/classes/admin_settingspage_tabs.php');
 
     $settings = new theme_boost_admin_settingspage_tabs(
@@ -63,12 +65,11 @@ if ($hassiteconfig) {
             get_string('settings_limits', 'local_delegateaccount'),
             get_string('settings_delegations_desc', 'local_delegateaccount')
         ));
-        $delegations->add(new admin_setting_configtext(
+        $delegations->add(new \local_delegateaccount\admin_setting_nonnegativeint(
             'local_delegateaccount/maxdelegationsperuser',
             get_string('maxdelegationsperuser', 'local_delegateaccount'),
             get_string('maxdelegationsperuser_desc', 'local_delegateaccount'),
-            10,
-            PARAM_INT
+            10
         ));
         $delegations->add(new admin_setting_configcheckbox(
             'local_delegateaccount/allowopenended',
@@ -76,12 +77,11 @@ if ($hassiteconfig) {
             get_string('allowopenended_desc', 'local_delegateaccount'),
             1
         ));
-        $delegations->add(new admin_setting_configtext(
+        $delegations->add(new \local_delegateaccount\admin_setting_nonnegativeint(
             'local_delegateaccount/maximumdurationdays',
             get_string('maximumdurationdays', 'local_delegateaccount'),
             get_string('maximumdurationdays_desc', 'local_delegateaccount'),
-            0,
-            PARAM_INT
+            0
         ));
         $delegations->add(new admin_setting_configcheckbox(
             'local_delegateaccount/protectprivilegedtargets',
@@ -89,24 +89,22 @@ if ($hassiteconfig) {
             get_string('protectprivilegedtargets_desc', 'local_delegateaccount'),
             1
         ));
-        $delegations->add(new admin_setting_configtext(
+        $delegations->add(new \local_delegateaccount\admin_setting_nonnegativeint(
             'local_delegateaccount/maxbulkoperations',
             get_string('maxbulkoperations', 'local_delegateaccount'),
             get_string('maxbulkoperations_desc', 'local_delegateaccount'),
-            100,
-            PARAM_INT
+            100
         ));
         $delegations->add(new admin_setting_heading(
             'local_delegateaccount/usermenuheading',
             get_string('settings_usermenu', 'local_delegateaccount'),
             ''
         ));
-        $delegations->add(new admin_setting_configtext(
+        $delegations->add(new \local_delegateaccount\admin_setting_nonnegativeint(
             'local_delegateaccount/usermenulimit',
             get_string('usermenulimit', 'local_delegateaccount'),
             get_string('usermenulimit_desc', 'local_delegateaccount'),
-            10,
-            PARAM_INT
+            10
         ));
 
         // Notifications: whether and to whom.
@@ -229,6 +227,7 @@ if ($hassiteconfig) {
 if (
     get_capability_info('local/delegateaccount:view') &&
     get_capability_info('local/delegateaccount:manage') &&
+    \local_delegateaccount\permission::in_real_session() &&
     ($hassiteconfig || has_any_capability(
         [
             'local/delegateaccount:view',

@@ -282,6 +282,51 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
+     * A session never holds the rights that outlive it, even when the account's own roles give them: roles given or
+     * redefined, users uploaded, the site's configuration, another Log in as, and this plugin's management.
+     *
+     * The account holds them through a role, not through an override, as a manager's account does; an account with the
+     * same role holds them outside a session.
+     */
+    public function test_rights_that_outlive_the_session_are_prohibited_whatever_the_roles(): void {
+        $this->resetAfterTest();
+        $system = \context_system::instance();
+        $capabilities = [
+            'local/delegateaccount:manage',
+            'moodle/role:assign',
+            'moodle/role:manage',
+            'moodle/role:override',
+            'moodle/role:safeoverride',
+            'moodle/role:switchroles',
+            'moodle/site:config',
+            'moodle/site:uploadusers',
+            'moodle/user:loginas',
+        ];
+        $roleid = $this->getDataGenerator()->create_role();
+        foreach ($capabilities as $capability) {
+            assign_capability($capability, CAP_ALLOW, $roleid, $system->id);
+        }
+        $real = $this->getDataGenerator()->create_user();
+        $target = $this->getDataGenerator()->create_user();
+        $same = $this->getDataGenerator()->create_user();
+        role_assign($roleid, $target->id, $system->id);
+        role_assign($roleid, $same->id, $system->id);
+        $useroleid = $this->getDataGenerator()->create_role();
+        assign_capability('local/delegateaccount:use', CAP_ALLOW, $useroleid, $system->id);
+        role_assign($useroleid, $real->id, $system->id);
+        $this->setAdminUser();
+        manager::create_delegations([$real->id], [$target->id], ['notificationmode' => 'never']);
+
+        $this->setUser($real);
+        manager::start_delegated_session((int)$target->id);
+        $this->assertTrue(\core\session\manager::is_loggedinas());
+        foreach ($capabilities as $capability) {
+            $this->assertTrue(has_capability($capability, $system, $same), $capability);
+            $this->assertFalse(has_capability($capability, $system), $capability);
+        }
+    }
+
+    /**
      * Applying again on the next request starts from the roles of the account, so a removed override is gone.
      */
     public function test_apply_restores_between_requests(): void {
@@ -580,5 +625,51 @@ final class session_capabilities_test extends \advanced_testcase {
         $this->assertCount(2, $events);
         $this->assertSame('site', $events[0]->other['scope']);
         $this->assertSame($delegationid, (int)$events[1]->objectid);
+    }
+
+    /**
+     * Removals that remove nothing are not logged, so padding a request with them cannot push a real change out of the log.
+     */
+    public function test_bulk_log_keeps_the_real_change_among_inert_ones(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $targets = [(int)$this->getDataGenerator()->create_user()->id, (int)$this->getDataGenerator()->create_user()->id];
+        manager::create_delegations([get_admin()->id], $targets, ['notificationmode' => 'never']);
+        $ids = array_values(manager::get_current_delegation_ids([(int)get_admin()->id], $targets));
+        $padding = array_slice($DB->get_fieldset_select('capabilities', 'name', "name < 'moodle/' ORDER BY name"), 0, 60);
+        $this->assertCount(60, $padding);
+        $changes = array_fill_keys($padding, CAP_INHERIT) + ['moodle/user:update' => CAP_PROHIBIT];
+
+        $sink = $this->redirectEvents();
+        $this->assertSame(2, session_capabilities::update_many($ids, $changes));
+        $logged = [];
+        foreach ($sink->get_events() as $event) {
+            if ($event instanceof \local_delegateaccount\event\session_permissions_updated) {
+                $logged += $event->other['changes'];
+                $this->assertSame(1, $event->other['totalchanges']);
+            }
+        }
+        $sink->close();
+        $this->assertSame(['moodle/user:update' => CAP_PROHIBIT], $logged);
+
+        // Control: the same padding is logged once the delegations hold those overrides, however many events it takes.
+        session_capabilities::update_many($ids, array_fill_keys($padding, CAP_PREVENT));
+        $sink = $this->redirectEvents();
+        session_capabilities::update_many($ids, $changes);
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            fn($event) => $event instanceof \local_delegateaccount\event\session_permissions_updated
+        ));
+        $sink->close();
+        $logged = [];
+        foreach ($events as $event) {
+            $logged += $event->other['changes'];
+            $this->assertSame(60, $event->other['totalchanges']);
+            $this->assertLessThanOrEqual(50, count($event->other['changes']));
+        }
+        $this->assertGreaterThan(1, count($events));
+        $this->assertSame($padding, array_keys($logged));
+        $this->assertStringContainsString('60 permission overrides', $events[0]->get_description());
     }
 }

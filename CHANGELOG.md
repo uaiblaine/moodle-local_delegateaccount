@@ -14,10 +14,18 @@ First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOO
 - A delegation with a negative end date is refused: it passed the check of the period and stayed active forever in the plugin while every list read it as ended.
 - Nobody manages delegations or session permissions from inside a Log in as session: a person delegated to a manager's account could create delegations for themselves.
 - The check on every page of a delegated session reads the delegation the session was opened with, so revoking it ends the session even when another delegation between the same two people is active; a failure of that check ends the session instead of letting the page run unchecked.
-- Credentials and identity cannot be changed from a delegated session, whatever the session permissions say: password, email address, profile, linked logins, tokens and second factors are always prohibited there, since what was done with them would outlive the delegation.
+- Credentials, identity and other rights that outlive a delegation cannot be used from a delegated session, whatever the session permissions or the account's own roles say: password, email address, profile, linked logins, tokens, second factors, giving or redefining roles, uploading users, the site's configuration, Log in as and this plugin's management are always prohibited there.
+- The session permissions are applied again before every web service call of a delegated session, so a call that makes Moodle reload the account's roles no longer lifts them for the calls after it in the same request.
+- The plugin's settings and management page are left out of the administration tree inside any Log in as session.
+- Changing the session permissions of delegations requires permission to see them, reaches only open delegations, follows the limit of records per bulk action, and logs every change: entries that change nothing are no longer written or logged, and a long list is logged in parts instead of being cut.
 - A Prohibit of the site wins over the session permissions of a delegation, and only site administrators can write an Allow, through every path that stores one.
-- Deleting an account, in Moodle or through the Privacy API, removes the delegations it is part of with their session permissions and ends their open sessions; the limit per person no longer counts delegations to deleted accounts.
+- Deleting an account in Moodle revokes the delegations it is part of, ends their open sessions and removes their session permissions, and keeps them for the record without the person's name; a delegation created while the account was being deleted is revoked too, and a revocation that waits too long for its lock is retried by a task. A Privacy API erasure still removes them. The limit per person no longer counts delegations to deleted accounts.
 - Revoking ends the session through the current API of Moodle 5.3 instead of a deprecated one.
+- An account opened in the moment between the check of the page and the start of the session is refused if its delegation was revoked in between, and changing a delegation's period so that it is no longer in use ends its open sessions.
+- The activity report no longer names a deleted person, and its search reads at most 200 characters and ten words.
+- The numeric settings refuse negative values, and a negative value already stored reads as no limit instead of blocking every delegation.
+- The delegation page and the session permission editor warn when the account is a site administrator, whom session permissions do not reach.
+- The user menu's list of delegated accounts is copied from the page's template instead of being parsed again as HTML.
 - Email, ID number and username are shown and searched only as the site's identity fields allow the viewer.
 - Bulk creation is limited before the pairs are built, two requests creating the same delegation at once no longer fail the whole action, and a list page holds at most 100 rows: the pager no longer offers All.
 - Cached session permissions carry a revision, so a node never keeps permissions older than the last change.
@@ -26,6 +34,8 @@ First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOO
 
 ### Fixed
 
+- The list of delegations reads the last access of a whole page in one query instead of one per row.
+- The bulk editor of session permissions works for managers who are not site administrators.
 - The upgrade no longer stops on MariaDB when an administrator renamed one of the shipped tours by changing only its case.
 - A notification that cannot be sent is reported to developers instead of being dropped without a trace.
 - A delegated session whose check fails is logged out before the failure is reported: on a site that displays debugging messages the report was printed first, and the session could not be ended once output had started.
