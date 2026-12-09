@@ -28,6 +28,7 @@ First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOO
 
 - The upgrade no longer stops on MariaDB when an administrator renamed one of the shipped tours by changing only its case.
 - A notification that cannot be sent is reported to developers instead of being dropped without a trace.
+- A delegated session whose check fails is logged out before the failure is reported: on a site that displays debugging messages the report was printed first, and the session could not be ended once output had started.
 
 ### Changed
 
