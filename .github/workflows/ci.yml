@@ -1,369 +1,54 @@
-name: Moodle Plugin CI
+name: ci
 
-# Runs the moodle-plugin-ci checks (the same tests the Moodle.org plugins
-# database runs) so regressions are caught automatically.
+# workflow_dispatch is the manual escape hatch: it lets a run be launched for
+# a push whose commits would otherwise skip CI, without pushing another commit.
 #
-# Branch model (see README.md): `main` is the development branch. This
-# template also ships one MOODLE_XXX_STABLE branch per Moodle version listed
-# in branches/ at the time it was generated -- delete whichever ones this
-# plugin does not actually support, do not cut them from scratch. Both kinds
-# of branch are protected, and both can publish a release (release.yml
-# triggers on either).
-#
-# On pull requests only, deliberately. The suite is the gate a change has to
-# pass to get in: `CI complete` below is the required status check on those
-# branches, so nothing reaches them without it. A push to a protected branch
-# is therefore always an already-tested merge, and re-running the whole
-# matrix on it would test the same commit a second time to answer a question
-# that has already been answered. What does run on a push is release.yml,
-# which only decides whether version.php changed enough to tag a release --
-# the same split the npm template uses.
-#
-# workflow_dispatch is the escape hatch for re-running the suite against a
-# branch by hand, without opening a pull request to do it.
+# push is filtered to the branches that are merge targets: otherwise a push to a
+# feature branch with an open pull request runs the whole pipeline twice on the
+# same commit, once for push and once for pull_request.
 on:
-  pull_request:
+  push:
     branches:
       - main
       - 'MOODLE_*_STABLE'
+  pull_request:
   workflow_dispatch:
 
-# A new push to a pull request cancels the run that is still going for the one before it, so the checks of a commit that is
-# already out of date do not keep running next to the ones of the commit that replaced it.
+# Supersede a run when new commits arrive on the same pull request: pushing
+# three fixes in a row otherwise leaves three full pipelines running to the end.
+# Never on main - each merge there is the only run its commit will ever get, and
+# a second merge landing quickly must not cancel the first one's verdict.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Read-only token for every job. uaiblaine/moodle-workflows declares the same
+# block itself; artifact uploads use the runner's own token, not this one.
 permissions:
   contents: read
 
 jobs:
-  setup:
-    # Turns $plugin->supported (version.php) into the test matrix consumed by
-    # the `test` job below, so that array is the ONLY place in this repo that
-    # declares which Moodle versions this plugin is tested against. See the
-    # comment inside the step for the one other fact this needs -- a
-    # Moodle-version -> PHP-version table -- and why it lives here and
-    # nowhere else.
-    name: Build test matrix from version.php
-    runs-on: ubuntu-22.04
-    outputs:
-      matrix: ${{ steps.build.outputs.matrix }}
-    steps:
-      - name: Check out repository code
-        uses: actions/checkout@v7
-
-      - name: Build test matrix from version.php
-        id: build
-        run: |
-          set -euo pipefail
-
-          # ===================================================================
-          # MOODLE_PHP_TABLE is the single place that maps a Moodle version
-          # (the integer codes used by $plugin->supported / $plugin->requires,
-          # e.g. 405 = 4.5, 502 = 5.2) to the PHP versions that Moodle version
-          # itself supports. This is a fact about Moodle, not about this
-          # plugin, so it only changes when a new Moodle version ships
-          # (roughly twice a year) -- unlike the list of Moodle versions THIS
-          # plugin supports, which lives solely in version.php (never here).
-          #
-          # Add a row here BEFORE adding the matching version number to
-          # $plugin->supported. If a supported version has no row below, the
-          # step fails loudly instead of silently testing the wrong (or no)
-          # PHP versions for it.
-          #
-          # Verified against https://moodledev.io/general/development/policies/php
-          # and the individual https://moodledev.io/general/releases/<x.y>
-          # pages on 2026-08-09.
-          # ===================================================================
-          MOODLE_PHP_TABLE='{
-            "400": ["7.4", "8.0"],
-            "401": ["7.4", "8.0", "8.1"],
-            "402": ["8.0", "8.1", "8.2"],
-            "403": ["8.0", "8.1", "8.2"],
-            "404": ["8.1", "8.2", "8.3"],
-            "405": ["8.1", "8.2", "8.3"],
-            "500": ["8.2", "8.3", "8.4"],
-            "501": ["8.2", "8.3", "8.4"],
-            "502": ["8.3", "8.4"],
-            "503": ["8.3", "8.4"]
-          }'
-
-          # MOODLE_DB_TABLE maps the same Moodle versions to the database
-          # images the `test` job runs them against. Like MOODLE_PHP_TABLE it
-          # is a fact about Moodle: each version enforces a minimum database
-          # version in its environment check (admin/environment.xml), and
-          # Moodle 5.3 raised it to PostgreSQL 17 and MariaDB 11.4. Add a row
-          # here BEFORE adding the matching version to $plugin->supported.
-          MOODLE_DB_TABLE='{
-            "400": {"postgres": "16", "mariadb": "10"},
-            "401": {"postgres": "16", "mariadb": "10"},
-            "402": {"postgres": "16", "mariadb": "10"},
-            "403": {"postgres": "16", "mariadb": "10"},
-            "404": {"postgres": "16", "mariadb": "10"},
-            "405": {"postgres": "16", "mariadb": "10"},
-            "500": {"postgres": "16", "mariadb": "10"},
-            "501": {"postgres": "16", "mariadb": "10"},
-            "502": {"postgres": "16", "mariadb": "10"},
-            "503": {"postgres": "17", "mariadb": "11.4"}
-          }'
-          # VERIFY: the 400-404 rows were transcribed from the summary table
-          # on the policy page above, not each version's own release notes
-          # (unlike 405 and 500-503, which were each checked against their
-          # individual release page). Double-check the row you rely on if
-          # this plugin still supports a pre-4.5 Moodle.
-
-          # MOODLE_EXTRA_VERSIONS names the versions BETWEEN the two ends of
-          # $plugin->supported that are worth testing as well. The ends
-          # themselves are always tested and never listed here: moving the
-          # ceiling must not quietly stop testing anything.
-          #
-          # Moodle defines $plugin->supported as an inclusive RANGE,
-          # [lowest, highest] -- so [405, 503] means "4.5 through 5.3", which
-          # includes 5.0, 5.1 and 5.2. Testing all of it is what the range
-          # claims; testing only its ends is cheaper. This is where that
-          # trade-off is made, in the open: a version left out here is one a
-          # regression could reach without CI noticing. Each one listed needs
-          # a MOODLE_PHP_TABLE and a MOODLE_DB_TABLE row, and has to fall
-          # strictly inside the range, or the matrix refuses to build.
-          MOODLE_EXTRA_VERSIONS='[]'
-
-          supported_raw=$(grep -oP '\$plugin->supported\s*=\s*\[\K[^\]]+' version.php || true)
-          if [ -z "$supported_raw" ]; then
-            echo "::error::Could not find \$plugin->supported = [...] in version.php."
-            exit 1
-          fi
-
-          # The two ends, whatever Moodle's own two-element rule is given.
-          ends=$(echo "$supported_raw" | tr -d '[:space:]')
-          floor=${ends%%,*}
-          ceiling=${ends##*,}
-
-          # Carriage returns only: the newline between two versions is what
-          # separates them, and stripping all whitespace would run them
-          # together into one number nobody listed.
-          extras=$(echo "$MOODLE_EXTRA_VERSIONS" | jq -r '.[]' | tr -d '\r')
-          for extra in $extras; do
-            if [ "$extra" -le "$floor" ] || [ "$extra" -ge "$ceiling" ]; then
-              echo "::error::Moodle version $extra is in MOODLE_EXTRA_VERSIONS but is not between the ends of \$plugin->supported ($floor to $ceiling). Both ends are always tested, so that list is only for the versions in between -- drop it, or widen the range it belongs to."
-              exit 1
-            fi
-          done
-
-          # Named "entries", not "include": jq treats `include` as reserved
-          # (its own module-loading directive), and rejects it not just as a
-          # bareword object key but as a --arg/--argjson variable name too --
-          # confirmed against jqlang/jq#1619, `jq -n --arg end 1 '{end:$end}'`
-          # fails the same way for the same reason. Quoting the key alone
-          # ("include": ...) does not fix it: the --argjson name is a second,
-          # independent place the same reserved word can't appear. The JSON
-          # output still needs a field literally called "include" -- that's
-          # GitHub Actions' own matrix schema, not jq's, and unaffected by
-          # this rename.
-          entries='[]'
-          for v in $(printf '%s\n' "$floor" "$ceiling" $extras | sort -n -u); do
-            # The trailing `tr -d '\r'` guards against a stray carriage
-            # return ending up in a PHP version string (e.g. from a tool in
-            # the pipeline emitting CRLF) and silently corrupting the
-            # generated branch/PHP values downstream.
-            phps=$(echo "$MOODLE_PHP_TABLE" | jq -r --arg v "$v" '.[$v] // empty | .[]' | tr -d '\r')
-            if [ -z "$phps" ]; then
-              echo "::error::Moodle version $v is to be tested but MOODLE_PHP_TABLE above has no entry for it. Add one (see https://moodledev.io/general/development/policies/php) before this can run."
-              exit 1
-            fi
-
-            dbs=$(echo "$MOODLE_DB_TABLE" | jq -c --arg v "$v" '.[$v] // empty')
-            if [ -z "$dbs" ]; then
-              echo "::error::Moodle version $v is to be tested but MOODLE_DB_TABLE above has no entry for it. Add one (see admin/environment.xml in that Moodle version) before this can run."
-              exit 1
-            fi
-
-            while IFS= read -r php; do
-              for db in pgsql mariadb; do
-                entries=$(echo "$entries" | jq -c \
-                  --arg php "$php" --arg branch "MOODLE_${v}_STABLE" --arg db "$db" --argjson dbs "$dbs" \
-                  '. + [{"php": $php, "moodle-branch": $branch, "database": $db,
-                         "postgres-version": $dbs.postgres, "mariadb-version": $dbs.mariadb}]')
-              done
-            done <<< "$phps"
-          done
-
-          matrix=$(jq -c -n --argjson entries "$entries" '{"include": $entries}')
-          echo "Generated test matrix:"
-          echo "$matrix" | jq .
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-
-  test:
-    needs: setup
-    runs-on: ubuntu-22.04
-
-    services:
-      postgres:
-        image: postgres:${{ matrix.postgres-version }}
-        env:
-          POSTGRES_USER: 'postgres'
-          POSTGRES_HOST_AUTH_METHOD: 'trust'
-        ports:
-          - 5432:5432
-        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 3
-
-      mariadb:
-        image: mariadb:${{ matrix.mariadb-version }}
-        env:
-          MYSQL_USER: 'root'
-          MYSQL_ALLOW_EMPTY_PASSWORD: "true"
-          MYSQL_CHARACTER_SET_SERVER: "utf8mb4"
-          MYSQL_COLLATION_SERVER: "utf8mb4_unicode_ci"
-        ports:
-          - 3306:3306
-        options: --health-cmd="mariadb-admin ping" --health-interval 10s --health-timeout 5s --health-retries 3
-
-    strategy:
-      fail-fast: false
-      # Populated entirely by the `setup` job above. Do not hand-edit this or
-      # add an `exclude:` list here -- change version.php (to add/drop a
-      # supported Moodle version) and/or MOODLE_PHP_TABLE in the `setup` job
-      # (to fix which PHP versions a Moodle version tests against) instead.
-      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
-
-    steps:
-      - name: Check out repository code
-        uses: actions/checkout@v7
-        with:
-          path: plugin
-
-      - name: Setup PHP ${{ matrix.php }}
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ${{ matrix.extensions }}
-          ini-values: max_input_vars=5000
-          # If you are not using code coverage, keep "none". Otherwise, use "pcov" (Moodle 3.10 and up) or "xdebug".
-          # If you try to use code coverage with "none", it will fallback to phpdbg (which has known problems).
-          coverage: none
-
-      - name: Initialise moodle-plugin-ci
-        run: |
-          composer create-project -n --no-dev --prefer-dist moodlehq/moodle-plugin-ci ci ^4
-          echo $(cd ci/bin; pwd) >> $GITHUB_PATH
-          echo $(cd ci/vendor/bin; pwd) >> $GITHUB_PATH
-          sudo locale-gen en_AU.UTF-8
-          echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
-
-      - name: Install moodle-plugin-ci
-        run: moodle-plugin-ci install --plugin ./plugin --db-host=127.0.0.1
-        env:
-          DB: ${{ matrix.database }}
-          MOODLE_BRANCH: ${{ matrix.moodle-branch }}
-          # Uncomment this to run Behat tests using the Moodle App.
-          # MOODLE_APP: 'true'
-
-      - name: PHP Lint
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phplint
-
-      - name: PHP Mess Detector
-        continue-on-error: true # This step will show errors but will not fail
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpmd
-
-      - name: Moodle Code Checker
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpcs --max-warnings 0
-
-      - name: Moodle PHPDoc Checker
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpdoc --max-warnings 0
-
-      - name: Validating
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci validate
-
-      - name: Check upgrade savepoints
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci savepoints
-
-      - name: Mustache Lint
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci mustache
-
-      # Git writes the reverse indexes of its packs (*.rev) read-only, and moodle-plugin-ci grunt copies the plugin, .git
-      # included, and back again; the copy fails on those files unless they can be written.
-      - name: Make the git objects of the plugin writable
-        if: ${{ !cancelled() }}
-        run: find "$GITHUB_WORKSPACE/moodle" -mindepth 2 -maxdepth 5 -type d -name .git -exec chmod -R u+w {} +
-
-      - name: Grunt
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci grunt --max-lint-warnings 0
-
-      - name: Moodle 5.3 React and TypeScript
-        if: ${{ !cancelled() }}
-        working-directory: moodle
-        run: |
-          npx grunt jsconfig
-          npx tsc --project public/local/delegateaccount/tsconfig.json
-          npx grunt esm
-
-      - name: Check generated component styles
-        if: ${{ !cancelled() }}
-        run: |
-          # Match the installed core's Node runtime, including legacy Node Sass bindings.
-          source "$NVM_DIR/nvm.sh"
-          nvm use "$(cat moodle/.nvmrc)"
-          node plugin/tools/build-styles.mjs moodle --check
-
-      - name: PHPUnit tests
-        if: ${{ !cancelled() }}
-        run: moodle-plugin-ci phpunit --fail-on-warning
-
-      - name: Behat features
-        id: behat
-        if: ${{ !cancelled() }}
-        # Example (delete if it does not apply to your plugin): if your SCSS
-        # still uses Bootstrap-4-era utility classes (mr-*, badge-*,
-        # text-right, ...) that Moodle 5.x renders through its Bootstrap 5
-        # compat shim but reports as deprecated, you may need to omit
-        # --scss-deprecations here until you migrate to Bootstrap 5 classes.
-        run: moodle-plugin-ci behat --profile chrome
-
-      - name: Upload Behat Faildump
-        if: ${{ failure() && steps.behat.outcome == 'failure' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: Behat Faildump (${{ join(matrix.*, ', ') }})
-          path: ${{ github.workspace }}/moodledata/behat_dump
-          retention-days: 7
-          if-no-files-found: ignore
-
-      - name: Mark cancelled jobs as failed.
-        if: ${{ cancelled() }}
-        run: exit 1
-
-  ci-complete:
-    # Single, stable status check to mark as "required" in branch protection
-    # on `main` and every `MOODLE_*_STABLE` branch. The individual matrix job
-    # names (e.g. "test (8.3, MOODLE_405_STABLE, pgsql)") change whenever the
-    # matrix changes, which makes them brittle to require directly; this
-    # aggregator name never changes. It succeeds only when every matrix
-    # combination in `test` succeeded. Do not rename this job's `name:` --
-    # branch protection targets it by this exact string.
-    #
-    # `if: always()` is what makes it report at all when the matrix failed or
-    # was skipped, and is exactly why the step below has to assert the
-    # result instead of just echoing. A gate that runs unconditionally and
-    # succeeds unconditionally reports green over a red suite, which is worse
-    # than having no gate: it looks like one.
-    name: CI complete
-    if: always()
-    needs: test
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Verify all matrix jobs passed
-        run: |
-          result="${{ needs.test.result }}"
-          echo "Test matrix result: $result"
-          if [ "$result" != "success" ]; then
-            echo "::error::One or more CI matrix jobs did not succeed."
-            exit 1
-          fi
+  # One reusable-workflow call per supported Moodle branch (version.php
+  # $plugin->supported) — update these jobs when the supported range changes,
+  # in the same commit as the version.php change. The highest branch runs the
+  # full PHP x DB matrix; older branches run one DB only. PHPUnit and Behat
+  # run on every runtime leg.
+  #
+  # For plugins that depend on sibling plugins, add to each job:
+  #   plugin-dependencies: uaiblaine/moodle-<component>,main
+  #
+  # The jobs call uaiblaine/moodle-workflows (the Moodle an Hochschulen reusable workflow
+  # plus additions). `runner` sends them to self-hosted runners when the repository variable
+  # CI_RUNNER is set; a pull request from a fork always stays on GitHub's ubuntu-24.04,
+  # since self-hosted runners must not run code from forks.
+  #
+  # The call is pinned to a commit SHA: a push to that repository's main must not reach this
+  # pipeline, and the secrets a job maps, until it is re-pinned here.
+  # This file replaces upstream's ci.yml (its own matrix built from version.php): the plugin
+  # supports Moodle 5.3 only, so keep ours when an upstream merge conflicts here.
+  ci-503:
+    name: Moodle 5.03
+    uses: uaiblaine/moodle-workflows/.github/workflows/moodle-plugin-ci.yml@2019f27fc81178fecdd698ccb198ede008eeed7d # main 2026-12-06
+    with:
+      runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || '' }}
+      moodle-core-branch: MOODLE_503_STABLE
