@@ -329,12 +329,14 @@ final class session_capabilities {
     public static function copy(int $sourceid, array $delegationids, bool $replace): int {
         global $DB;
 
+        // The source's authorised user is locked with the targets', so a revocation cannot remove the source's overrides
+        // between the check that it is open and the read of what it copies.
         [$reached, $written] = self::under_locks(
-            $delegationids,
+            array_merge([$sourceid], $delegationids),
             function (array $open) use ($sourceid, $replace, $DB): array {
                 // A source revoked meanwhile has no overrides left: copying it would be an empty set, and with $replace it
                 // would wipe the targets'.
-                if (!self::existing_delegations([$sourceid])) {
+                if (!in_array($sourceid, $open, true)) {
                     return [[], []];
                 }
                 $open = array_values(array_diff($open, [$sourceid]));
