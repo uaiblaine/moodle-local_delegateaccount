@@ -38,7 +38,7 @@ export const words = (text: string): string[] => text.toLowerCase().split(/\s+/)
 const haystacks = new WeakMap<Capability, string>();
 
 /**
- * Whether a capability matches what was typed: every word must be in its name, its description or its component.
+ * Whether a capability matches what was typed: every word must be in its readable name, its technical name or its component.
  *
  * @param capability The capability.
  * @param typed The words typed.

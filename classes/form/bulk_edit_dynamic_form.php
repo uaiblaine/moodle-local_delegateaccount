@@ -35,7 +35,7 @@ final class bulk_edit_dynamic_form extends dynamic_form {
     use lifecycle_fields;
 
     /**
-     * Defines lifecycle fields and protected selection identifiers.
+     * Defines the lifecycle fields and the hidden selection: the authorised user (zero for any) and the delegation ids.
      */
     protected function definition() {
         $mform = $this->_form;
@@ -77,7 +77,9 @@ final class bulk_edit_dynamic_form extends dynamic_form {
     }
 
     /**
-     * Requires granular update access or the transitional capability.
+     * Requires the update action, as {@see permission::has()} resolves it.
+     *
+     * @throws \required_capability_exception When the current user may not update delegations.
      */
     protected function check_access_for_dynamic_submission(): void {
         permission::require_action(permission::UPDATE);

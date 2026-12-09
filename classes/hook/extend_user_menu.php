@@ -17,7 +17,7 @@
 namespace local_delegateaccount\hook;
 
 /**
- * Adds active delegated accounts through Moodle's supported user-menu hook.
+ * Adds a link to the page of delegated accounts to the user menu, for a user who has one.
  *
  * @package    local_delegateaccount
  * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
@@ -56,7 +56,7 @@ final class extend_user_menu {
         }
 
         if (method_exists($hook, 'add_menu_item')) {
-            // Moodle 5.3 and later replaced add_navitem() with typed menu items.
+            // Moodle 5.3 deprecates add_navitem() in favour of typed menu items.
             $hook->add_menu_item(new \core_user\output\user_action_menu\link($url, $title, null, new \pix_icon('i/switch', '')));
         } else {
             $hook->add_navitem((object) [

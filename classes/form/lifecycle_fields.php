@@ -34,6 +34,7 @@ trait lifecycle_fields {
     protected function add_lifecycle_fields(\MoodleQuickForm $mform): void {
         $mform->addElement('date_time_selector', 'timestart', get_string('delegation_start', 'local_delegateaccount'));
 
+        // The end date may be left empty only while open-ended access is allowed; unset (false) counts as the default, on.
         $allowopenended = get_config('local_delegateaccount', 'allowopenended');
         $mform->addElement(
             'date_time_selector',

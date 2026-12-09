@@ -48,7 +48,7 @@ function Accounts({row, text}: {row: PersonRow; text: Text}) {
 }
 
 /**
- * The list.
+ * The people of one tab of the management page, chosen by scope ('authorised' or 'historical').
  *
  * @param props Which people and the texts of the page.
  * @returns The list.

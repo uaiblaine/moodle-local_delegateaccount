@@ -93,7 +93,8 @@
 (function() {
     var root = document.querySelector('[data-region="lda-manage"]');
     var panel = root.querySelector('[data-region="tabpanel"]');
-    // What the lists keep in the address: the list of the tab that is left takes them with it.
+    // The query parameters the lists keep in the address (see hooks/useList.ts): a switch drops them, so the list of the new
+    // tab does not start from the filters of the old one.
     var keys = ['search', 'status', 'sort', 'direction', 'page', 'perpage', 'datefrom', 'dateto', 'component', 'action'];
     root.querySelectorAll('[data-tab]').forEach(function(link) {
         link.addEventListener('click', function(event) {

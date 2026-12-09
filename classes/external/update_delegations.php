@@ -59,7 +59,7 @@ final class update_delegations extends delegation_service {
      * Executes the function.
      *
      * @param array $delegationids Delegation identifiers.
-     * @param int $realuserid Owner of all selected delegations.
+     * @param int $realuserid Authorised user who must own every selected delegation, or zero for any.
      * @param int $timestart Access start timestamp.
      * @param int $timeend Access end timestamp, or zero.
      * @param string $notificationmode Notification decision.

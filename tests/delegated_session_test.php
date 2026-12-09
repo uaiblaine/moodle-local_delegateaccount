@@ -159,6 +159,8 @@ final class delegated_session_test extends \advanced_testcase {
 
         $this->start_session();
         $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+        // Record the revocation as revoke_delegations() does, without its end_sessions() call, so only the per-request
+        // check can end the session.
         $DB->set_field('local_delegateaccount', 'activekey', $id, ['id' => $id]);
         $DB->set_field('local_delegateaccount', 'timerevoked', time(), ['id' => $id]);
 

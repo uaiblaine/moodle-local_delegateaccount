@@ -39,6 +39,8 @@ final class assign_dynamic_form extends dynamic_form {
      */
     protected function definition() {
         $mform = $this->_form;
+        // The screen that opens the form passes realuserid to lock it to one authorised user; a submission
+        // carries that user back in the hidden lockedrealuserid field.
         $realuserid = $this->optional_param('realuserid', 0, PARAM_INT);
         if ($realuserid === 0) {
             $realuserid = $this->optional_param('lockedrealuserid', 0, PARAM_INT);
@@ -151,7 +153,9 @@ final class assign_dynamic_form extends dynamic_form {
     }
 
     /**
-     * Requires granular creation access or the transitional capability.
+     * Requires the create action, as {@see permission::has()} resolves it.
+     *
+     * @throws \required_capability_exception When the current user may not create delegations.
      */
     protected function check_access_for_dynamic_submission(): void {
         permission::require_action(permission::CREATE);

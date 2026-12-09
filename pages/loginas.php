@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Executes the login-as functionality for delegated accounts.
+ * Starts a delegated Log in as session into the account given by id, when an active delegation of the current user allows it.
  *
  * @package    local_delegateaccount
  * @author     Miguel Rivas Morantes <miguelrivasmorantes@gmail.com>

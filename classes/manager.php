@@ -53,6 +53,9 @@ class manager {
     /**
      * Returns active users who currently have permission to use delegated accounts.
      *
+     * Active site administrators count as authorised. With a search, only the first 500 matching users
+     * (by last name) are checked, so an authorised user further down the order is not returned.
+     *
      * @param string $search Optional search query.
      * @param int $limit Maximum number of users to return (0 means no limit).
      * @return array<int, string> User IDs mapped to display names.
@@ -317,10 +320,9 @@ class manager {
 
         $delegationid = self::get_current_delegation_id((int)$USER->id, $targetuserid);
         \core\session\manager::loginas($targetuserid, \context_system::instance());
-        // The login-as session has a fresh user object, so the marker only exists inside the delegated session, as the
-        // loginascontext of Moodle does. A session cache cannot hold it: Moodle keeps session caches in the session
-        // object that existed before loginas() replaced it, so a value cached in this request would be lost.
-        // It holds the delegation, whose permission overrides apply to the session.
+        // The marker lives on the login-as $USER, like core's loginascontext, so it exists only inside the delegated session.
+        // A session cache cannot hold it: session cache entries belong to the user they were set for, and loginas() changes
+        // the user. Its value is the delegation whose permission overrides session_capabilities::apply() uses.
         $USER->local_delegateaccount_delegated = $delegationid > 0 ? $delegationid : true;
         if ($delegationid > 0) {
             self::remember_session($delegationid, session_id());
@@ -1139,7 +1141,7 @@ class manager {
             }
         }
 
-        // Bulk capability preloading to avoid N+1 queries inside loops.
+        // The site administrators are read once; has_capability() is still checked per authorised user.
         $syscontext = \context_system::instance();
         $adminmap = [];
         foreach (get_admins() as $admin) {

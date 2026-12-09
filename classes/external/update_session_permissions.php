@@ -77,7 +77,6 @@ final class update_session_permissions extends list_service {
                 array_keys(session_capabilities::get_overrides($params['copyfrom'])),
                 array_values(session_capabilities::get_overrides($params['copyfrom']))
             ));
-            // Copying an Allow override is allowing it again, so it needs the same right.
             if (!is_siteadmin() && in_array(CAP_ALLOW, session_capabilities::get_overrides($params['copyfrom']), true)) {
                 throw new \moodle_exception(
                     'error_cannotallow',

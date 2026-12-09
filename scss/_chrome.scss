@@ -2,8 +2,8 @@
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
 // The chrome of the lists of the plugin, as the design system draws it, written as overrides of the Bootstrap components the
-// markup uses (card, nav-tabs, table, list-group) and as the design system's own pieces (dd-*), always inside .lda so
-// nothing reaches the rest of Moodle. Buttons, fields, dialogs and alerts stay the ones of Moodle.
+// markup uses (card, nav-tabs, table, list-group) and through the design system's mixins (dd-tabs), always inside .lda so
+// nothing reaches the rest of Moodle. Fields are styled in _forms.scss, dialogs in _moodle.scss.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
@@ -88,7 +88,8 @@
     }
 
     // The people of a cell, as the pictures of Moodle overlapped: each one has a ring of the surface, so the edge of the next
-    // one shows, and the last one may say how many more there are. The mark is doubled to weigh more than the person of a row.
+    // one shows, and the last one may say how many more there are. The attribute is doubled to outweigh the margins that
+    // `.table .userpicture` gives the person of a row.
     & [data-region="accounts"][data-region="accounts"] {
         display: inline-flex;
         align-items: center;
@@ -221,7 +222,7 @@
             background-color: color-mix(in srgb, var(--dd-primary) 5%, var(--dd-surface));
         }
 
-        // The last row keeps its line under it, also with Bootstrap 4, which draws the line of a cell above the cell.
+        // The last row keeps its line under it.
         & tbody tr:last-child > * {
             border-bottom: 1px solid var(--dd-hairline);
         }
@@ -236,7 +237,7 @@
             width: 2.75rem;
             padding-right: 0;
 
-            // Bootstrap 4 places a check absolutely, beside a label; in a cell it stands on its own.
+            // The check stands alone in its cell, with no offset or margin kept for a label beside it.
             & .form-check-input {
                 position: static;
                 display: block;
@@ -367,10 +368,10 @@
 }
 
 // Narrow screens: the cells keep one line and the table scrolls sideways inside its box, with its first column fixed so each row
-// keeps its name in view; tabs and chips keep one row that scrolls sideways instead of piling up.
+// keeps its name in view; tabs keep one row that scrolls sideways instead of piling up.
 @media (max-width: 767.98px) {
     .lda {
-        // The column of the page is never wider than the screen, whatever a row of tabs or chips holds.
+        // The column of the page is never wider than the screen, whatever a row of tabs holds.
         grid-template-columns: minmax(0, 1fr);
 
         & .table-responsive .table {

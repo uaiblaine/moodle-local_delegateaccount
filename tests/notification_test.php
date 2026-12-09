@@ -235,7 +235,7 @@ final class notification_test extends \advanced_testcase {
     }
 
     /**
-     * The person who acted only fills {$a->actor}, so the notification is sent without them, with that placeholder empty.
+     * The actor only fills {$a->actor}: with no actor (id 0) the notification is still sent, with that placeholder empty.
      */
     public function test_notification_is_sent_without_the_actor(): void {
         global $DB, $USER;
@@ -324,7 +324,7 @@ final class notification_test extends \advanced_testcase {
     }
 
     /**
-     * A web-service request without a notification decision is stored as the decision that was applied.
+     * A web-service request with no notification decision ('site') is stored as the mode applied, 'always', and sends.
      */
     public function test_web_service_default_is_stored_as_always(): void {
         global $DB;

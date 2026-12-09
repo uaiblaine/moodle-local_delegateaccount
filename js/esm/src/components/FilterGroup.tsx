@@ -16,7 +16,7 @@ import type {ReactNode} from 'react';
 import {Icon} from './ui';
 import type {Strings, Text} from '../types';
 
-/** The width the search keeps beside the filters before they are grouped, in pixels (10rem). */
+/** The width the search keeps beside the filters before they are grouped, in pixels: its 10rem min-width in scss/_chrome.scss. */
 const SEARCH_ROOM = 160;
 
 /**

@@ -31,7 +31,9 @@ final class after_config {
     private const ENDED_PARAM = 'delegatedsessionended';
 
     /**
-     * Verifies the current delegated session on every web request.
+     * Verifies the current delegated session on every web request, then applies its permission overrides.
+     *
+     * A session that is ended is sent to the login page, except in an AJAX request, which just ends.
      *
      * @param \core\hook\after_config $hook Configuration hook.
      */

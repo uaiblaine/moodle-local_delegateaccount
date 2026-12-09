@@ -36,7 +36,8 @@ $PAGE->set_title($title);
 $PAGE->set_heading($title);
 
 
-// The first page is drawn here, so the cards are there when the page opens; the script takes over from it.
+// The first page is drawn here, so the cards are there when the page opens; the script takes over from it. As in
+// get_my_accounts::execute(), no account is offered from inside a Log in as session.
 $first = \local_delegateaccount\local\listing::my_accounts((int)$USER->id, '', 0, 12);
 $rows = \core\session\manager::is_loggedinas() ? [] : array_map(
     fn(\stdClass $row): array => \local_delegateaccount\output\exporter::account_row($row),

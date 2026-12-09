@@ -47,10 +47,11 @@ class get_delegated_account_options extends external_api {
     }
 
     /**
-     * Returns the target accounts matching a search, as offered by the creation form.
+     * Returns at most 30 target accounts matching a search, as {@see manager::get_delegated_account_options()} lists them.
      *
      * @param string $query Active search query.
-     * @param int $realuserid Authed user ID to consider.
+     * @param int $realuserid Authorised user the targets are for, whose own account and unrevoked delegations are left out;
+     *     zero for none.
      * @return array Array of user items.
      */
     public static function execute(string $query, int $realuserid): array {

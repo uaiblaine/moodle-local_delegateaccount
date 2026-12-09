@@ -21,7 +21,7 @@ use local_delegateaccount\manager;
 /**
  * The queries behind the lists of the plugin: one page of rows, the total, and the counts of each filter chip.
  *
- * Every list is filtered, sorted and paged in the database, so a page costs the same with ten rows or a hundred thousand.
+ * Every list is filtered, sorted and paged in the database, never in PHP, and the counts of all the chips come from one query.
  *
  * @package    local_delegateaccount
  * @copyright  2026 Didactika.org
@@ -50,7 +50,8 @@ final class listing {
         'lastnamephonetic', 'email', 'picture', 'imagealt'];
 
     /**
-     * One page of the people with delegations, as the management page lists them.
+     * One page of the people of the management page: those who may use delegations, with or without any, or (historical)
+     * those who keep delegations but may not use them any more.
      *
      * @param string $scope self::SCOPE_AUTHORISED or self::SCOPE_HISTORICAL.
      * @param string $search Name, username, email or ID number fragment.
@@ -253,7 +254,7 @@ final class listing {
      * One page of the accounts a person may open now.
      *
      * @param int $userid The authorised user.
-     * @param string $search Name or email fragment.
+     * @param string $search Name, username, email or ID number fragment.
      * @param int $page Zero-based page.
      * @param int $perpage Rows per page, 0 for all.
      * @return array{total: int, rows: \stdClass[]} Page and total.

@@ -3,7 +3,7 @@
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * The permission editor: every capability of the site in one flat, paged list with Not set, Allow, Prevent and Prohibit,
- * found by typing or narrowed by component and by chips, never folded away. Changes are kept until they are saved from the
+ * found by typing or narrowed by component and by permission. Changes are kept until they are saved from the
  * floating bar, which saves them through a web service and refreshes the list in place, for the site as for one delegation.
  *
  * Mounted by core/react_autoinit from the data-react-component that the page writes.
@@ -39,7 +39,7 @@ const FILTERS = [
 ];
 
 /**
- * The editor.
+ * The editor of the overrides of one delegation, or of the whole site when delegationid is 0 (site is then true).
  *
  * @param props The delegation, or the site, and the texts of the page.
  * @returns The editor.

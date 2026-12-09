@@ -40,7 +40,7 @@ const TOUR_CLICKABLE = [
 
 
 /**
- * The submenu.
+ * Adds the server-drawn submenu to the user-menu carousel once per page and points the native link at it.
  *
  * @param props The submenu, as the server drew it.
  * @returns Nothing: the submenu goes into the user menu.
@@ -58,8 +58,8 @@ export default function UserMenu({html}: UserMenuProps) {
         trigger.classList.add('carousel-navigation-link');
         trigger.dataset.carouselTargetId = 'carousel-item-delegatedaccounts';
 
-        // The user menu of Moodle opens the submenu of a link marked as carousel navigation when the click lands on the link
-        // itself; a click on its icon is passed on to the link.
+        // Up to Moodle 5.1 the user menu opens the submenu of a carousel navigation link only when the click lands on the link
+        // itself (5.2 and later use closest()); a click on its icon is passed on to the link.
         const open = (event: Event): void => {
             if (event.target !== trigger) {
                 event.preventDefault();

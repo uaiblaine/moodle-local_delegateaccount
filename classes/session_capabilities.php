@@ -296,7 +296,7 @@ final class session_capabilities {
             return $marker;
         }
 
-        // Sessions opened before the delegation was kept in the session only hold a flag.
+        // A marker of true (no delegation id known when the session started) resolves to the pair's current delegation.
         return manager::get_current_delegation_id((int)\core\session\manager::get_realuser()->id, (int)$USER->id);
     }
 
@@ -337,7 +337,11 @@ final class session_capabilities {
     }
 
     /**
-     * Gives the roles of the access data copies whose site definition prevents some capabilities.
+     * Replaces each role assigned or switched to in the access data with a copy that sets the capabilities to Prevent.
+     *
+     * Covers the roles in `ra` and `rsw`, except the plugin's own role and ids below 1; the Prevent goes into the copy's
+     * system-context definition, and a Prohibit in the original definition is kept. The copies get identifiers from
+     * copy_id(), which restore() reverses.
      *
      * @param array $access Access data of the session.
      * @param string $path Path of the system context.
@@ -424,7 +428,10 @@ final class session_capabilities {
     }
 
     /**
-     * Reloads the access data of the session when a role changed since it was loaded, as Moodle itself would.
+     * Reloads the access data of the session when a role changed since it was loaded.
+     *
+     * Mirrors {@see \core\context::reload_if_dirty()}, except that any dirty context triggers the reload, not only the
+     * parents of one context.
      */
     private static function reload_if_dirty(): void {
         global $ACCESSLIB_PRIVATE, $USER;

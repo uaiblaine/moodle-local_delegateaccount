@@ -232,7 +232,8 @@ export default function DelegationList(props: DelegationListProps) {
     const showuser = !realuserid;
 
     /**
-     * The delegations an action on the selection reaches, within the limit of records per bulk action.
+     * The delegations an action on the selection reaches: the chosen ones, or every unrevoked one that matches the filters.
+     * Throws when the latter exceed the site's limit of records per bulk action.
      *
      * @returns Their identifiers.
      */

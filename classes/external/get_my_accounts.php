@@ -48,7 +48,7 @@ final class get_my_accounts extends list_service {
     /**
      * Executes the function.
      *
-     * @param string $search Name or email fragment.
+     * @param string $search Name, username, email or ID number fragment.
      * @param int $page Zero-based page.
      * @param int $perpage Rows per page, 0 for all.
      * @return array The page.
@@ -61,6 +61,7 @@ final class get_my_accounts extends list_service {
         self::validate_context($context);
         require_capability('local/delegateaccount:use', $context);
         self::validate_page($params['page'], $params['perpage']);
+        // Inside a Log in as session no account can be opened (pages/loginas.php refuses), so none is listed.
         if (\core\session\manager::is_loggedinas()) {
             return ['total' => 0, 'rows' => []];
         }

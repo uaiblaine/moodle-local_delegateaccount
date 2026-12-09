@@ -290,7 +290,8 @@ class provider implements
     }
 
     /**
-     * Removes a user's access relationships and anonymises their creator link.
+     * Deletes the delegations the user is a party to, with their permission overrides, and sets the user's id
+     * to zero where they created, modified or revoked a delegation or modified an override.
      *
      * @param int $userid User identifier.
      */

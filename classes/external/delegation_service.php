@@ -43,6 +43,7 @@ abstract class delegation_service extends external_api {
      * Validates the system context and requires permission for an external operation.
      *
      * @param string $action One of the \local_delegateaccount\permission action constants.
+     * @throws \required_capability_exception When the current user may not perform the action.
      */
     protected static function require_permission(string $action): void {
         self::validate_context(context_system::instance());
@@ -50,10 +51,11 @@ abstract class delegation_service extends external_api {
     }
 
     /**
-     * Validates stable pagination limits.
+     * Validates the pagination parameters of a read endpoint.
      *
      * @param int $page Zero-based page number.
-     * @param int $perpage Requested page size.
+     * @param int $perpage Requested page size, from 1 to MAX_PAGE_SIZE.
+     * @throws \invalid_parameter_exception When either value is out of range.
      */
     protected static function validate_page(int $page, int $perpage): void {
         if ($page < 0 || $perpage < 1 || $perpage > self::MAX_PAGE_SIZE) {

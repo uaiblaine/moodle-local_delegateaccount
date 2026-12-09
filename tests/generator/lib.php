@@ -26,7 +26,9 @@ use local_delegateaccount\manager;
  */
 class local_delegateaccount_generator extends component_generator_base {
     /**
-     * Creates an active delegation that sends no notification.
+     * Creates a delegation, active from a minute ago unless timestart is given, that asks for no notification.
+     *
+     * A site notification policy of 'always' still overrides that request.
      *
      * @param array $record realuserid and delegateduserid, and optionally timestart and timeend.
      * @return stdClass Delegation record.

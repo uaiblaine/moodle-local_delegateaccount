@@ -1,8 +1,9 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// What the design system adds to Bootstrap for feedback and actions: round icon buttons, tonal buttons, soft badges, icon
-// tiles and the floating bar of a selection. They are scoped to the screens of the plugin and to its dialogs.
+// What the design system adds to Bootstrap for feedback and actions: the search field, the selects of a list's toolbar and
+// pager and the menus they open, round and tinted icon buttons, soft badges, icon tiles and the floating bar of a selection.
+// They are scoped to the screens of the plugin and to its dialogs.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
@@ -510,7 +511,7 @@
 }
 /* stylelint-enable declaration-no-important */
 
-// On Moodle 5.3 the icon of a search comes wrapped in a span; it sits in the field as the icon itself does.
+// The Icon component (components/ui.tsx) wraps each icon in a span; in a search field the span sits where the icon would.
 .lda,
 #{$lda-modal} {
     & [role="search"] > span[aria-hidden="true"] {

@@ -147,7 +147,7 @@ final class session_capabilities_test extends \advanced_testcase {
         session_capabilities::apply();
 
         $this->assertFalse(has_capability('moodle/user:editownprofile', $context));
-        // The account itself, read outside the session, keeps it.
+        // Any other user keeps it: the override changes only this session's access data.
         $this->assertTrue(has_capability('moodle/user:editownprofile', $context, $this->getDataGenerator()->create_user()));
         $this->assertNotEmpty($target);
     }
@@ -256,7 +256,7 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
-     * Many delegations change at once, and the counts follow.
+     * Many delegations change at once, and the counts follow; an id with no delegation is not counted.
      */
     public function test_update_many_and_count(): void {
         $this->resetAfterTest();
@@ -304,7 +304,7 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
-     * Every change is logged.
+     * Every change is logged; an update that changes nothing logs no event.
      */
     public function test_events(): void {
         [, $delegationid] = $this->create_delegation();

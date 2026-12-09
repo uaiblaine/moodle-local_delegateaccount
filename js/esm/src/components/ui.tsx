@@ -3,8 +3,8 @@
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * The pieces every screen of the plugin is made of, drawn with the classes of Bootstrap, Moodle and the Didactika design
- * system: a person, the chips of a list, the search, the pager, the states of a list, the menu of a select, a segmented
- * control, the floating bar of a selection and a dialog.
+ * system: a person, the search, the pager, the states of a list, sortable headers, the menu of a select, a segmented
+ * control, the floating bar of a selection, dialogs, and hooks that size a table to the window and keep its columns still.
  *
  * @module     local_delegateaccount/components/ui
  * @copyright  2026 Didactika.org

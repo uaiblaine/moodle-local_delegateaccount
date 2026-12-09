@@ -3,7 +3,7 @@
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
  * What was done through one delegation, newest first, narrowed by a search (words of the component, the action or the event)
- * and by a menu of the date, as every list of the design system.
+ * and by a date range.
  *
  * Mounted by core/react_autoinit from the data-react-component that the page writes.
  *

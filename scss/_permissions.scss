@@ -258,7 +258,7 @@
         }
     }
 
-    // The dialog keeps the size of its body, the search stays at the top of it and the list takes all the room that is left under it,
+    // The dialog keeps the size of its body, the search stays at the top of it and the list takes all the room left under it,
     // with a scroll bar of its own when it holds more.
     & .modal-body:has([data-region="bulk"]) {
         display: flex;
@@ -278,8 +278,8 @@
         flex-direction: column;
     }
 
-    // The dialog to copy from has only the search and its list: the size of its body does not depend on how many results there are, and
-    // the list scrolls inside it.
+    // The dialog to copy from has only the search and its list: the size of its body does not depend on how many results there
+    // are, and the list scrolls inside it.
     & .modal-body:has([data-region="bulk"] > [data-region="copy"]:first-child) {
         height: 32rem;
         min-height: 0;

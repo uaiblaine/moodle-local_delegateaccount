@@ -216,7 +216,7 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
-     * Applies one period to selected active delegations and emits one event per record.
+     * Applies one period to the selected delegations and emits one event per record; another user's delegation keeps its own.
      */
     public function test_bulk_update_is_scoped_to_one_authorised_user(): void {
         global $DB, $USER;
@@ -328,7 +328,7 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
-     * Uses the earliest lifecycle boundary for activity and revocation for display.
+     * Access ends at the earlier of timeend and timerevoked; the displayed end is timerevoked whenever it is set.
      */
     public function test_delegation_end_boundaries_are_unambiguous(): void {
         $delegation = (object) [
@@ -548,7 +548,7 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
-     * Role setup guidance is offered, as a help icon, until a role grants the use capability.
+     * Role setup guidance is offered, as a help icon, until some user holds the use capability through a role.
      */
     public function test_role_setup_help_icon_until_a_role_grants_use(): void {
         $this->resetAfterTest();
