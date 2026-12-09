@@ -61,16 +61,18 @@ final class session_capabilities {
      *
      * Each one sets or reveals a way to log in, or gives rights that outlive the session: a password, the email address a
      * password reset is sent to, the authentication method, a second factor, a linked login, a web service or API token, a new
-     * account or accounts uploaded with known passwords, a role given or redefined (the person's own real account among the
-     * ones it reaches), the site's configuration (this plugin's settings included), another Log in as, and this plugin's own
-     * management. What the person did with them would outlive the delegation and let them in, or keep their rights, once it is
-     * revoked or expired, so an Allow cannot lift them.
+     * account, accounts uploaded with known passwords or created by a restore, cohort membership or a meta link that enrols
+     * the real account in courses, policies accepted on behalf of a person (the real one included), a role given or redefined
+     * (the person's own real account among the ones it reaches), the site's configuration (this plugin's settings included),
+     * another Log in as, and this plugin's own management. What the person did with them would outlive the delegation and
+     * let them in, or keep their rights, once it is revoked or expired, so an Allow cannot lift them.
      * Core refuses some of these under "Log in as" on its own pages (the password page, linked logins); they are listed too,
      * so the rule does not depend on every route remembering it. Keys that core gives without a capability (the calendar
      * export and RSS tokens) cannot be held back here.
      */
     public const ALWAYS_PROHIBITED = [
         'auth/oauth2:managelinkedlogins',
+        'enrol/meta:config',
         'local/delegateaccount:create',
         'local/delegateaccount:manage',
         'local/delegateaccount:managepermissions',
@@ -80,6 +82,8 @@ final class session_capabilities {
         'local/delegateaccount:view',
         'local/delegateaccount:viewactivity',
         'moodle/api:createtoken',
+        'moodle/cohort:assign',
+        'moodle/restore:createuser',
         'moodle/role:assign',
         'moodle/role:manage',
         'moodle/role:override',
@@ -97,6 +101,7 @@ final class session_capabilities {
         'moodle/webservice:createtoken',
         'moodle/webservice:managealltokens',
         'tool/mfa:mfaaccess',
+        'tool/policy:acceptbehalf',
     ];
 
     /** Identifier of the role that only exists in the access data of a delegated session. */
@@ -234,21 +239,31 @@ final class session_capabilities {
      */
     public static function update(int $delegationid, array $changes): int {
         $changes = self::validate_changes($changes);
-        $current = self::get_overrides($delegationid);
-        $changes = array_filter(
-            $changes,
-            fn(int $permission, string $capability): bool => ($current[$capability] ?? CAP_INHERIT) !== $permission,
-            ARRAY_FILTER_USE_BOTH
-        );
-        if (!$changes) {
-            return 0;
+        $apply = function (array $open) use ($delegationid, $changes): array {
+            if ($delegationid !== self::SITE && !$open) {
+                return [0, []];
+            }
+            $current = self::get_overrides($delegationid);
+            $changes = array_filter(
+                $changes,
+                fn(int $permission, string $capability): bool => ($current[$capability] ?? CAP_INHERIT) !== $permission,
+                ARRAY_FILTER_USE_BOTH
+            );
+            if (!$changes) {
+                return [0, []];
+            }
+            self::require_allow_permitted($changes);
+
+            self::write([$delegationid], $changes);
+
+            return [count($changes), $changes];
+        };
+        [$count, $written] = $delegationid === self::SITE ? $apply([]) : self::under_locks([$delegationid], $apply);
+        if ($written) {
+            self::trigger($delegationid === self::SITE ? 'site' : 'delegation', [$delegationid], $written);
         }
-        self::require_allow_permitted($changes);
 
-        self::write([$delegationid], $changes);
-        self::trigger($delegationid === self::SITE ? 'site' : 'delegation', [$delegationid], $changes);
-
-        return count($changes);
+        return $count;
     }
 
     /**
@@ -279,20 +294,27 @@ final class session_capabilities {
     public static function update_many(array $delegationids, array $changes): int {
         $changes = self::validate_changes($changes);
         self::require_allow_permitted($changes);
-        $delegationids = self::existing_delegations($delegationids);
-        if (!$delegationids || !$changes) {
-            return 0;
-        }
-        // The same rule as update(): a change that no delegation would feel is neither written nor logged.
-        $changes = self::effective_changes($delegationids, $changes);
         if (!$changes) {
             return 0;
         }
+        [$reached, $written] = self::under_locks($delegationids, function (array $open) use ($changes): array {
+            if (!$open) {
+                return [[], []];
+            }
+            // The same rule as update(): a change that no delegation would feel is neither written nor logged.
+            $effective = self::effective_changes($open, $changes);
+            if (!$effective) {
+                return [[], []];
+            }
+            self::write($open, $effective);
 
-        self::write($delegationids, $changes);
-        self::trigger('bulk', $delegationids, $changes);
+            return [$open, $effective];
+        });
+        if ($reached) {
+            self::trigger('bulk', $reached, $written);
+        }
 
-        return count($delegationids);
+        return count($reached);
     }
 
     /**
@@ -307,29 +329,43 @@ final class session_capabilities {
     public static function copy(int $sourceid, array $delegationids, bool $replace): int {
         global $DB;
 
-        $delegationids = array_values(array_diff(self::existing_delegations($delegationids), [$sourceid]));
-        if (!$delegationids) {
-            return 0;
-        }
-        $changes = self::get_overrides($sourceid);
-        // Copying writes every Allow of the source again, under the name of whoever copies.
-        self::require_allow_permitted($changes);
-        if ($replace) {
-            foreach (array_chunk($delegationids, self::CHUNK) as $chunk) {
-                [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
-                foreach ($DB->get_fieldset_select(self::TABLE, 'DISTINCT capability', "delegationid $insql", $params) as $name) {
-                    $changes[$name] ??= CAP_INHERIT;
+        [$reached, $written] = self::under_locks(
+            $delegationids,
+            function (array $open) use ($sourceid, $replace, $DB): array {
+                // A source revoked meanwhile has no overrides left: copying it would be an empty set, and with $replace it
+                // would wipe the targets'.
+                if (!self::existing_delegations([$sourceid])) {
+                    return [[], []];
                 }
+                $open = array_values(array_diff($open, [$sourceid]));
+                if (!$open) {
+                    return [[], []];
+                }
+                $changes = self::get_overrides($sourceid);
+                // Copying writes every Allow of the source again, under the name of whoever copies.
+                self::require_allow_permitted($changes);
+                if ($replace) {
+                    foreach (array_chunk($open, self::CHUNK) as $chunk) {
+                        [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
+                        $names = $DB->get_fieldset_select(self::TABLE, 'DISTINCT capability', "delegationid $insql", $params);
+                        foreach ($names as $name) {
+                            $changes[$name] ??= CAP_INHERIT;
+                        }
+                    }
+                }
+                if (!$changes) {
+                    return [[], []];
+                }
+                self::write($open, $changes);
+
+                return [$open, $changes];
             }
-        }
-        if (!$changes) {
-            return 0;
+        );
+        if ($reached) {
+            self::trigger('copy', $reached, $written, $sourceid);
         }
 
-        self::write($delegationids, $changes);
-        self::trigger('copy', $delegationids, $changes, $sourceid);
-
-        return count($delegationids);
+        return count($reached);
     }
 
     /**
@@ -569,10 +605,40 @@ final class session_capabilities {
     }
 
     /**
-     * Keeps only the delegations that exist.
+     * Runs a write under the locks of the authorised users of some delegations, with the open ones read under them.
+     *
+     * Revoking a delegation (a deleted account's included) takes the same locks, so a delegation read as open here is not
+     * revoked until the write ends, and one revoked meanwhile is not in the set the function gets.
      *
      * @param int[] $delegationids Delegation identifiers.
-     * @return int[] The ones that exist.
+     * @param callable $function Gets the open delegations among them, in the order of their identifiers.
+     * @return mixed What the function returned.
+     * @throws \moodle_exception error_locktimeout when a lock cannot be taken.
+     */
+    private static function under_locks(array $delegationids, callable $function): mixed {
+        global $DB;
+
+        $delegationids = array_values(array_unique(array_filter(array_map('intval', $delegationids))));
+        $realuserids = [];
+        foreach (array_chunk($delegationids, self::CHUNK) as $chunk) {
+            [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
+            $realuserids = array_merge(
+                $realuserids,
+                $DB->get_fieldset_select('local_delegateaccount', 'DISTINCT realuserid', "id $insql", $params)
+            );
+        }
+
+        return manager::with_people_locked(
+            $realuserids,
+            fn() => $function(self::existing_delegations($delegationids))
+        );
+    }
+
+    /**
+     * Keeps only the delegations that exist and are open: not revoked.
+     *
+     * @param int[] $delegationids Delegation identifiers.
+     * @return int[] The ones that exist and are open.
      */
     private static function existing_delegations(array $delegationids): array {
         global $DB;
@@ -584,7 +650,7 @@ final class session_capabilities {
             $existing = array_merge($existing, array_map('intval', $DB->get_fieldset_select(
                 'local_delegateaccount',
                 'id',
-                "id $insql",
+                "id $insql AND activekey = 0 AND timerevoked = 0",
                 $params
             )));
         }

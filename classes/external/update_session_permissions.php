@@ -67,11 +67,22 @@ final class update_session_permissions extends list_service {
 
         $params = self::validate_parameters(self::execute_parameters(), compact('selection', 'changes', 'copyfrom', 'replace'));
         self::require_manage_permissions();
+        if (empty($params['selection']['all'])) {
+            // An explicit list is bounded by its size before any of it is looked up.
+            $listed = array_map('intval', $params['selection']['delegationids'] ?? []);
+            self::require_bulk_limit(count(array_unique(array_filter($listed))));
+        }
         $delegationids = self::resolve_selection($params['selection']);
         self::require_bulk_limit(count($delegationids));
 
         if ($params['copyfrom'] > 0) {
-            $DB->get_record('local_delegateaccount', ['id' => $params['copyfrom']], 'id', MUST_EXIST);
+            // The source must be open: a revoked one holds no overrides, and would be copied as an empty set.
+            $DB->get_record(
+                'local_delegateaccount',
+                ['id' => $params['copyfrom'], 'activekey' => 0, 'timerevoked' => 0],
+                'id',
+                MUST_EXIST
+            );
             // Copying gives the targets every Allow of the source, so the same rule as for a change applies to each of them.
             self::changes_to_map(array_map(
                 fn(string $capability, int $permission): array => ['capability' => $capability, 'permission' => $permission],

@@ -301,7 +301,12 @@ final class session_capabilities_test extends \advanced_testcase {
             'moodle/site:config',
             'moodle/site:uploadusers',
             'moodle/user:loginas',
+            'moodle/restore:createuser',
+            'moodle/cohort:assign',
+            'tool/policy:acceptbehalf',
         ];
+        $category = $this->getDataGenerator()->create_category();
+        $categorycontext = \context_coursecat::instance($category->id);
         $roleid = $this->getDataGenerator()->create_role();
         foreach ($capabilities as $capability) {
             assign_capability($capability, CAP_ALLOW, $roleid, $system->id);
@@ -324,6 +329,41 @@ final class session_capabilities_test extends \advanced_testcase {
             $this->assertTrue(has_capability($capability, $system, $same), $capability);
             $this->assertFalse(has_capability($capability, $system), $capability);
         }
+        // Cohort membership is assigned in a category too, and enrols through the cohort sync of a course.
+        $this->assertTrue(has_capability('moodle/cohort:assign', $categorycontext, $same));
+        $this->assertFalse(has_capability('moodle/cohort:assign', $categorycontext));
+    }
+
+    /**
+     * A meta link enrols the real account in another course for good: it is prohibited at the course too, whatever the roles.
+     */
+    public function test_meta_link_configuration_is_prohibited_in_a_course(): void {
+        $this->resetAfterTest();
+        $this->assertNotNull(get_capability_info('enrol/meta:config'));
+        $this->assertNotNull(get_capability_info('tool/policy:acceptbehalf'));
+        $this->assertContains('enrol/meta:config', session_capabilities::ALWAYS_PROHIBITED);
+        $this->assertContains('tool/policy:acceptbehalf', session_capabilities::ALWAYS_PROHIBITED);
+
+        $system = \context_system::instance();
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('enrol/meta:config', CAP_ALLOW, $roleid, $system->id);
+        $real = $this->getDataGenerator()->create_user();
+        $target = $this->getDataGenerator()->create_user();
+        $same = $this->getDataGenerator()->create_user();
+        role_assign($roleid, $target->id, $system->id);
+        role_assign($roleid, $same->id, $system->id);
+        $useroleid = $this->getDataGenerator()->create_role();
+        assign_capability('local/delegateaccount:use', CAP_ALLOW, $useroleid, $system->id);
+        role_assign($useroleid, $real->id, $system->id);
+        $this->setAdminUser();
+        manager::create_delegations([$real->id], [$target->id], ['notificationmode' => 'never']);
+
+        $this->setUser($real);
+        manager::start_delegated_session((int)$target->id);
+        $this->assertTrue(has_capability('enrol/meta:config', $coursecontext, $same));
+        $this->assertFalse(has_capability('enrol/meta:config', $coursecontext));
     }
 
     /**
@@ -671,5 +711,120 @@ final class session_capabilities_test extends \advanced_testcase {
         $this->assertGreaterThan(1, count($events));
         $this->assertSame($padding, array_keys($logged));
         $this->assertStringContainsString('60 permission overrides', $events[0]->get_description());
+    }
+
+    /**
+     * What a permission write does, by door.
+     *
+     * @return array Name, then a closure that writes to the delegations given.
+     */
+    public static function write_door_provider(): array {
+        $change = ['moodle/user:update' => CAP_PREVENT];
+        return [
+            'update' => [fn(array $ids) => session_capabilities::update($ids[0], $change)],
+            'update_many' => [fn(array $ids) => session_capabilities::update_many($ids, $change)],
+            'copy' => [function (array $ids) use ($change): int {
+                session_capabilities::update($ids[1], $change);
+                return session_capabilities::copy($ids[1], [$ids[0]], false);
+            }],
+        ];
+    }
+
+    /**
+     * A write waits for the lock of the authorised user and reads the open delegations under it: one revoked meanwhile (the
+     * account deleted) gets no row, and with no concurrent revocation the write lands.
+     *
+     * @param \Closure $write Writes to the delegations given (the first is the target).
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('write_door_provider')]
+    public function test_a_write_does_not_reach_a_delegation_revoked_while_it_waits(\Closure $write): void {
+        global $CFG, $DB;
+
+        $this->preventResetByRollback();
+        require_once(__DIR__ . '/fixtures/deleting_lock_factory.php');
+        [$target, $id] = $this->create_delegation();
+        $source = $this->getDataGenerator()->create_user();
+        manager::create_delegations([get_admin()->id], [$source->id], ['notificationmode' => 'never']);
+        $sourceid = manager::get_current_delegation_id((int)get_admin()->id, (int)$source->id);
+        $CFG->lock_factory = '\\local_delegateaccount\\tests\\deleting_lock_factory';
+        tests\deleting_lock_factory::reset();
+
+        // Control: nothing revokes it meanwhile, and the write lands on the delegation.
+        $this->assertGreaterThan(0, $write([$id, $sourceid]));
+        $this->assertSame(1, $DB->count_records(session_capabilities::TABLE, ['delegationid' => $id]));
+        $this->assertContains('realuser_' . get_admin()->id, tests\deleting_lock_factory::$requested);
+        $DB->delete_records(session_capabilities::TABLE, ['delegationid' => $id]);
+        session_capabilities::forget([$id]);
+
+        // The account is deleted (its delegations revoked, their rows removed) when the write asks for the lock.
+        tests\deleting_lock_factory::reset();
+        tests\deleting_lock_factory::$onlock = function () use ($target): void {
+            manager::revoke_delegations_of_deleted_user((int)$target->id);
+        };
+        $write([$id, $sourceid]);
+        $this->assertSame($id, (int)$DB->get_field('local_delegateaccount', 'activekey', ['id' => $id]));
+        $this->assertSame(0, $DB->count_records(session_capabilities::TABLE, ['delegationid' => $id]));
+    }
+
+    /**
+     * The privacy erasure takes the locks the writes take, and reads the delegations under them: a permission write that
+     * lands while it waits is erased with the delegation, and no row is left for an id that no longer exists.
+     */
+    public function test_erasure_waits_for_the_locks_and_leaves_no_caps_row(): void {
+        global $CFG, $DB;
+
+        $this->preventResetByRollback();
+        require_once(__DIR__ . '/fixtures/deleting_lock_factory.php');
+        [$target, $id] = $this->create_delegation();
+        $CFG->lock_factory = '\\local_delegateaccount\\tests\\deleting_lock_factory';
+        tests\deleting_lock_factory::reset();
+
+        // Control: no concurrent write; the rows go and the locks of the authorised user and the person were asked for.
+        session_capabilities::update($id, ['moodle/user:update' => CAP_PREVENT]);
+        tests\deleting_lock_factory::reset();
+        local\user_cleanup::delete_user_data((int)$target->id);
+        $this->assertSame(0, $DB->count_records(session_capabilities::TABLE));
+        $this->assertSame(0, $DB->count_records('local_delegateaccount', ['id' => $id]));
+        $this->assertContains('realuser_' . get_admin()->id, tests\deleting_lock_factory::$requested);
+        $this->assertContains('realuser_' . $target->id, tests\deleting_lock_factory::$requested);
+
+        // A write that read the delegation as open lands while the erasure waits for its lock.
+        [$target, $id] = $this->create_delegation();
+        $ran = false;
+        tests\deleting_lock_factory::reset();
+        tests\deleting_lock_factory::$onlock = function () use ($id, &$ran): void {
+            $ran = true;
+            session_capabilities::update($id, ['moodle/user:update' => CAP_PREVENT]);
+        };
+        local\user_cleanup::delete_user_data((int)$target->id);
+        $this->assertTrue($ran);
+        $this->assertSame(0, $DB->count_records('local_delegateaccount', ['id' => $id]));
+        $this->assertSame(0, $DB->count_records(session_capabilities::TABLE, ['delegationid' => $id]));
+        $this->assertSame(0, $DB->count_records(session_capabilities::TABLE));
+    }
+
+    /**
+     * A source revoked by deletion is not copied as an empty set: the targets keep their overrides; an open source lands.
+     */
+    public function test_copy_from_a_revoked_source_is_refused(): void {
+        [$target, $id] = $this->create_delegation();
+        $source = $this->getDataGenerator()->create_user();
+        manager::create_delegations([get_admin()->id], [$source->id], ['notificationmode' => 'never']);
+        $sourceid = manager::get_current_delegation_id((int)get_admin()->id, (int)$source->id);
+        session_capabilities::update($sourceid, ['moodle/user:update' => CAP_PREVENT]);
+        session_capabilities::update($id, ['moodle/user:delete' => CAP_PREVENT]);
+
+        // Control: the open source lands, and replace removes what it does not have.
+        $this->assertSame(1, session_capabilities::copy($sourceid, [$id], true));
+        $this->assertSame(['moodle/user:update' => CAP_PREVENT], session_capabilities::get_overrides($id));
+        session_capabilities::update($id, ['moodle/user:delete' => CAP_PREVENT]);
+
+        // The source is revoked and its overrides deleted, as revoking an account does.
+        manager::revoke_delegations_of_deleted_user((int)$source->id);
+        $this->assertSame([], session_capabilities::get_overrides($sourceid));
+        $before = session_capabilities::get_overrides($id);
+        $this->assertSame(0, session_capabilities::copy($sourceid, [$id], true));
+        $this->assertSame($before, session_capabilities::get_overrides($id));
+        $this->assertNotEmpty($before);
     }
 }

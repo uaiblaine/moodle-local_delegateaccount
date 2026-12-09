@@ -614,6 +614,26 @@ class manager {
     }
 
     /**
+     * Runs a function while the locks of some people are held: the ones every write of their delegations takes.
+     *
+     * The key and the timeout are those of every other write and of the revocation of a deleted account, so a caller
+     * that reads under them reads what no concurrent write is changing.
+     *
+     * @param int[] $userids Authorised users (or other people) whose delegations the function reads or writes.
+     * @param callable $function Runs once the locks are held; its result is returned.
+     * @return mixed What the function returned.
+     * @throws \moodle_exception error_locktimeout when a lock cannot be taken within LOCK_TIMEOUT seconds.
+     */
+    public static function with_people_locked(array $userids, callable $function): mixed {
+        $locks = self::lock_people($userids);
+        try {
+            return $function();
+        } finally {
+            self::release_locks($locks);
+        }
+    }
+
+    /**
      * Releases the locks lock_people() took.
      *
      * @param \core\lock\lock[] $locks Locks.
