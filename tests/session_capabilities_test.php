@@ -767,6 +767,40 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
+     * A delegation created for the erased person by another authorised user while the erasure takes its locks is erased
+     * too, under that user's lock: the erasure reads the authorised users again under its locks and starts over.
+     */
+    public function test_erasure_takes_the_lock_of_an_authorised_user_who_appears_meanwhile(): void {
+        global $CFG, $DB;
+
+        $this->preventResetByRollback();
+        require_once(__DIR__ . '/fixtures/deleting_lock_factory.php');
+        [$target, $id] = $this->create_delegation();
+        $other = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('local/delegateaccount:use', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
+        role_assign($roleid, $other->id, \context_system::instance()->id);
+        $CFG->lock_factory = '\\local_delegateaccount\\tests\\deleting_lock_factory';
+        tests\deleting_lock_factory::reset();
+
+        // Control: with nobody else, only the person and the administrator are locked.
+        local\user_cleanup::delete_user_data((int)$target->id);
+        $this->assertNotContains('realuser_' . $other->id, tests\deleting_lock_factory::$requested);
+
+        // Another authorised user delegates the same account while the erasure asks for its first lock.
+        [$target, $id] = $this->create_delegation();
+        tests\deleting_lock_factory::reset();
+        tests\deleting_lock_factory::$onlock = function () use ($other, $target): void {
+            manager::create_delegations([$other->id], [$target->id], ['notificationmode' => 'never']);
+            // The creation takes its own locks: only the erasure's requests from here on count.
+            tests\deleting_lock_factory::$requested = [];
+        };
+        local\user_cleanup::delete_user_data((int)$target->id);
+        $this->assertContains('realuser_' . $other->id, tests\deleting_lock_factory::$requested);
+        $this->assertSame(0, $DB->count_records('local_delegateaccount', ['delegateduserid' => $target->id]));
+    }
+
+    /**
      * The privacy erasure takes the locks the writes take, and reads the delegations under them: a permission write that
      * lands while it waits is erased with the delegation, and no row is left for an id that no longer exists.
      */
@@ -801,6 +835,34 @@ final class session_capabilities_test extends \advanced_testcase {
         $this->assertSame(0, $DB->count_records('local_delegateaccount', ['id' => $id]));
         $this->assertSame(0, $DB->count_records(session_capabilities::TABLE, ['delegationid' => $id]));
         $this->assertSame(0, $DB->count_records(session_capabilities::TABLE));
+    }
+
+    /**
+     * A copy holds the lock of the source's authorised user too, so the revocation of a deleted account cannot remove the
+     * source's overrides between the check that the source is open and the read of what it copies.
+     */
+    public function test_copy_holds_the_lock_of_the_source_authorised_user(): void {
+        global $CFG;
+
+        $this->preventResetByRollback();
+        require_once(__DIR__ . '/fixtures/deleting_lock_factory.php');
+        [, $id] = $this->create_delegation();
+        $other = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('local/delegateaccount:use', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
+        role_assign($roleid, $other->id, \context_system::instance()->id);
+        $source = $this->getDataGenerator()->create_user();
+        manager::create_delegations([$other->id], [$source->id], ['notificationmode' => 'never']);
+        $sourceid = manager::get_current_delegation_id((int)$other->id, (int)$source->id);
+        session_capabilities::update($sourceid, ['moodle/user:update' => CAP_PREVENT]);
+        $CFG->lock_factory = '\\local_delegateaccount\\tests\\deleting_lock_factory';
+        tests\deleting_lock_factory::reset();
+
+        $this->assertSame(1, session_capabilities::copy($sourceid, [$id], true));
+        $this->assertSame(['moodle/user:update' => CAP_PREVENT], session_capabilities::get_overrides($id));
+        // Control: the target's authorised user is locked as before.
+        $this->assertContains('realuser_' . get_admin()->id, tests\deleting_lock_factory::$requested);
+        $this->assertContains('realuser_' . $other->id, tests\deleting_lock_factory::$requested);
     }
 
     /**

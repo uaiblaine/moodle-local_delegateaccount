@@ -217,7 +217,7 @@ All capabilities apply in the system context.
 
 ### Web services
 
-The plugin adds a **Delegated account management** service that is disabled by default. It covers reading, creating, updating and revoking delegations and reading their activity, with the same rules and capabilities as the pages. See [Web-service integration](docs/en/reference/webservices.md) for the functions, limits and examples.
+The plugin adds a **Delegated account management** service that is disabled by default. It covers reading, creating, updating and revoking delegations and reading their activity, with the same rules and capabilities as the pages. Only the users an administrator authorises on the service can use it, and it includes every function the pages call, the activity list with its IP addresses among them: a token gives its user, outside the browser, what that user can already see and do on the pages. See [Web-service integration](docs/en/reference/webservices.md) for the functions, limits and examples.
 
 ### Scheduled tasks
 

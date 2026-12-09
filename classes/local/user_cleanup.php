@@ -71,10 +71,9 @@ final class user_cleanup {
             $lockedids = array_merge([$userid], $realuserids);
             $erase = function () use ($DB, $select, $params, $lockedids, $attempt, $userid): ?array {
                 $ids = array_map('intval', $DB->get_fieldset_select('local_delegateaccount', 'id', $select, $params));
-                $unlocked = $DB->count_records_select(
-                    'local_delegateaccount',
-                    "($select) AND realuserid NOT IN (" . implode(',', array_map('intval', $lockedids)) . ')',
-                    $params
+                $unlocked = array_diff(
+                    array_map('intval', $DB->get_fieldset_select('local_delegateaccount', 'DISTINCT realuserid', $select, $params)),
+                    $lockedids
                 );
                 if ($unlocked && $attempt < self::ATTEMPTS) {
                     return null;
