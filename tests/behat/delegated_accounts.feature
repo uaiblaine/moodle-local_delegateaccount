@@ -83,6 +83,20 @@ Feature: Delegate access to an account
     Then I should not see "You are logged in as Tom Target"
     And "Log in" "button" should exist
 
+  Scenario: A delegated session whose check fails is ended
+    Given the following "local_delegateaccount > delegations" exist:
+      | user | account |
+      | ada  | tom     |
+    And I log in as "ada"
+    And I follow "Delegated accounts" in the user menu
+    And I click on "Tom Target" "link" in the "#carousel-item-delegatedaccounts" "css_element"
+    And I should see "You are logged in as Tom Target"
+    When the delegated session check fails on the next request
+    And I reload the page of the delegated session that is being ended
+    Then I should not see "You are logged in as Tom Target"
+    And I should see "Your delegated session has ended"
+    And "Log in" "button" should exist
+
   Scenario: An override of a delegation applies to the session it opens
     Given the following "local_delegateaccount > delegations" exist:
       | user | account |

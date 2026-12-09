@@ -91,15 +91,19 @@ final class after_config {
         try {
             return $check() ? self::ENDED : self::PASSED;
         } catch (\Throwable $exception) {
-            debugging('Delegated session check failed: ' . $exception->getMessage(), DEBUG_DEVELOPER);
+            $trace = 'Delegated session check failed: ' . $exception->getMessage();
             if (
                 empty($USER->local_delegateaccount_delegated)
                 || !\core\session\manager::is_loggedinas()
                 || get_config('local_delegateaccount', 'version') === false
             ) {
+                debugging($trace, DEBUG_DEVELOPER);
                 return self::SKIPPED;
             }
+            // Logged out before anything can be printed: core cannot end a session once output has started, and a
+            // debugging message displayed on the page is output.
             require_logout();
+            debugging($trace, DEBUG_DEVELOPER);
             return self::ENDED;
         }
     }
