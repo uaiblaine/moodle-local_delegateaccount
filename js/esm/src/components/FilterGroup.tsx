@@ -90,7 +90,8 @@ export default function FilterGroup({count, text, strings, children}: {
                 onClick={() => setOpen(!open)}>
                 <Icon name="i/filter" strings={strings} /> {label}
             </button>
-            <div id={id} className="dropdown-menu show dropdown-menu-end" role="group" aria-label={text('core:filters')} hidden={!open}>
+            <div id={id} className="dropdown-menu show dropdown-menu-end" role="group" aria-label={text('core:filters')}
+                hidden={!open}>
                 <div data-region="filter-panel">{children}</div>
             </div>
         </span>

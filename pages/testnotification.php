@@ -26,9 +26,12 @@ require_once(__DIR__ . '/../../../config.php');
 
 use local_delegateaccount\form\test_notification_form;
 use local_delegateaccount\notification_manager;
+use local_delegateaccount\permission;
 
 require_login();
 $context = context_system::instance();
+// The test is sent to $USER: inside a Log in as session that is the account that was opened, not the administrator.
+permission::require_real_session();
 require_capability('moodle/site:config', $context);
 
 $url = new moodle_url('/local/delegateaccount/pages/testnotification.php');
@@ -72,5 +75,5 @@ echo $OUTPUT->notification(
     false
 );
 $form->display();
-echo html_writer::link($settingsurl, get_string('back'));
+echo $OUTPUT->action_link($settingsurl, get_string('back'));
 echo $OUTPUT->footer();

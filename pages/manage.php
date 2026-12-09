@@ -64,9 +64,11 @@ foreach (
         ))
             ->out(false),
         'active' => $key === $tab,
-        'description' => $key === 'delegations'
-            ? get_string('all_delegations_description', 'local_delegateaccount')
-            : get_string('manage_' . $key . '_users_description', 'local_delegateaccount'),
+        'description' => match ($key) {
+            listing::SCOPE_AUTHORISED => get_string('manage_authorised_users_description', 'local_delegateaccount'),
+            listing::SCOPE_HISTORICAL => get_string('manage_historical_users_description', 'local_delegateaccount'),
+            default => get_string('all_delegations_description', 'local_delegateaccount'),
+        },
         'helpicon' => $key === listing::SCOPE_AUTHORISED ? manager::get_role_setup_help_icon() : '',
         'list' => $key === 'delegations' ? page::delegation_list(0, 'lda-delegations') : page::people_list($key, 'lda-people'),
     ];

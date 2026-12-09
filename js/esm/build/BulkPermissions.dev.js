@@ -41,7 +41,7 @@ function SourcePicker({ chosen, onChoose, exclude, strings }) {
     };
   }, [typed, exclude]);
   return /* @__PURE__ */ jsxDEV("div", { children: [
-    /* @__PURE__ */ jsxDEV("label", { className: "font-weight-bold fw-bold d-block mb-2", children: text("bulk_copy_source") }, void 0, false, {
+    /* @__PURE__ */ jsxDEV("label", { className: "fw-bold d-block mb-2", children: text("bulk_copy_source") }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/BulkPermissions.tsx",
       lineNumber: 66,
       columnNumber: 9
@@ -230,7 +230,7 @@ function BulkPermissions({ selection, count, onClose, onApplied, strings }) {
     }, this),
     mode === "change" ? /* @__PURE__ */ jsxDEV("div", { "data-region": "change", children: [
       /* @__PURE__ */ jsxDEV("div", { children: [
-        /* @__PURE__ */ jsxDEV("label", { className: "font-weight-bold fw-bold d-block mb-2", children: text("bulk_add_capability") }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("label", { className: "fw-bold d-block mb-2", children: text("bulk_add_capability") }, void 0, false, {
           fileName: "public/local/delegateaccount/js/esm/src/BulkPermissions.tsx",
           lineNumber: 194,
           columnNumber: 21
@@ -300,7 +300,7 @@ function BulkPermissions({ selection, count, onClose, onApplied, strings }) {
                       lineNumber: 207,
                       columnNumber: 33
                     }, this),
-                    /* @__PURE__ */ jsxDEV("span", { className: "small font-weight-bold fw-bold text-primary", children: text(changes.has(capability.name) ? "bulk_added" : "bulk_add") }, void 0, false, {
+                    /* @__PURE__ */ jsxDEV("span", { className: "small fw-bold text-primary", children: text(changes.has(capability.name) ? "bulk_added" : "bulk_add") }, void 0, false, {
                       fileName: "public/local/delegateaccount/js/esm/src/BulkPermissions.tsx",
                       lineNumber: 211,
                       columnNumber: 33
@@ -337,7 +337,7 @@ function BulkPermissions({ selection, count, onClose, onApplied, strings }) {
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("div", { children: [
-        /* @__PURE__ */ jsxDEV("p", { className: "font-weight-bold fw-bold d-block mb-2", children: [
+        /* @__PURE__ */ jsxDEV("p", { className: "fw-bold d-block mb-2", children: [
           text("bulk_changes"),
           " ",
           changes.size > 0 && /* @__PURE__ */ jsxDEV("span", { className: "text-muted fw-normal", children: [
@@ -362,7 +362,7 @@ function BulkPermissions({ selection, count, onClose, onApplied, strings }) {
           const capability = byname.get(name);
           return /* @__PURE__ */ jsxDEV("li", { className: "list-group-item", children: [
             /* @__PURE__ */ jsxDEV("span", { className: "d-flex flex-column", children: [
-              /* @__PURE__ */ jsxDEV("span", { className: "font-weight-bold fw-bold", children: capability?.label ?? name }, void 0, false, {
+              /* @__PURE__ */ jsxDEV("span", { className: "fw-bold", children: capability?.label ?? name }, void 0, false, {
                 fileName: "public/local/delegateaccount/js/esm/src/BulkPermissions.tsx",
                 lineNumber: 228,
                 columnNumber: 41
@@ -454,7 +454,7 @@ function BulkPermissions({ selection, count, onClose, onApplied, strings }) {
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("div", { children: [
-        /* @__PURE__ */ jsxDEV("p", { className: "font-weight-bold fw-bold d-block mb-2", children: text("bulk_copy_how") }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("p", { className: "fw-bold d-block mb-2", children: text("bulk_copy_how") }, void 0, false, {
           fileName: "public/local/delegateaccount/js/esm/src/BulkPermissions.tsx",
           lineNumber: 253,
           columnNumber: 21

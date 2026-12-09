@@ -30,10 +30,20 @@ final class after_config {
     /** URL parameter that asks the login page to explain why a delegated session ended. */
     private const ENDED_PARAM = 'delegatedsessionended';
 
+    /** The check found the session valid, or found no delegated session: the request goes on with the overrides applied. */
+    public const PASSED = 'passed';
+
+    /** The delegated session was ended. */
+    public const ENDED = 'ended';
+
+    /** The check failed outside a delegated session, or before the plugin is installed: the request goes on. */
+    public const SKIPPED = 'skipped';
+
     /**
      * Verifies the current delegated session on every web request, then applies its permission overrides.
      *
-     * A session that is ended is sent to the login page, except in an AJAX request, which just ends.
+     * A session that is ended is sent to the login page, except in an AJAX request, which just ends: it is logged out, so
+     * the request's own login check refuses it.
      *
      * @param \core\hook\after_config $hook Configuration hook.
      */
@@ -50,21 +60,47 @@ final class after_config {
             return;
         }
 
-        try {
-            $ended = manager::end_invalid_delegated_session();
-        } catch (\Throwable $exception) {
-            // Never break page loading, for example while the plugin is being upgraded.
-            debugging('Delegated session check failed: ' . $exception->getMessage(), DEBUG_DEVELOPER);
-            return;
-        }
-
-        if ($ended) {
-            if (!AJAX_SCRIPT) {
-                redirect(new \moodle_url('/login/index.php', [self::ENDED_PARAM => 1]));
+        $outcome = self::check(static function (): bool {
+            if (manager::end_invalid_delegated_session()) {
+                return true;
             }
-            return;
-        }
+            session_capabilities::apply();
+            return false;
+        });
 
-        session_capabilities::apply();
+        if ($outcome === self::ENDED && !AJAX_SCRIPT) {
+            redirect(new \moodle_url('/login/index.php', [self::ENDED_PARAM => 1]));
+        }
+    }
+
+    /**
+     * Runs the per-page check of a delegated session and decides what a failure of it means.
+     *
+     * Inside a delegated session a check that throws ends the session, as an invalid delegation does: going on would run the
+     * page with no revocation check and without the overrides, the Prohibits included. A throw lets the request go on only
+     * outside a delegated session, or while the plugin has no version recorded yet (it is on disk but not installed, so its
+     * tables and capabilities do not exist).
+     *
+     * @param callable $check Ends the session when it is no longer valid, otherwise applies its overrides; returns whether
+     *                        it ended the session.
+     * @return string self::PASSED, self::ENDED or self::SKIPPED.
+     */
+    public static function check(callable $check): string {
+        global $USER;
+
+        try {
+            return $check() ? self::ENDED : self::PASSED;
+        } catch (\Throwable $exception) {
+            debugging('Delegated session check failed: ' . $exception->getMessage(), DEBUG_DEVELOPER);
+            if (
+                empty($USER->local_delegateaccount_delegated)
+                || !\core\session\manager::is_loggedinas()
+                || get_config('local_delegateaccount', 'version') === false
+            ) {
+                return self::SKIPPED;
+            }
+            require_logout();
+            return self::ENDED;
+        }
     }
 }

@@ -82,8 +82,9 @@ abstract class delegation_service extends external_api {
     ): array {
         $realuserids = array_values(array_unique(array_map('intval', $realuserids)));
         $delegateduserids = array_values(array_unique(array_map('intval', $delegateduserids)));
-        $existing = manager::get_current_delegation_ids($realuserids, $delegateduserids);
-        $createdcount = manager::create_delegations($realuserids, $delegateduserids, [
+        // The outcome comes from what this call created, so a pair another request created at the same time reads
+        // as unchanged, not as created twice.
+        $created = manager::create_delegation_pairs($realuserids, $delegateduserids, [
             'timestart' => $timestart,
             'timeend' => $timeend,
             'notificationmode' => $notificationmode,
@@ -99,14 +100,14 @@ abstract class delegation_service extends external_api {
                     'realuserid' => $realuserid,
                     'delegateduserid' => $delegateduserid,
                     'delegationid' => $delegationid,
-                    'outcome' => isset($existing[$key])
-                        ? 'unchanged'
-                        : ($delegationid > 0 ? 'created' : 'skipped'),
+                    'outcome' => isset($created[$key])
+                        ? 'created'
+                        : ($delegationid > 0 ? 'unchanged' : 'skipped'),
                 ];
             }
         }
 
-        return ['createdcount' => $createdcount, 'results' => $results];
+        return ['createdcount' => count($created), 'results' => $results];
     }
 
     /**

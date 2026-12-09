@@ -2,12 +2,12 @@
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
 // The chrome of the lists of the plugin, as the design system draws it, written as overrides of the Bootstrap components the
-// markup uses (card, nav-tabs, table, list-group) and through the design system's mixins (dd-tabs), always inside .lda so
+// markup uses (card, nav-tabs, table, list-group) and through the design system's mixins (dd-tabs), always inside .local-delegateaccount so
 // nothing reaches the rest of Moodle. Fields are styled in _forms.scss, dialogs in _moodle.scss.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-.lda {
+.local-delegateaccount {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
@@ -353,13 +353,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lda .placeholder {
+    .local-delegateaccount .placeholder {
         animation: none;
     }
 }
 
 @media (max-width: 576px) {
-    .lda {
+    .local-delegateaccount {
         & [role="search"] {
             max-width: none;
         }
@@ -370,7 +370,7 @@
 // Narrow screens: the cells keep one line and the table scrolls sideways inside its box, with its first column fixed so each row
 // keeps its name in view; tabs keep one row that scrolls sideways instead of piling up.
 @media (max-width: 767.98px) {
-    .lda {
+    .local-delegateaccount {
         // The column of the page is never wider than the screen, whatever a row of tabs holds.
         grid-template-columns: minmax(0, 1fr);
 

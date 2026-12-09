@@ -71,8 +71,6 @@ class admin_setting_sessioncapabilities extends \admin_setting {
     public function output_html($data, $query = '') {
         global $OUTPUT;
 
-        return \html_writer::div($OUTPUT->render(new permission_editor(session_capabilities::SITE)), '', [
-            'id' => 'admin-' . $this->name,
-        ]);
+        return $OUTPUT->container($OUTPUT->render(new permission_editor(session_capabilities::SITE)), '', 'admin-' . $this->name);
     }
 }

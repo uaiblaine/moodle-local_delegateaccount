@@ -24,6 +24,11 @@ namespace local_delegateaccount;
  * capability to Prevent or Prohibit. Using delegated accounts (local/delegateaccount:use)
  * is never granted through :manage.
  *
+ * No management action runs inside a Log in as session: there $USER is the account that was opened, so a person
+ * delegated to an account that may manage could grant themselves new accounts, extend their own delegations or remove
+ * the overrides that restrict them, and every record would name the opened account as the actor. has(),
+ * require_action() and require_real_session() hold that rule for every door.
+ *
  * @package    local_delegateaccount
  * @copyright  2026 Didactika.org
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -55,8 +60,14 @@ final class permission {
      * @return bool Whether the action is allowed.
      */
     public static function has(string $action, ?int $userid = null): bool {
+        global $USER;
+
         $context = \context_system::instance();
         $capability = self::get_capability($action);
+        // The session decides only for its own user: a question about someone else is about their roles.
+        if (($userid === null || $userid === (int)$USER->id) && !self::in_real_session()) {
+            return false;
+        }
 
         if (has_capability($capability, $context, $userid)) {
             return true;
@@ -72,12 +83,34 @@ final class permission {
      * Throws when the current user may not perform a management action.
      *
      * @param string $action One of the action constants.
+     * @throws \moodle_exception Inside a Log in as session.
      * @throws \required_capability_exception When the action is not allowed.
      */
     public static function require_action(string $action): void {
+        self::require_real_session();
         if (!self::has($action)) {
             // Not allowed through the specific capability or manage: let core report the missing capability.
             require_capability(self::get_capability($action), \context_system::instance());
+        }
+    }
+
+    /**
+     * Whether the current session is the person's own, not a Log in as session (core's or a delegated one).
+     *
+     * @return bool False inside any Log in as session.
+     */
+    public static function in_real_session(): bool {
+        return !\core\session\manager::is_loggedinas();
+    }
+
+    /**
+     * Throws inside any Log in as session, where every management action and every permission change is refused.
+     *
+     * @throws \moodle_exception error_delegatedsession inside a Log in as session.
+     */
+    public static function require_real_session(): void {
+        if (!self::in_real_session()) {
+            throw new \moodle_exception('error_delegatedsession', 'local_delegateaccount');
         }
     }
 

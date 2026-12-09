@@ -22,6 +22,7 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use local_delegateaccount\local\listing;
 use local_delegateaccount\output\exporter;
+use local_delegateaccount\permission;
 
 /**
  * One page of the accounts the current person may open now.
@@ -41,7 +42,7 @@ final class get_my_accounts extends list_service {
         return new external_function_parameters([
             'search' => new external_value(PARAM_TEXT, 'Name or email fragment.', VALUE_DEFAULT, ''),
             'page' => new external_value(PARAM_INT, 'Zero-based page.', VALUE_DEFAULT, 0),
-            'perpage' => new external_value(PARAM_INT, 'Rows per page, from 1 to 100, or 0 for all.', VALUE_DEFAULT, 12),
+            'perpage' => new external_value(PARAM_INT, 'Rows per page, from 1 to 100.', VALUE_DEFAULT, 12),
         ]);
     }
 
@@ -50,7 +51,7 @@ final class get_my_accounts extends list_service {
      *
      * @param string $search Name, username, email or ID number fragment.
      * @param int $page Zero-based page.
-     * @param int $perpage Rows per page, 0 for all.
+     * @param int $perpage Rows per page, from 1 to 100.
      * @return array The page.
      */
     public static function execute(string $search = '', int $page = 0, int $perpage = 12): array {
@@ -59,12 +60,12 @@ final class get_my_accounts extends list_service {
         $params = self::validate_parameters(self::execute_parameters(), compact('search', 'page', 'perpage'));
         $context = \context_system::instance();
         self::validate_context($context);
-        require_capability('local/delegateaccount:use', $context);
-        self::validate_page($params['page'], $params['perpage']);
         // Inside a Log in as session no account can be opened (pages/loginas.php refuses), so none is listed.
-        if (\core\session\manager::is_loggedinas()) {
+        if (!permission::in_real_session()) {
             return ['total' => 0, 'rows' => []];
         }
+        require_capability('local/delegateaccount:use', $context);
+        self::validate_page($params['page'], $params['perpage']);
 
         $result = listing::my_accounts((int)$USER->id, trim($params['search']), $params['page'], $params['perpage']);
 

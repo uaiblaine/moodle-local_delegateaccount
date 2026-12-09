@@ -10,4 +10,4 @@ import{useEffect as c}from"react";/**
  * @module     local_delegateaccount/TabScroll
  * @copyright  2026 Didactika.org
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */function o(){return c(()=>{document.querySelectorAll(".lda .nav-tabs").forEach(t=>{const e=t.querySelector(".nav-link.active");if(e){const n=t.getBoundingClientRect(),l=e.getBoundingClientRect();t.scrollLeft+=l.left-n.left-(n.width-l.width)/2}})},[]),null}export{o as default};
+ */function o(){return c(()=>{document.querySelectorAll(".local-delegateaccount .nav-tabs").forEach(e=>{const t=e.querySelector(".nav-link.active");if(t){const n=e.getBoundingClientRect(),l=t.getBoundingClientRect();e.scrollLeft+=l.left-n.left-(n.width-l.width)/2}})},[]),null}export{o as default};

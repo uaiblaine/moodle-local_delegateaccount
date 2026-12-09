@@ -67,6 +67,7 @@ final class get_session_permissions extends list_service {
         $context = \context_system::instance();
         if ($delegationid === session_capabilities::SITE) {
             self::validate_context($context);
+            permission::require_real_session();
             require_capability('moodle/site:config', $context);
         } else {
             self::require_permission(permission::VIEW);

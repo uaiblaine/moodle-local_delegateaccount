@@ -89,6 +89,11 @@ class notification_manager {
             try {
                 $sent = message_send($message) !== false || $sent;
             } catch (\Throwable $exception) {
+                // One recipient's failure must not keep the message from the other one.
+                debugging(
+                    'Delegation notification to user ' . (int)$recipientid . ' failed: ' . $exception->getMessage(),
+                    DEBUG_DEVELOPER
+                );
                 continue;
             }
         }
@@ -113,12 +118,10 @@ class notification_manager {
      */
     public static function send_test(string $action, string $language, \stdClass $user): int {
         $stringmanager = get_string_manager();
-        $sample = static fn(string $person): \stdClass => self::make_sample_user(
-            $stringmanager->get_string('test_' . $person . '_firstname', 'local_delegateaccount', null, $language),
-            $stringmanager->get_string('test_' . $person . '_lastname', 'local_delegateaccount', null, $language)
-        );
-        $authorised = $sample('authoriseduser');
-        $delegated = $sample('delegateduser');
+        $string = static fn(string $identifier): string =>
+            $stringmanager->get_string($identifier, 'local_delegateaccount', null, $language);
+        $authorised = self::make_sample_user($string('test_authoriseduser_firstname'), $string('test_authoriseduser_lastname'));
+        $delegated = self::make_sample_user($string('test_delegateduser_firstname'), $string('test_delegateduser_lastname'));
         $delegation = (object)[
             'id' => 0,
             'realuserid' => 0,
@@ -131,7 +134,10 @@ class notification_manager {
         foreach ([self::AUDIENCE_AUTHORISED, self::AUDIENCE_TARGET] as $audience) {
             $message = self::build_message($action, $language, $audience, $delegation, $authorised, $delegated, $user, $user);
             $message->subject = $stringmanager->get_string('test_subject', 'local_delegateaccount', (object)[
-                'audience' => $stringmanager->get_string('test_audience_' . $audience, 'local_delegateaccount', null, $language),
+                'audience' => match ($audience) {
+                    self::AUDIENCE_AUTHORISED => $string('test_audience_authorised'),
+                    self::AUDIENCE_TARGET => $string('test_audience_target'),
+                },
                 'subject' => $message->subject,
             ], $language);
             if (message_send($message) !== false) {
@@ -240,7 +246,7 @@ class notification_manager {
         if ($delegation->notificationmode === manager::NOTIFICATION_NEVER) {
             return false;
         }
-        if ($action === self::ACTION_REVOKED && !(bool) get_config('local_delegateaccount', 'notifyonrevocation')) {
+        if ($action === self::ACTION_REVOKED && !manager::get_config_bool('notifyonrevocation', true)) {
             return false;
         }
 
@@ -301,7 +307,8 @@ class notification_manager {
         $names = (object)[
             'authoriseduser' => fullname($authoriseduser),
             'delegateduser' => fullname($delegateduser),
-            'sitefullname' => format_string($SITE->fullname, true),
+            // Plain text, escaped once by each sink: Mustache for the built-in message, s() for an administrator's one.
+            'sitefullname' => format_string($SITE->fullname, true, ['context' => \context_system::instance(), 'escape' => false]),
         ];
         $timestart = userdate((int)$delegation->timestart, '', $recipient->timezone);
         $timeend = (int)$delegation->timeend === 0
@@ -334,7 +341,12 @@ class notification_manager {
             'hascustomcontent' => false,
             'greeting' => $string('notificationgreeting', fullname($recipient)),
             'heading' => $string($isgranted ? 'notificationaccessgranted' : 'notificationaccessrevoked'),
-            'summary' => $string('notification_' . ($isgranted ? 'granted' : 'revoked') . '_' . $audience, $names),
+            'summary' => match ([$isgranted, $audience === self::AUDIENCE_TARGET]) {
+                [true, false] => $string('notification_granted_authorised', $names),
+                [true, true] => $string('notification_granted_target', $names),
+                [false, false] => $string('notification_revoked_authorised', $names),
+                [false, true] => $string('notification_revoked_target', $names),
+            },
             'isgranted' => $isgranted,
             'accessstarts' => $string('notificationaccessstarts'),
             'timestart' => $timestart,
@@ -374,10 +386,16 @@ class notification_manager {
         $settingaction = self::get_setting_action($action);
         $subject = trim((string)get_config('local_delegateaccount', 'notificationsubject_' . $settingaction . '_' . $language));
         if ($subject !== '') {
-            return format_string($subject, true);
+            // A subject is plain text in every sink (mail header, notification list), each of which escapes it itself.
+            return format_string($subject, true, ['context' => \context_system::instance(), 'escape' => false]);
         }
 
-        return get_string_manager()->get_string('notification_subject_' . $settingaction, 'local_delegateaccount', null, $language);
+        return get_string_manager()->get_string(
+            $settingaction === 'granted' ? 'notification_subject_granted' : 'notification_subject_revoked',
+            'local_delegateaccount',
+            null,
+            $language
+        );
     }
 
     /**

@@ -27,7 +27,7 @@ $lda-settings: "#page-admin-setting-local_delegateaccount_settings #region-main"
 @import 'scss/states';
 @import 'scss/forms';
 
-.lda,
+.local-delegateaccount,
 #{$lda-modal} {
     @include dd-states;
 }

@@ -4,7 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * A list people work with, as the design system describes it: its state kept in the address (search, chip, sort, page and
+ * A list people work with, as the design system describes it: its state kept in the address (search, filters, sort, page and
  * rows per page), one page loaded at a time from a web service, the skeleton shown only when a load is slow, and a selection
  * that can grow to every row that matches.
  *

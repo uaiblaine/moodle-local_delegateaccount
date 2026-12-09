@@ -54,7 +54,7 @@ final class listing {
      * those who keep delegations but may not use them any more.
      *
      * @param string $scope self::SCOPE_AUTHORISED or self::SCOPE_HISTORICAL.
-     * @param string $search Name, username, email or ID number fragment.
+     * @param string $search Fragment of the name, or of an identity field the current user may search.
      * @param string $status Statuses of self::STATUSES or 'none' for people without delegations, separated by commas, or '' for
      *                       everyone; a person matches when one of them does.
      * @param string $sort name, email, accounts (or active), scheduled or next.
@@ -98,8 +98,10 @@ final class listing {
         $params = $baseparams + $statusparams;
         $total = $DB->count_records_sql("SELECT COUNT(1) FROM {user} u WHERE $where", $params);
 
+        // Sorting by a hidden field would tell its order, so email sorts only for a viewer who sees it.
+        $emailvisible = in_array('email', identity::visible_fields(\context_system::instance()), true);
         $order = match ($sort) {
-            'email' => 'u.email',
+            'email' => $emailvisible ? 'u.email' : 'u.lastname %1$s, u.firstname',
             'active', 'accounts' => 'activecount',
             'scheduled' => 'scheduledcount',
             'next' => 'nexttime',
@@ -140,14 +142,15 @@ final class listing {
             foreach (self::USER_FIELDS as $field) {
                 $fields[] = "du.$field AS delegated_$field";
             }
+            [$eligiblesql, $eligibleparams] = manager::get_eligible_target_condition('du', true, 'accounts');
             $accounts = $DB->get_records_sql(
                 "SELECT da.id, da.realuserid, " . implode(', ', $fields) . "
                    FROM {local_delegateaccount} da
-                   JOIN {user} du ON du.id = da.delegateduserid AND du.deleted = 0
+                   JOIN {user} du ON du.id = da.delegateduserid
                   WHERE da.realuserid $insql AND da.activekey = 0 AND da.timestart <= :accountsfrom
-                    AND (da.timeend = 0 OR da.timeend > :accountsto)
+                    AND (da.timeend = 0 OR da.timeend > :accountsto) AND $eligiblesql
                ORDER BY du.lastname, du.firstname, da.id",
-                $inparams + ['accountsfrom' => $now, 'accountsto' => $now]
+                $inparams + ['accountsfrom' => $now, 'accountsto' => $now] + $eligibleparams
             );
             foreach ($accounts as $account) {
                 $rows[$account->realuserid]->accounts[] = self::user_from_row($account, 'delegated');
@@ -254,7 +257,7 @@ final class listing {
      * One page of the accounts a person may open now.
      *
      * @param int $userid The authorised user.
-     * @param string $search Name, username, email or ID number fragment.
+     * @param string $search Fragment of the name, or of an identity field the current user may search.
      * @param int $page Zero-based page.
      * @param int $perpage Rows per page, 0 for all.
      * @return array{total: int, rows: \stdClass[]} Page and total.
@@ -263,9 +266,10 @@ final class listing {
         global $DB;
 
         $now = time();
-        $where = 'da.realuserid = :realuserid AND da.activekey = 0 AND da.timestart <= :startnow
-                  AND (da.timeend = 0 OR da.timeend > :endnow) AND u.deleted = 0 AND u.suspended = 0';
-        $params = ['realuserid' => $userid, 'startnow' => $now, 'endnow' => $now];
+        [$eligiblesql, $eligibleparams] = manager::get_eligible_target_condition('u', true, 'mine');
+        $where = "da.realuserid = :realuserid AND da.activekey = 0 AND da.timestart <= :startnow
+                  AND (da.timeend = 0 OR da.timeend > :endnow) AND $eligiblesql";
+        $params = ['realuserid' => $userid, 'startnow' => $now, 'endnow' => $now] + $eligibleparams;
         if ($search !== '') {
             [$searchsql, $searchparams] = self::search_sql('u', $search, 'mine');
             $where .= " AND $searchsql";
@@ -430,7 +434,7 @@ final class listing {
     }
 
     /**
-     * Users whose name, username, email or ID number contains a text.
+     * Users whose name, or an identity field the current user may search, contains a text.
      *
      * @param string $alias Alias of the user table.
      * @param string $search Text to find.
@@ -443,7 +447,7 @@ final class listing {
         $like = '%' . $DB->sql_like_escape($search) . '%';
         $conditions = [];
         $params = [];
-        foreach (['fullname', 'username', 'email', 'idnumber'] as $field) {
+        foreach (array_merge(['fullname'], identity::search_fields(\context_system::instance())) as $field) {
             $column = $field === 'fullname' ? $DB->sql_fullname("$alias.firstname", "$alias.lastname") : "$alias.$field";
             $conditions[] = $DB->sql_like($column, ":{$prefix}{$field}", false, false);
             $params["{$prefix}{$field}"] = $like;

@@ -20,7 +20,7 @@ import {useEffect} from 'react';
  */
 export default function TabScroll() {
     useEffect(() => {
-        document.querySelectorAll<HTMLElement>('.lda .nav-tabs').forEach((row) => {
+        document.querySelectorAll<HTMLElement>('.local-delegateaccount .nav-tabs').forEach((row) => {
             const tab = row.querySelector<HTMLElement>('.nav-link.active');
             if (tab) {
                 const outer = row.getBoundingClientRect();

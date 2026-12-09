@@ -4,7 +4,7 @@
 
 /* stylelint-disable max-line-length */
 
-.lda,
+.local-delegateaccount,
 .path-local-delegateaccount .modal,
 .path-admin-local-delegateaccount .modal,
 #page-admin-setting-local_delegateaccount_settings .modal,
@@ -44,9 +44,9 @@
     color: var(--dd-ink);
 }
 
-.lda .btn,
-.lda .badge,
-.lda .icon-box,
+.local-delegateaccount .btn,
+.local-delegateaccount .badge,
+.local-delegateaccount .icon-box,
 .path-local-delegateaccount .modal .btn,
 .path-local-delegateaccount .modal .badge,
 .path-local-delegateaccount .modal .icon-box,
@@ -65,7 +65,7 @@
     --dd-c: var(--dd-primary);
 }
 
-.lda [class*=-primary],
+.local-delegateaccount [class*=-primary],
 .path-local-delegateaccount .modal [class*=-primary],
 .path-admin-local-delegateaccount .modal [class*=-primary],
 #page-admin-setting-local_delegateaccount_settings .modal [class*=-primary],
@@ -74,7 +74,7 @@
     --dd-c: var(--dd-primary);
 }
 
-.lda [class*=-secondary],
+.local-delegateaccount [class*=-secondary],
 .path-local-delegateaccount .modal [class*=-secondary],
 .path-admin-local-delegateaccount .modal [class*=-secondary],
 #page-admin-setting-local_delegateaccount_settings .modal [class*=-secondary],
@@ -83,7 +83,7 @@
     --dd-c: var(--dd-secondary);
 }
 
-.lda [class*=-success],
+.local-delegateaccount [class*=-success],
 .path-local-delegateaccount .modal [class*=-success],
 .path-admin-local-delegateaccount .modal [class*=-success],
 #page-admin-setting-local_delegateaccount_settings .modal [class*=-success],
@@ -92,7 +92,7 @@
     --dd-c: var(--dd-success);
 }
 
-.lda [class*=-info],
+.local-delegateaccount [class*=-info],
 .path-local-delegateaccount .modal [class*=-info],
 .path-admin-local-delegateaccount .modal [class*=-info],
 #page-admin-setting-local_delegateaccount_settings .modal [class*=-info],
@@ -101,7 +101,7 @@
     --dd-c: var(--dd-info);
 }
 
-.lda [class*=-warning],
+.local-delegateaccount [class*=-warning],
 .path-local-delegateaccount .modal [class*=-warning],
 .path-admin-local-delegateaccount .modal [class*=-warning],
 #page-admin-setting-local_delegateaccount_settings .modal [class*=-warning],
@@ -110,7 +110,7 @@
     --dd-c: var(--dd-warning);
 }
 
-.lda [class*=-danger],
+.local-delegateaccount [class*=-danger],
 .path-local-delegateaccount .modal [class*=-danger],
 .path-admin-local-delegateaccount .modal [class*=-danger],
 #page-admin-setting-local_delegateaccount_settings .modal [class*=-danger],
@@ -119,15 +119,15 @@
     --dd-c: var(--dd-danger);
 }
 
-.lda .btn,
-.lda .badge,
-.lda .icon-box,
-.lda [class*=-primary],
-.lda [class*=-secondary],
-.lda [class*=-success],
-.lda [class*=-info],
-.lda [class*=-warning],
-.lda [class*=-danger],
+.local-delegateaccount .btn,
+.local-delegateaccount .badge,
+.local-delegateaccount .icon-box,
+.local-delegateaccount [class*=-primary],
+.local-delegateaccount [class*=-secondary],
+.local-delegateaccount [class*=-success],
+.local-delegateaccount [class*=-info],
+.local-delegateaccount [class*=-warning],
+.local-delegateaccount [class*=-danger],
 .path-local-delegateaccount .modal .btn,
 .path-local-delegateaccount .modal .badge,
 .path-local-delegateaccount .modal .icon-box,
@@ -178,7 +178,7 @@
     --dd-c-ink: color-mix(in srgb, var(--dd-c) 55%, var(--dd-ink));
 }
 
-.lda [class*=-secondary],
+.local-delegateaccount [class*=-secondary],
 .path-local-delegateaccount .modal [class*=-secondary],
 .path-admin-local-delegateaccount .modal [class*=-secondary],
 #page-admin-setting-local_delegateaccount_settings .modal [class*=-secondary],
@@ -189,25 +189,25 @@
     --dd-c-ink: color-mix(in srgb, var(--dd-c) 18%, var(--dd-ink));
 }
 
-.lda {
+.local-delegateaccount {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
     min-width: 0;
 }
 
-.lda .d-grid {
+.local-delegateaccount .d-grid {
     grid-template-columns: minmax(0, 1fr);
 }
 
-.lda > [data-region=cards].row {
+.local-delegateaccount > [data-region=cards].row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
     margin: 0;
 }
 
-.lda > [data-region=cards].row > [class*=col-] {
+.local-delegateaccount > [data-region=cards].row > [class*=col-] {
     width: auto;
     max-width: none;
     margin: 0;
@@ -216,19 +216,19 @@
 
 @media (min-width: 992px) {
 
-    .lda > [data-region=cards].row {
+    .local-delegateaccount > [data-region=cards].row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-.lda [data-region=account-cards].row {
+.local-delegateaccount [data-region=account-cards].row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     margin: 0;
 }
 
-.lda [data-region=account-cards].row > li {
+.local-delegateaccount [data-region=account-cards].row > li {
     width: auto;
     max-width: none;
     margin: 0;
@@ -237,26 +237,26 @@
 
 @media (min-width: 576px) {
 
-    .lda [data-region=account-cards].row {
+    .local-delegateaccount [data-region=account-cards].row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (min-width: 1200px) {
 
-    .lda [data-region=account-cards].row {
+    .local-delegateaccount [data-region=account-cards].row {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
-.lda > [data-region=legend].row {
+.local-delegateaccount > [data-region=legend].row {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem 1.5rem;
     margin: 0;
 }
 
-.lda > [data-region=legend].row > [class*=col-] {
+.local-delegateaccount > [data-region=legend].row > [class*=col-] {
     width: auto;
     max-width: none;
     margin: 0;
@@ -265,37 +265,37 @@
 
 @media (min-width: 576px) {
 
-    .lda > [data-region=legend].row {
+    .local-delegateaccount > [data-region=legend].row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (min-width: 992px) {
 
-    .lda > [data-region=legend].row {
+    .local-delegateaccount > [data-region=legend].row {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
-.lda [data-region=accounts][data-region=accounts] {
+.local-delegateaccount [data-region=accounts][data-region=accounts] {
     display: inline-flex;
     align-items: center;
 }
 
-.lda [data-region=accounts][data-region=accounts] > .userinitials,
-.lda [data-region=accounts][data-region=accounts] > .userpicture {
+.local-delegateaccount [data-region=accounts][data-region=accounts] > .userinitials,
+.local-delegateaccount [data-region=accounts][data-region=accounts] > .userpicture {
     flex: none;
     margin: 0;
     border-radius: 50%;
     box-shadow: 0 0 0 2px var(--dd-surface);
 }
 
-.lda [data-region=accounts][data-region=accounts] > * + .userinitials,
-.lda [data-region=accounts][data-region=accounts] > * + .userpicture {
+.local-delegateaccount [data-region=accounts][data-region=accounts] > * + .userinitials,
+.local-delegateaccount [data-region=accounts][data-region=accounts] > * + .userpicture {
     margin-inline-start: -0.25rem;
 }
 
-.lda .nav-tabs.nav-tabs {
+.local-delegateaccount .nav-tabs.nav-tabs {
     flex-wrap: nowrap;
     gap: 0.25rem;
     margin: 0;
@@ -308,15 +308,15 @@
     scrollbar-width: none;
 }
 
-.lda .nav-tabs.nav-tabs::-webkit-scrollbar {
+.local-delegateaccount .nav-tabs.nav-tabs::-webkit-scrollbar {
     display: none;
 }
 
-.lda .nav-tabs.nav-tabs .nav-item {
+.local-delegateaccount .nav-tabs.nav-tabs .nav-item {
     flex: none;
 }
 
-.lda .nav-tabs.nav-tabs .nav-link.nav-link {
+.local-delegateaccount .nav-tabs.nav-tabs .nav-link.nav-link {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -332,12 +332,12 @@
     transition: box-shadow var(--dd-ease), color var(--dd-ease);
 }
 
-.lda .nav-tabs.nav-tabs .nav-link.nav-link:hover {
+.local-delegateaccount .nav-tabs.nav-tabs .nav-link.nav-link:hover {
     box-shadow: inset 0 -2px 0 var(--dd-line);
     color: var(--dd-ink);
 }
 
-.lda .nav-tabs.nav-tabs .nav-link.nav-link:is(:focus, :focus-visible, :active, .focus):not(.active) {
+.local-delegateaccount .nav-tabs.nav-tabs .nav-link.nav-link:is(:focus, :focus-visible, :active, .focus):not(.active) {
     /* stylelint-disable-next-line declaration-no-important */
     outline: 0 !important;
     /* stylelint-disable-next-line declaration-no-important */
@@ -347,8 +347,8 @@
     color: var(--dd-ink);
 }
 
-.lda .nav-tabs.nav-tabs .nav-link.nav-link.active,
-.lda .nav-tabs.nav-tabs .nav-link.nav-link.active:is(:hover, :focus, :focus-visible, :active, .focus) {
+.local-delegateaccount .nav-tabs.nav-tabs .nav-link.nav-link.active,
+.local-delegateaccount .nav-tabs.nav-tabs .nav-link.nav-link.active:is(:hover, :focus, :focus-visible, :active, .focus) {
     /* stylelint-disable-next-line declaration-no-important */
     border: 0 !important;
     /* stylelint-disable-next-line declaration-no-important */
@@ -361,7 +361,7 @@
     color: var(--dd-primary-ink) !important;
 }
 
-.lda .card {
+.local-delegateaccount .card {
     overflow: hidden;
     border: 1px solid var(--dd-hairline);
     border-radius: var(--dd-radius-lg);
@@ -369,86 +369,86 @@
     box-shadow: none;
 }
 
-.lda .card-body {
+.local-delegateaccount .card-body {
     padding: 1.25rem;
 }
 
-.lda .card-title {
+.local-delegateaccount .card-title {
     margin-bottom: 0.75rem;
     color: var(--dd-ink);
     font-size: 1rem;
     font-weight: 700;
 }
 
-.lda [data-region=filters] {
+.local-delegateaccount [data-region=filters] {
     flex-wrap: nowrap;
 }
 
-.lda [data-region=filters] > :first-child {
+.local-delegateaccount [data-region=filters] > :first-child {
     flex: 1 1 auto;
     flex-wrap: nowrap;
     min-width: 0;
 }
 
-.lda [data-region=filters] > :first-child > [role=search] {
+.local-delegateaccount [data-region=filters] > :first-child > [role=search] {
     flex: 1 1 10rem;
     min-width: 10rem;
 }
 
-.lda [data-region=filters] > :last-child:not(:first-child) {
+.local-delegateaccount [data-region=filters] > :last-child:not(:first-child) {
     flex: none;
 }
 
 @media (max-width: 400px) {
 
-    .lda [data-region=filters] > :first-child > [role=search] {
+    .local-delegateaccount [data-region=filters] > :first-child > [role=search] {
         min-width: 7rem;
     }
 }
 
-.lda .table-responsive {
+.local-delegateaccount .table-responsive {
     margin: 0;
     transition: opacity var(--dd-ease);
 }
 
-.lda .table-responsive[aria-busy=true] {
+.local-delegateaccount .table-responsive[aria-busy=true] {
     opacity: 0.6;
 }
 
-.lda .table-responsive[data-region=tablewrap] {
+.local-delegateaccount .table-responsive[data-region=tablewrap] {
     block-size: var(--dd-table-h);
     overflow-y: auto;
     overscroll-behavior: contain;
 }
 
-.lda .table-responsive[data-region=tablewrap] thead th {
+.local-delegateaccount .table-responsive[data-region=tablewrap] thead th {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
     background-color: var(--dd-surface);
 }
 
-.lda [data-region=empty]:not([hidden]),
-.lda [data-region=error]:not([hidden]) {
+.local-delegateaccount [data-region=empty]:not([hidden]),
+.local-delegateaccount [data-region=error]:not([hidden]) {
     display: grid;
     min-block-size: calc(var(--dd-table-h) + var(--dd-foot-h, 0px));
     place-content: center;
 }
 
-.lda .table {
+.local-delegateaccount .table {
     margin-bottom: 0;
     color: var(--dd-ink);
     font-size: 0.9375rem;
 }
 
-.lda .table th,
-.lda .table td {
+.local-delegateaccount .table th,
+.local-delegateaccount .table td {
     padding: 0.75rem 1rem;
     border-color: var(--dd-hairline);
     vertical-align: middle;
 }
 
-.lda .table thead th {
+.local-delegateaccount .table thead th {
     border-top: 0;
     border-bottom: 1px solid var(--dd-line);
     color: var(--dd-muted);
@@ -459,29 +459,29 @@
     white-space: nowrap;
 }
 
-.lda .table tbody th {
+.local-delegateaccount .table tbody th {
     font-weight: 600;
 }
 
-.lda .table tbody tr:hover > * {
+.local-delegateaccount .table tbody tr:hover > * {
     background-color: color-mix(in srgb, var(--dd-primary) 5%, var(--dd-surface));
 }
 
-.lda .table tbody tr:last-child > * {
+.local-delegateaccount .table tbody tr:last-child > * {
     border-bottom: 1px solid var(--dd-hairline);
 }
 
-.lda .table tbody tr.table-active > * {
+.local-delegateaccount .table tbody tr.table-active > * {
     background-color: var(--dd-primary-soft);
     box-shadow: none;
 }
 
-.lda .table [data-column=select] {
+.local-delegateaccount .table [data-column=select] {
     width: 2.75rem;
     padding-right: 0;
 }
 
-.lda .table [data-column=select] .form-check-input {
+.local-delegateaccount .table [data-column=select] .form-check-input {
     position: static;
     display: block;
     width: 1.125rem;
@@ -490,23 +490,23 @@
     cursor: pointer;
 }
 
-.lda .table [data-column=actions] {
+.local-delegateaccount .table [data-column=actions] {
     width: 1%;
     text-align: right;
     white-space: nowrap;
 }
 
-.lda .table .userpicture,
-.lda .table .userinitials {
+.local-delegateaccount .table .userpicture,
+.local-delegateaccount .table .userinitials {
     flex: none;
     margin: 0 0.75rem 0 0;
 }
 
-.lda .table .text-truncate {
+.local-delegateaccount .table .text-truncate {
     max-width: 16rem;
 }
 
-.lda thead th > .btn.btn-link {
+.local-delegateaccount thead th > .btn.btn-link {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -520,7 +520,7 @@
     cursor: pointer;
 }
 
-.lda thead th > .btn.btn-link::after {
+.local-delegateaccount thead th > .btn.btn-link::after {
     content: "";
     flex: none;
     width: 0.4375rem;
@@ -532,38 +532,38 @@
     transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms;
 }
 
-.lda thead th > .btn.btn-link:hover {
+.local-delegateaccount thead th > .btn.btn-link:hover {
     color: var(--dd-ink);
 }
 
-.lda thead th > .btn.btn-link:hover::after {
+.local-delegateaccount thead th > .btn.btn-link:hover::after {
     opacity: 0.8;
 }
 
-.lda thead th > .btn.btn-link:focus-visible {
+.local-delegateaccount thead th > .btn.btn-link:focus-visible {
     outline: 0;
     border-radius: 0.25rem;
     box-shadow: 0 0 0 3px var(--dd-ring);
 }
 
-.lda th[aria-sort] {
+.local-delegateaccount th[aria-sort] {
     color: var(--dd-ink);
 }
 
-.lda th[aria-sort] > .btn.btn-link {
+.local-delegateaccount th[aria-sort] > .btn.btn-link {
     color: var(--dd-primary-ink);
 }
 
-.lda th[aria-sort] > .btn.btn-link::after {
+.local-delegateaccount th[aria-sort] > .btn.btn-link::after {
     opacity: 1;
     color: var(--dd-primary);
 }
 
-.lda th[aria-sort=ascending] > .btn.btn-link::after {
+.local-delegateaccount th[aria-sort=ascending] > .btn.btn-link::after {
     transform: translateY(2px) rotate(-135deg);
 }
 
-.lda .placeholder {
+.local-delegateaccount .placeholder {
     display: block;
     min-height: 0;
     opacity: 1;
@@ -575,7 +575,7 @@
     animation: lda-shimmer 1.4s linear infinite;
 }
 
-.lda .card > .alert {
+.local-delegateaccount .card > .alert {
     margin: 1rem;
 }
 
@@ -592,31 +592,31 @@
 
 @media (prefers-reduced-motion: reduce) {
 
-    .lda .placeholder {
+    .local-delegateaccount .placeholder {
         animation: none;
     }
 }
 
 @media (max-width: 576px) {
 
-    .lda [role=search] {
+    .local-delegateaccount [role=search] {
         max-width: none;
     }
 }
 
 @media (max-width: 767.98px) {
 
-    .lda {
+    .local-delegateaccount {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .lda .table-responsive .table th,
-    .lda .table-responsive .table td {
+    .local-delegateaccount .table-responsive .table th,
+    .local-delegateaccount .table-responsive .table td {
         white-space: nowrap;
     }
 
-    .lda .table-responsive .table th:first-child,
-    .lda .table-responsive .table td:first-child {
+    .local-delegateaccount .table-responsive .table th:first-child,
+    .local-delegateaccount .table-responsive .table td:first-child {
         position: sticky;
         inset-inline-start: 0;
         z-index: 1;
@@ -624,19 +624,19 @@
         box-shadow: inset -1px 0 0 var(--dd-hairline, rgba(0, 0, 0, 0.08));
     }
 
-    .lda .table-responsive .table thead th:first-child {
+    .local-delegateaccount .table-responsive .table thead th:first-child {
         z-index: 2;
     }
 
-    .lda .table-responsive .table th[data-column=select],
-    .lda .table-responsive .table td[data-column=select] {
+    .local-delegateaccount .table-responsive .table th[data-column=select],
+    .local-delegateaccount .table-responsive .table td[data-column=select] {
         width: 2.75rem;
         min-width: 2.75rem;
         max-width: 2.75rem;
         box-shadow: none;
     }
 
-    .lda .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) {
+    .local-delegateaccount .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) {
         position: sticky;
         inset-inline-start: 2.75rem;
         z-index: 1;
@@ -645,32 +645,32 @@
         box-shadow: inset -1px 0 0 var(--dd-hairline, rgba(0, 0, 0, 0.08));
     }
 
-    .lda .table-responsive .table thead th[data-column=select] + th {
+    .local-delegateaccount .table-responsive .table thead th[data-column=select] + th {
         z-index: 2;
     }
 
-    .lda .table-responsive .table th:first-child:not([data-column=select]),
-    .lda .table-responsive .table td:first-child:not([data-column=select]),
-    .lda .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) {
+    .local-delegateaccount .table-responsive .table th:first-child:not([data-column=select]),
+    .local-delegateaccount .table-responsive .table td:first-child:not([data-column=select]),
+    .local-delegateaccount .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) {
         max-width: 12rem;
         overflow: hidden;
     }
 
-    .lda .table-responsive .table th:first-child:not([data-column=select]) .d-flex.flex-column,
-    .lda .table-responsive .table td:first-child:not([data-column=select]) .d-flex.flex-column,
-    .lda .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) .d-flex.flex-column {
+    .local-delegateaccount .table-responsive .table th:first-child:not([data-column=select]) .d-flex.flex-column,
+    .local-delegateaccount .table-responsive .table td:first-child:not([data-column=select]) .d-flex.flex-column,
+    .local-delegateaccount .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) .d-flex.flex-column {
         min-width: 0;
     }
 
-    .lda .table-responsive .table th:first-child:not([data-column=select]) .d-flex.flex-column > *,
-    .lda .table-responsive .table td:first-child:not([data-column=select]) .d-flex.flex-column > *,
-    .lda .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) .d-flex.flex-column > * {
+    .local-delegateaccount .table-responsive .table th:first-child:not([data-column=select]) .d-flex.flex-column > *,
+    .local-delegateaccount .table-responsive .table td:first-child:not([data-column=select]) .d-flex.flex-column > *,
+    .local-delegateaccount .table-responsive .table :is(th, td)[data-column=select] + :is(th, td) .d-flex.flex-column > * {
         overflow: hidden;
         text-overflow: ellipsis;
     }
 }
 
-.lda [role=search],
+.local-delegateaccount [role=search],
 .path-local-delegateaccount .modal [role=search],
 .path-admin-local-delegateaccount .modal [role=search],
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] {
@@ -681,14 +681,14 @@
     max-width: 22rem;
 }
 
-.lda [role=search].mw-100,
+.local-delegateaccount [role=search].mw-100,
 .path-local-delegateaccount .modal [role=search].mw-100,
 .path-admin-local-delegateaccount .modal [role=search].mw-100,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search].mw-100 {
     max-width: 100%;
 }
 
-.lda [role=search] .icon,
+.local-delegateaccount [role=search] .icon,
 .path-local-delegateaccount .modal [role=search] .icon,
 .path-admin-local-delegateaccount .modal [role=search] .icon,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] .icon {
@@ -699,7 +699,7 @@
     pointer-events: none;
 }
 
-.lda [role=search] .form-control,
+.local-delegateaccount [role=search] .form-control,
 .path-local-delegateaccount .modal [role=search] .form-control,
 .path-admin-local-delegateaccount .modal [role=search] .form-control,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] .form-control {
@@ -712,7 +712,7 @@
     border-radius: 999px;
 }
 
-.lda [role=search] input[type=search]::-webkit-search-cancel-button,
+.local-delegateaccount [role=search] input[type=search]::-webkit-search-cancel-button,
 .path-local-delegateaccount .modal [role=search] input[type=search]::-webkit-search-cancel-button,
 .path-admin-local-delegateaccount .modal [role=search] input[type=search]::-webkit-search-cancel-button,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] input[type=search]::-webkit-search-cancel-button {
@@ -720,14 +720,14 @@
     appearance: none;
 }
 
-.lda [role=search] input[type=search]:has(~ [data-action=clear-search]:not([hidden])),
+.local-delegateaccount [role=search] input[type=search]:has(~ [data-action=clear-search]:not([hidden])),
 .path-local-delegateaccount .modal [role=search] input[type=search]:has(~ [data-action=clear-search]:not([hidden])),
 .path-admin-local-delegateaccount .modal [role=search] input[type=search]:has(~ [data-action=clear-search]:not([hidden])),
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] input[type=search]:has(~ [data-action=clear-search]:not([hidden])) {
     padding-right: 2.5rem;
 }
 
-.lda [role=search] > [data-action=clear-search].btn-link.btn-icon,
+.local-delegateaccount [role=search] > [data-action=clear-search].btn-link.btn-icon,
 .path-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon,
 .path-admin-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] > [data-action=clear-search].btn-link.btn-icon {
@@ -748,9 +748,9 @@
     transform: none;
 }
 
-.lda [role=search] > [data-action=clear-search].btn-link.btn-icon:hover,
-.lda [role=search] > [data-action=clear-search].btn-link.btn-icon:focus,
-.lda [role=search] > [data-action=clear-search].btn-link.btn-icon:active,
+.local-delegateaccount [role=search] > [data-action=clear-search].btn-link.btn-icon:hover,
+.local-delegateaccount [role=search] > [data-action=clear-search].btn-link.btn-icon:focus,
+.local-delegateaccount [role=search] > [data-action=clear-search].btn-link.btn-icon:active,
 .path-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:hover,
 .path-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:focus,
 .path-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:active,
@@ -763,7 +763,7 @@
     transform: none;
 }
 
-.lda [role=search] > [data-action=clear-search].btn-link.btn-icon:hover,
+.local-delegateaccount [role=search] > [data-action=clear-search].btn-link.btn-icon:hover,
 .path-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:hover,
 .path-admin-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:hover,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:hover {
@@ -771,14 +771,14 @@
     color: var(--dd-ink);
 }
 
-.lda [role=search] > [data-action=clear-search].btn-link.btn-icon:focus-visible,
+.local-delegateaccount [role=search] > [data-action=clear-search].btn-link.btn-icon:focus-visible,
 .path-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:focus-visible,
 .path-admin-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:focus-visible,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] > [data-action=clear-search].btn-link.btn-icon:focus-visible {
     box-shadow: 0 0 0 2px var(--dd-ring);
 }
 
-.lda [role=search] > [data-action=clear-search].btn-link.btn-icon .icon,
+.local-delegateaccount [role=search] > [data-action=clear-search].btn-link.btn-icon .icon,
 .path-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon .icon,
 .path-admin-local-delegateaccount .modal [role=search] > [data-action=clear-search].btn-link.btn-icon .icon,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] > [data-action=clear-search].btn-link.btn-icon .icon {
@@ -788,7 +788,7 @@
     pointer-events: none;
 }
 
-.lda :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select),
+.local-delegateaccount :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select),
 .path-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select),
 .path-admin-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select),
 #page-admin-setting-local_delegateaccount_settings .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select) {
@@ -806,21 +806,21 @@
     transition: border-color var(--dd-ease), box-shadow var(--dd-ease);
 }
 
-.lda :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(select):not(.form-select-sm),
+.local-delegateaccount :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(select):not(.form-select-sm),
 .path-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(select):not(.form-select-sm),
 .path-admin-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(select):not(.form-select-sm),
 #page-admin-setting-local_delegateaccount_settings .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(select):not(.form-select-sm) {
     min-width: 12rem;
 }
 
-.lda :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):hover,
+.local-delegateaccount :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):hover,
 .path-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):hover,
 .path-admin-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):hover,
 #page-admin-setting-local_delegateaccount_settings .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):hover {
     border-color: var(--dd-line-hover);
 }
 
-.lda :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):focus,
+.local-delegateaccount :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):focus,
 .path-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):focus,
 .path-admin-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):focus,
 #page-admin-setting-local_delegateaccount_settings .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):focus {
@@ -829,7 +829,7 @@
     box-shadow: 0 0 0 3px var(--dd-ring);
 }
 
-.lda :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
+.local-delegateaccount :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
 .path-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
 .path-admin-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
 #page-admin-setting-local_delegateaccount_settings .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary {
@@ -839,7 +839,7 @@
     font-weight: 600;
 }
 
-.lda :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
+.local-delegateaccount :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
 .path-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
 .path-admin-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary,
 #page-admin-setting-local_delegateaccount_settings .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select).border-primary {
@@ -847,7 +847,7 @@
     background-image: none;
 }
 
-.lda :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(button),
+.local-delegateaccount :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(button),
 .path-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(button),
 .path-admin-local-delegateaccount .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(button),
 #page-admin-setting-local_delegateaccount_settings .modal :is([data-region=filters], [data-region=foot]) :is(.form-select, .custom-select):is(button) {
@@ -858,7 +858,7 @@
     white-space: nowrap;
 }
 
-.lda .dropdown,
+.local-delegateaccount .dropdown,
 .path-local-delegateaccount .modal .dropdown,
 .path-admin-local-delegateaccount .modal .dropdown,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown {
@@ -867,7 +867,7 @@
     max-width: 100%;
 }
 
-.lda [data-menu-clear],
+.local-delegateaccount [data-menu-clear],
 .path-local-delegateaccount .modal [data-menu-clear],
 .path-admin-local-delegateaccount .modal [data-menu-clear],
 #page-admin-setting-local_delegateaccount_settings .modal [data-menu-clear] {
@@ -888,7 +888,7 @@
     transition: background-color var(--dd-ease);
 }
 
-.lda [data-menu-clear] .icon,
+.local-delegateaccount [data-menu-clear] .icon,
 .path-local-delegateaccount .modal [data-menu-clear] .icon,
 .path-admin-local-delegateaccount .modal [data-menu-clear] .icon,
 #page-admin-setting-local_delegateaccount_settings .modal [data-menu-clear] .icon {
@@ -898,14 +898,14 @@
     font-size: 0.875rem;
 }
 
-.lda [data-menu-clear]:hover,
+.local-delegateaccount [data-menu-clear]:hover,
 .path-local-delegateaccount .modal [data-menu-clear]:hover,
 .path-admin-local-delegateaccount .modal [data-menu-clear]:hover,
 #page-admin-setting-local_delegateaccount_settings .modal [data-menu-clear]:hover {
     background-color: color-mix(in srgb, var(--dd-primary) 14%, transparent);
 }
 
-.lda [data-menu-clear]:focus-visible,
+.local-delegateaccount [data-menu-clear]:focus-visible,
 .path-local-delegateaccount .modal [data-menu-clear]:focus-visible,
 .path-admin-local-delegateaccount .modal [data-menu-clear]:focus-visible,
 #page-admin-setting-local_delegateaccount_settings .modal [data-menu-clear]:focus-visible {
@@ -913,7 +913,7 @@
     box-shadow: 0 0 0 3px var(--dd-ring);
 }
 
-.lda .btn-icon,
+.local-delegateaccount .btn-icon,
 .path-local-delegateaccount .modal .btn-icon,
 .path-admin-local-delegateaccount .modal .btn-icon,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-icon {
@@ -927,7 +927,7 @@
     border-radius: 50%;
 }
 
-.lda .btn-icon.btn-sm,
+.local-delegateaccount .btn-icon.btn-sm,
 .path-local-delegateaccount .modal .btn-icon.btn-sm,
 .path-admin-local-delegateaccount .modal .btn-icon.btn-sm,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-icon.btn-sm {
@@ -935,14 +935,14 @@
     height: var(--dd-h-sm);
 }
 
-.lda .btn-icon .icon,
+.local-delegateaccount .btn-icon .icon,
 .path-local-delegateaccount .modal .btn-icon .icon,
 .path-admin-local-delegateaccount .modal .btn-icon .icon,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-icon .icon {
     margin: 0;
 }
 
-.lda .btn-link.btn-icon,
+.local-delegateaccount .btn-link.btn-icon,
 .path-local-delegateaccount .modal .btn-link.btn-icon,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon {
@@ -953,50 +953,50 @@
     transition: background-color var(--dd-ease), color var(--dd-ease), opacity var(--dd-ease), transform var(--dd-ease);
 }
 
-.lda .btn-link.btn-icon.text-primary,
+.local-delegateaccount .btn-link.btn-icon.text-primary,
 .path-local-delegateaccount .modal .btn-link.btn-icon.text-primary,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon.text-primary,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon.text-primary {
     --dd-c: var(--dd-primary);
 }
 
-.lda .btn-link.btn-icon.text-info,
+.local-delegateaccount .btn-link.btn-icon.text-info,
 .path-local-delegateaccount .modal .btn-link.btn-icon.text-info,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon.text-info,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon.text-info {
     --dd-c: var(--dd-info);
 }
 
-.lda .btn-link.btn-icon.text-success,
+.local-delegateaccount .btn-link.btn-icon.text-success,
 .path-local-delegateaccount .modal .btn-link.btn-icon.text-success,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon.text-success,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon.text-success {
     --dd-c: var(--dd-success);
 }
 
-.lda .btn-link.btn-icon.text-warning,
+.local-delegateaccount .btn-link.btn-icon.text-warning,
 .path-local-delegateaccount .modal .btn-link.btn-icon.text-warning,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon.text-warning,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon.text-warning {
     --dd-c: color-mix(in srgb, var(--dd-warning) 70%, var(--dd-ink));
 }
 
-.lda .btn-link.btn-icon.text-danger,
+.local-delegateaccount .btn-link.btn-icon.text-danger,
 .path-local-delegateaccount .modal .btn-link.btn-icon.text-danger,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon.text-danger,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon.text-danger {
     --dd-c: var(--dd-danger);
 }
 
-.lda .btn-link.btn-icon:not(.disabled, :disabled),
+.local-delegateaccount .btn-link.btn-icon:not(.disabled, :disabled),
 .path-local-delegateaccount .modal .btn-link.btn-icon:not(.disabled, :disabled),
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon:not(.disabled, :disabled),
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon:not(.disabled, :disabled) {
     background-color: color-mix(in srgb, var(--dd-c) 9%, var(--dd-surface));
 }
 
-.lda .btn-link.btn-icon:not(.disabled, :disabled):hover,
-.lda .btn-link.btn-icon:not(.disabled, :disabled):focus-visible,
+.local-delegateaccount .btn-link.btn-icon:not(.disabled, :disabled):hover,
+.local-delegateaccount .btn-link.btn-icon:not(.disabled, :disabled):focus-visible,
 .path-local-delegateaccount .modal .btn-link.btn-icon:not(.disabled, :disabled):hover,
 .path-local-delegateaccount .modal .btn-link.btn-icon:not(.disabled, :disabled):focus-visible,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon:not(.disabled, :disabled):hover,
@@ -1009,15 +1009,15 @@
     transform: translateY(-1px);
 }
 
-.lda .btn-link.btn-icon:focus-visible,
+.local-delegateaccount .btn-link.btn-icon:focus-visible,
 .path-local-delegateaccount .modal .btn-link.btn-icon:focus-visible,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon:focus-visible,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-link.btn-icon:focus-visible {
     box-shadow: 0 0 0 3px var(--dd-ring);
 }
 
-.lda .btn-link.btn-icon.disabled,
-.lda .btn-link.btn-icon:disabled,
+.local-delegateaccount .btn-link.btn-icon.disabled,
+.local-delegateaccount .btn-link.btn-icon:disabled,
 .path-local-delegateaccount .modal .btn-link.btn-icon.disabled,
 .path-local-delegateaccount .modal .btn-link.btn-icon:disabled,
 .path-admin-local-delegateaccount .modal .btn-link.btn-icon.disabled,
@@ -1030,21 +1030,21 @@
     pointer-events: auto;
 }
 
-.lda [data-column=actions],
+.local-delegateaccount [data-column=actions],
 .path-local-delegateaccount .modal [data-column=actions],
 .path-admin-local-delegateaccount .modal [data-column=actions],
 #page-admin-setting-local_delegateaccount_settings .modal [data-column=actions] {
     white-space: nowrap;
 }
 
-.lda [data-column=actions] .btn-icon + .btn-icon,
+.local-delegateaccount [data-column=actions] .btn-icon + .btn-icon,
 .path-local-delegateaccount .modal [data-column=actions] .btn-icon + .btn-icon,
 .path-admin-local-delegateaccount .modal [data-column=actions] .btn-icon + .btn-icon,
 #page-admin-setting-local_delegateaccount_settings .modal [data-column=actions] .btn-icon + .btn-icon {
     margin-left: 0.25rem;
 }
 
-.lda .icon-box,
+.local-delegateaccount .icon-box,
 .path-local-delegateaccount .modal .icon-box,
 .path-admin-local-delegateaccount .modal .icon-box,
 #page-admin-setting-local_delegateaccount_settings .modal .icon-box {
@@ -1059,7 +1059,7 @@
     line-height: 1;
 }
 
-.lda .icon-box .icon,
+.local-delegateaccount .icon-box .icon,
 .path-local-delegateaccount .modal .icon-box .icon,
 .path-admin-local-delegateaccount .modal .icon-box .icon,
 #page-admin-setting-local_delegateaccount_settings .modal .icon-box .icon {
@@ -1070,7 +1070,7 @@
     font-size: inherit;
 }
 
-.lda [data-region=floatbar].card {
+.local-delegateaccount [data-region=floatbar].card {
     position: fixed;
     flex-direction: row;
     bottom: 1.5rem;
@@ -1089,7 +1089,7 @@
     animation: lda-rise 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.lda [data-region=floatbar].card[hidden] {
+.local-delegateaccount [data-region=floatbar].card[hidden] {
     display: none;
 }
 
@@ -1108,14 +1108,14 @@
 
 @media (prefers-reduced-motion: reduce) {
 
-    .lda [data-region=floatbar].card {
+    .local-delegateaccount [data-region=floatbar].card {
         animation: none;
     }
 }
 
 @media (max-width: 576px) {
 
-    .lda [data-region=floatbar].card {
+    .local-delegateaccount [data-region=floatbar].card {
         right: 0.75rem;
         left: 0.75rem;
         flex-wrap: wrap;
@@ -1127,7 +1127,7 @@
     }
 }
 
-.lda .dropdown-menu.show,
+.local-delegateaccount .dropdown-menu.show,
 .path-local-delegateaccount .modal .dropdown-menu.show,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show {
@@ -1147,7 +1147,7 @@
     animation: lda-pop 140ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.lda .dropdown-menu.show .dropdown-header,
+.local-delegateaccount .dropdown-menu.show .dropdown-header,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-header,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-header,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show .dropdown-header {
@@ -1159,7 +1159,7 @@
     text-transform: uppercase;
 }
 
-.lda .dropdown-menu.show .dropdown-item,
+.local-delegateaccount .dropdown-menu.show .dropdown-item,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-item,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show .dropdown-item {
@@ -1179,16 +1179,16 @@
     transition: background-color var(--dd-ease), color var(--dd-ease);
 }
 
-.lda .dropdown-menu.show .dropdown-item + .dropdown-item,
+.local-delegateaccount .dropdown-menu.show .dropdown-item + .dropdown-item,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item + .dropdown-item,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-item + .dropdown-item,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show .dropdown-item + .dropdown-item {
     margin-top: 2px;
 }
 
-.lda .dropdown-menu.show .dropdown-item:hover,
-.lda .dropdown-menu.show .dropdown-item:focus,
-.lda .dropdown-menu.show .dropdown-item.active,
+.local-delegateaccount .dropdown-menu.show .dropdown-item:hover,
+.local-delegateaccount .dropdown-menu.show .dropdown-item:focus,
+.local-delegateaccount .dropdown-menu.show .dropdown-item.active,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item:hover,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item:focus,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item.active,
@@ -1203,7 +1203,7 @@
     color: var(--dd-ink);
 }
 
-.lda .dropdown-menu.show .dropdown-item[aria-selected=true],
+.local-delegateaccount .dropdown-menu.show .dropdown-item[aria-selected=true],
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true],
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true],
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show .dropdown-item[aria-selected=true] {
@@ -1212,7 +1212,7 @@
     font-weight: 600;
 }
 
-.lda .dropdown-menu.show .dropdown-item[aria-selected=true]::after,
+.local-delegateaccount .dropdown-menu.show .dropdown-item[aria-selected=true]::after,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true]::after,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true]::after,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show .dropdown-item[aria-selected=true]::after {
@@ -1226,8 +1226,8 @@
     transform: rotate(45deg) translateY(-1px);
 }
 
-.lda .dropdown-menu.show .dropdown-item[aria-selected=true]:focus,
-.lda .dropdown-menu.show .dropdown-item[aria-selected=true].active,
+.local-delegateaccount .dropdown-menu.show .dropdown-item[aria-selected=true]:focus,
+.local-delegateaccount .dropdown-menu.show .dropdown-item[aria-selected=true].active,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true]:focus,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true].active,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true]:focus,
@@ -1237,7 +1237,7 @@
     background-color: var(--dd-primary-soft-2);
 }
 
-.lda .dropdown-menu.show .dropdown-item[aria-selected=true]::before,
+.local-delegateaccount .dropdown-menu.show .dropdown-item[aria-selected=true]::before,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true]::before,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-item[aria-selected=true]::before,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show .dropdown-item[aria-selected=true]::before {
@@ -1245,7 +1245,7 @@
     display: none;
 }
 
-.lda .dropdown-menu.show .dropdown-item.disabled,
+.local-delegateaccount .dropdown-menu.show .dropdown-item.disabled,
 .path-local-delegateaccount .modal .dropdown-menu.show .dropdown-item.disabled,
 .path-admin-local-delegateaccount .modal .dropdown-menu.show .dropdown-item.disabled,
 #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu.show .dropdown-item.disabled {
@@ -1253,7 +1253,7 @@
     cursor: not-allowed;
 }
 
-.lda select[aria-expanded=true],
+.local-delegateaccount select[aria-expanded=true],
 .path-local-delegateaccount .modal select[aria-expanded=true],
 .path-admin-local-delegateaccount .modal select[aria-expanded=true],
 #page-admin-setting-local_delegateaccount_settings .modal select[aria-expanded=true] {
@@ -1276,7 +1276,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 
-    .lda .dropdown-menu,
+    .local-delegateaccount .dropdown-menu,
     .path-local-delegateaccount .modal .dropdown-menu,
     .path-admin-local-delegateaccount .modal .dropdown-menu,
     #page-admin-setting-local_delegateaccount_settings .modal .dropdown-menu {
@@ -1284,7 +1284,7 @@
     }
 }
 
-.lda :is(.form-select, .custom-select).form-select-sm {
+.local-delegateaccount :is(.form-select, .custom-select).form-select-sm {
     min-width: 4.75rem;
     min-height: var(--dd-h-sm);
     padding-top: 0.125rem;
@@ -1294,7 +1294,7 @@
 
 /* stylelint-disable declaration-no-important */
 
-.lda .badge,
+.local-delegateaccount .badge,
 .path-local-delegateaccount .modal .badge,
 .path-admin-local-delegateaccount .modal .badge,
 #page-admin-setting-local_delegateaccount_settings .modal .badge {
@@ -1310,7 +1310,7 @@
     line-height: 1.2;
 }
 
-.lda .badge.border,
+.local-delegateaccount .badge.border,
 .path-local-delegateaccount .modal .badge.border,
 .path-admin-local-delegateaccount .modal .badge.border,
 #page-admin-setting-local_delegateaccount_settings .modal .badge.border {
@@ -1320,7 +1320,7 @@
 
 /* stylelint-enable declaration-no-important */
 
-.lda [role=search] > span[aria-hidden=true],
+.local-delegateaccount [role=search] > span[aria-hidden=true],
 .path-local-delegateaccount .modal [role=search] > span[aria-hidden=true],
 .path-admin-local-delegateaccount .modal [role=search] > span[aria-hidden=true],
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] > span[aria-hidden=true] {
@@ -1330,7 +1330,7 @@
     pointer-events: none;
 }
 
-.lda [role=search] > span[aria-hidden=true] .icon,
+.local-delegateaccount [role=search] > span[aria-hidden=true] .icon,
 .path-local-delegateaccount .modal [role=search] > span[aria-hidden=true] .icon,
 .path-admin-local-delegateaccount .modal [role=search] > span[aria-hidden=true] .icon,
 #page-admin-setting-local_delegateaccount_settings .modal [role=search] > span[aria-hidden=true] .icon {
@@ -1338,7 +1338,7 @@
     margin: 0;
 }
 
-.lda > .btn-link {
+.local-delegateaccount > .btn-link {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -1347,47 +1347,47 @@
     text-decoration: none;
 }
 
-.lda [data-region=list] {
+.local-delegateaccount [data-region=list] {
     display: grid;
     gap: 1rem;
     min-width: 0;
 }
 
-.lda .row > li > .card {
+.local-delegateaccount .row > li > .card {
     transition: border-color var(--dd-ease), box-shadow var(--dd-ease);
 }
 
-.lda .row > li > .card:hover {
+.local-delegateaccount .row > li > .card:hover {
     border-color: var(--dd-line);
     box-shadow: var(--dd-shadow-sm);
 }
 
-.lda .row > li > .card .userpicture,
-.lda .row > li > .card .userinitials {
+.local-delegateaccount .row > li > .card .userpicture,
+.local-delegateaccount .row > li > .card .userinitials {
     flex: none;
     margin: 0 0.875rem 0 0;
 }
 
-.lda [data-region=filters] {
+.local-delegateaccount [data-region=filters] {
     gap: 0.75rem;
 }
 
-.lda [data-region=filters] label:not(.dropdown-item) {
+.local-delegateaccount [data-region=filters] label:not(.dropdown-item) {
     display: block;
     margin-bottom: 0.375rem;
     font-size: 0.8125rem;
     font-weight: 600;
 }
 
-.lda [data-region=filters] .form-control {
+.local-delegateaccount [data-region=filters] .form-control {
     border-color: var(--dd-line);
 }
 
-.lda [data-region=filters] .form-control:not([type=search]) {
+.local-delegateaccount [data-region=filters] .form-control:not([type=search]) {
     min-width: 10rem;
 }
 
-.lda .btn-group.btn-group[role=radiogroup],
+.local-delegateaccount .btn-group.btn-group[role=radiogroup],
 .path-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup],
 .path-admin-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup],
 #page-admin-setting-local_delegateaccount_settings .modal .btn-group.btn-group[role=radiogroup] {
@@ -1398,7 +1398,7 @@
     background-color: var(--dd-surface-3);
 }
 
-.lda .btn-group.btn-group[role=radiogroup] > .btn.btn,
+.local-delegateaccount .btn-group.btn-group[role=radiogroup] > .btn.btn,
 .path-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn,
 .path-admin-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-group.btn-group[role=radiogroup] > .btn.btn {
@@ -1419,14 +1419,14 @@
     transition: background-color var(--dd-ease), color var(--dd-ease), box-shadow var(--dd-ease);
 }
 
-.lda .btn-group.btn-group[role=radiogroup] > .btn.btn:hover,
+.local-delegateaccount .btn-group.btn-group[role=radiogroup] > .btn.btn:hover,
 .path-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:hover,
 .path-admin-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:hover,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:hover {
     color: var(--dd-ink);
 }
 
-.lda .btn-group.btn-group[role=radiogroup] > .btn.btn:focus-visible,
+.local-delegateaccount .btn-group.btn-group[role=radiogroup] > .btn.btn:focus-visible,
 .path-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:focus-visible,
 .path-admin-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:focus-visible,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:focus-visible {
@@ -1434,7 +1434,7 @@
     box-shadow: 0 0 0 3px var(--dd-ring);
 }
 
-.lda .btn-group.btn-group[role=radiogroup] > .btn.btn:disabled,
+.local-delegateaccount .btn-group.btn-group[role=radiogroup] > .btn.btn:disabled,
 .path-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:disabled,
 .path-admin-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:disabled,
 #page-admin-setting-local_delegateaccount_settings .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:disabled {
@@ -1442,7 +1442,7 @@
     opacity: 0.5;
 }
 
-.lda .btn-group.btn-group[role=radiogroup] > .btn.btn[aria-checked=true],
+.local-delegateaccount .btn-group.btn-group[role=radiogroup] > .btn.btn[aria-checked=true],
 .path-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn[aria-checked=true],
 .path-admin-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn[aria-checked=true],
 #page-admin-setting-local_delegateaccount_settings .modal .btn-group.btn-group[role=radiogroup] > .btn.btn[aria-checked=true] {
@@ -1451,7 +1451,7 @@
     color: var(--dd-ink);
 }
 
-.lda .btn-group.btn-group[role=radiogroup] > .btn.btn:is(.btn-success, .btn-warning, .btn-danger)[aria-checked=true],
+.local-delegateaccount .btn-group.btn-group[role=radiogroup] > .btn.btn:is(.btn-success, .btn-warning, .btn-danger)[aria-checked=true],
 .path-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:is(.btn-success, .btn-warning, .btn-danger)[aria-checked=true],
 .path-admin-local-delegateaccount .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:is(.btn-success, .btn-warning, .btn-danger)[aria-checked=true],
 #page-admin-setting-local_delegateaccount_settings .modal .btn-group.btn-group[role=radiogroup] > .btn.btn:is(.btn-success, .btn-warning, .btn-danger)[aria-checked=true] {
@@ -1459,8 +1459,8 @@
     color: var(--dd-c-ink);
 }
 
-.lda .list-group-flush > .list-group-item,
-.lda .list-group:not([role]) > .list-group-item,
+.local-delegateaccount .list-group-flush > .list-group-item,
+.local-delegateaccount .list-group:not([role]) > .list-group-item,
 .path-local-delegateaccount .modal .list-group-flush > .list-group-item,
 .path-local-delegateaccount .modal .list-group:not([role]) > .list-group-item,
 .path-admin-local-delegateaccount .modal .list-group-flush > .list-group-item,
@@ -1479,8 +1479,8 @@
     transition: background-color var(--dd-ease);
 }
 
-.lda .list-group-flush > .list-group-item > .d-flex.flex-column,
-.lda .list-group:not([role]) > .list-group-item > .d-flex.flex-column,
+.local-delegateaccount .list-group-flush > .list-group-item > .d-flex.flex-column,
+.local-delegateaccount .list-group:not([role]) > .list-group-item > .d-flex.flex-column,
 .path-local-delegateaccount .modal .list-group-flush > .list-group-item > .d-flex.flex-column,
 .path-local-delegateaccount .modal .list-group:not([role]) > .list-group-item > .d-flex.flex-column,
 .path-admin-local-delegateaccount .modal .list-group-flush > .list-group-item > .d-flex.flex-column,
@@ -1491,8 +1491,8 @@
     min-width: 0;
 }
 
-.lda .list-group-flush > .list-group-item .small,
-.lda .list-group:not([role]) > .list-group-item .small,
+.local-delegateaccount .list-group-flush > .list-group-item .small,
+.local-delegateaccount .list-group:not([role]) > .list-group-item .small,
 .path-local-delegateaccount .modal .list-group-flush > .list-group-item .small,
 .path-local-delegateaccount .modal .list-group:not([role]) > .list-group-item .small,
 .path-admin-local-delegateaccount .modal .list-group-flush > .list-group-item .small,
@@ -1502,8 +1502,8 @@
     overflow-wrap: anywhere;
 }
 
-.lda .list-group-flush > .list-group-item .badge,
-.lda .list-group:not([role]) > .list-group-item .badge,
+.local-delegateaccount .list-group-flush > .list-group-item .badge,
+.local-delegateaccount .list-group:not([role]) > .list-group-item .badge,
 .path-local-delegateaccount .modal .list-group-flush > .list-group-item .badge,
 .path-local-delegateaccount .modal .list-group:not([role]) > .list-group-item .badge,
 .path-admin-local-delegateaccount .modal .list-group-flush > .list-group-item .badge,
@@ -1514,8 +1514,8 @@
     font-size: 0.6875rem;
 }
 
-.lda .list-group-flush > .list-group-item:hover,
-.lda .list-group:not([role]) > .list-group-item:hover,
+.local-delegateaccount .list-group-flush > .list-group-item:hover,
+.local-delegateaccount .list-group:not([role]) > .list-group-item:hover,
 .path-local-delegateaccount .modal .list-group-flush > .list-group-item:hover,
 .path-local-delegateaccount .modal .list-group:not([role]) > .list-group-item:hover,
 .path-admin-local-delegateaccount .modal .list-group-flush > .list-group-item:hover,
@@ -1525,14 +1525,14 @@
     background-color: color-mix(in srgb, var(--dd-primary) 4%, var(--dd-surface));
 }
 
-.lda .list-group:not([role]),
+.local-delegateaccount .list-group:not([role]),
 .path-local-delegateaccount .modal .list-group:not([role]),
 .path-admin-local-delegateaccount .modal .list-group:not([role]),
 #page-admin-setting-local_delegateaccount_settings .modal .list-group:not([role]) {
     border-radius: var(--dd-radius-lg);
 }
 
-.lda [data-region=capabilities],
+.local-delegateaccount [data-region=capabilities],
 .path-local-delegateaccount .modal [data-region=capabilities],
 .path-admin-local-delegateaccount .modal [data-region=capabilities],
 #page-admin-setting-local_delegateaccount_settings .modal [data-region=capabilities] {
@@ -1544,7 +1544,7 @@
     border-bottom: 1px solid var(--dd-hairline);
 }
 
-.lda [data-region=capabilities] > [data-region=empty]:not([hidden]),
+.local-delegateaccount [data-region=capabilities] > [data-region=empty]:not([hidden]),
 .path-local-delegateaccount .modal [data-region=capabilities] > [data-region=empty]:not([hidden]),
 .path-admin-local-delegateaccount .modal [data-region=capabilities] > [data-region=empty]:not([hidden]),
 #page-admin-setting-local_delegateaccount_settings .modal [data-region=capabilities] > [data-region=empty]:not([hidden]) {
@@ -1553,8 +1553,8 @@
     min-height: 100%;
 }
 
-.lda .list-group-flush:not([role]) > .list-group-item-light,
-.lda .list-group-flush:not([role]) > .list-group-item-light:hover,
+.local-delegateaccount .list-group-flush:not([role]) > .list-group-item-light,
+.local-delegateaccount .list-group-flush:not([role]) > .list-group-item-light:hover,
 .path-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light,
 .path-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light:hover,
 .path-admin-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light,
@@ -1580,8 +1580,8 @@
     text-transform: uppercase;
 }
 
-.lda .list-group-flush:not([role]) > .list-group-item-light::before,
-.lda .list-group-flush:not([role]) > .list-group-item-light:hover::before,
+.local-delegateaccount .list-group-flush:not([role]) > .list-group-item-light::before,
+.local-delegateaccount .list-group-flush:not([role]) > .list-group-item-light:hover::before,
 .path-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light::before,
 .path-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light:hover::before,
 .path-admin-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light::before,
@@ -1596,15 +1596,15 @@
     background-color: var(--dd-primary);
 }
 
-.lda .list-group-flush:not([role]) > .list-group-item-light:first-child,
+.local-delegateaccount .list-group-flush:not([role]) > .list-group-item-light:first-child,
 .path-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light:first-child,
 .path-admin-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-light:first-child,
 #page-admin-setting-local_delegateaccount_settings .modal .list-group-flush:not([role]) > .list-group-item-light:first-child {
     border-top: 0;
 }
 
-.lda .list-group-flush:not([role]) > .list-group-item-primary,
-.lda .list-group-flush:not([role]) > .list-group-item-primary:hover,
+.local-delegateaccount .list-group-flush:not([role]) > .list-group-item-primary,
+.local-delegateaccount .list-group-flush:not([role]) > .list-group-item-primary:hover,
 .path-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-primary,
 .path-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-primary:hover,
 .path-admin-local-delegateaccount .modal .list-group-flush:not([role]) > .list-group-item-primary,
@@ -1616,14 +1616,14 @@
     color: var(--dd-ink);
 }
 
-.lda .row.list-unstyled.small,
+.local-delegateaccount .row.list-unstyled.small,
 .path-local-delegateaccount .modal .row.list-unstyled.small,
 .path-admin-local-delegateaccount .modal .row.list-unstyled.small,
 #page-admin-setting-local_delegateaccount_settings .modal .row.list-unstyled.small {
     line-height: 1.45;
 }
 
-.lda [data-region=savebar].card,
+.local-delegateaccount [data-region=savebar].card,
 .path-local-delegateaccount .modal [data-region=savebar].card,
 .path-admin-local-delegateaccount .modal [data-region=savebar].card,
 #page-admin-setting-local_delegateaccount_settings .modal [data-region=savebar].card {
@@ -1646,7 +1646,7 @@
     animation: lda-rise 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.lda [data-region=savebar].card[hidden],
+.local-delegateaccount [data-region=savebar].card[hidden],
 .path-local-delegateaccount .modal [data-region=savebar].card[hidden],
 .path-admin-local-delegateaccount .modal [data-region=savebar].card[hidden],
 #page-admin-setting-local_delegateaccount_settings .modal [data-region=savebar].card[hidden] {
@@ -1855,14 +1855,14 @@
 
 @media (max-width: 576px) {
 
-    .lda .list-group-item .btn-group[role=radiogroup],
+    .local-delegateaccount .list-group-item .btn-group[role=radiogroup],
     .path-local-delegateaccount .modal .list-group-item .btn-group[role=radiogroup],
     .path-admin-local-delegateaccount .modal .list-group-item .btn-group[role=radiogroup],
     #page-admin-setting-local_delegateaccount_settings .modal .list-group-item .btn-group[role=radiogroup] {
         width: 100%;
     }
 
-    .lda .list-group-item .btn-group[role=radiogroup] > .btn.btn,
+    .local-delegateaccount .list-group-item .btn-group[role=radiogroup] > .btn.btn,
     .path-local-delegateaccount .modal .list-group-item .btn-group[role=radiogroup] > .btn.btn,
     .path-admin-local-delegateaccount .modal .list-group-item .btn-group[role=radiogroup] > .btn.btn,
     #page-admin-setting-local_delegateaccount_settings .modal .list-group-item .btn-group[role=radiogroup] > .btn.btn {
@@ -1870,7 +1870,7 @@
         justify-content: center;
     }
 
-    .lda [data-region=savebar].card {
+    .local-delegateaccount [data-region=savebar].card {
         right: 0.75rem;
         left: 0.75rem;
         flex-wrap: wrap;
@@ -1883,7 +1883,7 @@
     }
 }
 
-.lda .dropdown > .dropdown-menu {
+.local-delegateaccount .dropdown > .dropdown-menu {
     position: fixed;
     z-index: 1060;
     display: block;
@@ -1900,7 +1900,7 @@
     animation: lda-pop 140ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-header {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-header {
     padding: 0.5rem 0.75rem 0.25rem;
     color: var(--dd-muted);
     font-size: 0.75rem;
@@ -1909,7 +1909,7 @@
     text-transform: uppercase;
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1926,25 +1926,25 @@
     transition: background-color var(--dd-ease), color var(--dd-ease);
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item + .dropdown-item {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item + .dropdown-item {
     margin-top: 2px;
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item:hover,
-.lda .dropdown > .dropdown-menu .dropdown-item:focus,
-.lda .dropdown > .dropdown-menu .dropdown-item.active {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item:hover,
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item:focus,
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item.active {
     outline: 0;
     background-color: var(--dd-surface-2);
     color: var(--dd-ink);
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item[aria-selected=true] {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item[aria-selected=true] {
     background-color: var(--dd-primary-soft);
     color: var(--dd-primary-ink);
     font-weight: 600;
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item[aria-selected=true]::after {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item[aria-selected=true]::after {
     content: "";
     flex: none;
     width: 0.3rem;
@@ -1955,27 +1955,27 @@
     transform: rotate(45deg) translateY(-1px);
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item[aria-selected=true]:focus,
-.lda .dropdown > .dropdown-menu .dropdown-item[aria-selected=true].active {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item[aria-selected=true]:focus,
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item[aria-selected=true].active {
     background-color: var(--dd-primary-soft-2);
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item[aria-selected=true]::before {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item[aria-selected=true]::before {
     content: none;
     display: none;
 }
 
-.lda .dropdown > .dropdown-menu .dropdown-item.disabled {
+.local-delegateaccount .dropdown > .dropdown-menu .dropdown-item.disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.lda .dropdown {
+.local-delegateaccount .dropdown {
     position: relative;
     display: inline-flex;
 }
 
-.lda button:is(.form-select, .custom-select) {
+.local-delegateaccount button:is(.form-select, .custom-select) {
     display: block;
     min-width: 0;
     max-width: 18rem;
@@ -1985,7 +1985,7 @@
     white-space: nowrap;
 }
 
-.lda .dropdown > .dropdown-menu {
+.local-delegateaccount .dropdown > .dropdown-menu {
     position: absolute;
     inset: calc(100% + 2px) auto auto 0;
     width: max-content;
@@ -1994,35 +1994,35 @@
     max-height: 20rem;
 }
 
-.lda .dropdown > .dropdown-menu-end {
+.local-delegateaccount .dropdown > .dropdown-menu-end {
     inset: calc(100% + 2px) 0 auto auto;
 }
 
-.lda .dropup > .dropdown-menu {
+.local-delegateaccount .dropup > .dropdown-menu {
     inset: auto auto calc(100% + 2px) 0;
 }
 
-.lda .dropdown-menu label.dropdown-item {
+.local-delegateaccount .dropdown-menu label.dropdown-item {
     margin: 0;
     font-weight: 400;
 }
 
-.lda .dropdown-menu .dropdown-item .form-check-input {
+.local-delegateaccount .dropdown-menu .dropdown-item .form-check-input {
     position: static;
     flex: none;
     margin: 0;
 }
 
-.lda .dropdown-menu .dropdown-item > span:first-of-type {
+.local-delegateaccount .dropdown-menu .dropdown-item > span:first-of-type {
     flex: 1 1 auto;
 }
 
-.lda .dropdown-menu hr {
+.local-delegateaccount .dropdown-menu hr {
     margin: 0.375rem 0;
     border-color: var(--dd-hairline);
 }
 
-.lda [data-region=filter-menus] {
+.local-delegateaccount [data-region=filter-menus] {
     display: flex;
     flex: none;
     flex-wrap: nowrap;
@@ -2030,18 +2030,18 @@
     gap: 0.5rem;
 }
 
-.lda [data-region=filter-menus] button:is(.form-select, .custom-select) {
+.local-delegateaccount [data-region=filter-menus] button:is(.form-select, .custom-select) {
     max-width: 14rem;
 }
 
-.lda [data-menu=filters] > button:is(.form-select, .custom-select) {
+.local-delegateaccount [data-menu=filters] > button:is(.form-select, .custom-select) {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     min-width: 0;
 }
 
-.lda [data-menu=filters] > .dropdown-menu {
+.local-delegateaccount [data-menu=filters] > .dropdown-menu {
     width: 17rem;
     min-width: 0;
     max-width: calc(100vw - 2rem);
@@ -2049,14 +2049,14 @@
     overflow: visible;
 }
 
-.lda [data-region=filter-panel] {
+.local-delegateaccount [data-region=filter-panel] {
     display: grid;
     gap: 0.5rem;
     padding: 0.5rem;
 }
 
-.lda [data-region=filter-panel] .dropdown,
-.lda [data-region=filter-panel] :is(button, select):is(.form-select, .custom-select) {
+.local-delegateaccount [data-region=filter-panel] .dropdown,
+.local-delegateaccount [data-region=filter-panel] :is(button, select):is(.form-select, .custom-select) {
     width: 100%;
     min-width: 0;
     max-width: none;
@@ -2251,11 +2251,11 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     }
 }
 
-#carousel-item-delegatedaccounts .items {
+#carousel-item-delegatedaccounts.local-delegateaccount-usermenu .items {
     overflow-x: hidden;
 }
 
-#carousel-item-delegatedaccounts .items > .dropdown-item {
+#carousel-item-delegatedaccounts.local-delegateaccount-usermenu .items > .dropdown-item {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2714,22 +2714,22 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     border-radius: var(--dd-radius);
 }
 
-.lda .btn.btn:focus:not(:focus-visible),
-.lda .btn.btn:active:focus:not(:focus-visible),
-.lda .page-link.page-link:focus:not(:focus-visible),
-.lda .page-link.page-link:active:focus:not(:focus-visible),
-.lda .dropdown-item.dropdown-item:focus:not(:focus-visible),
-.lda .dropdown-item.dropdown-item:active:focus:not(:focus-visible),
-.lda .list-group-item-action.list-group-item-action:focus:not(:focus-visible),
-.lda .list-group-item-action.list-group-item-action:active:focus:not(:focus-visible),
-.lda button:is(.form-select, .custom-select):focus:not(:focus-visible),
-.lda button:is(.form-select, .custom-select):active:focus:not(:focus-visible),
-.lda [data-menu-clear][data-menu-clear]:focus:not(:focus-visible),
-.lda [data-menu-clear][data-menu-clear]:active:focus:not(:focus-visible),
-.lda select.custom-select:focus:not(:focus-visible),
-.lda select.custom-select:active:focus:not(:focus-visible),
-.lda select.form-select:focus:not(:focus-visible),
-.lda select.form-select:active:focus:not(:focus-visible),
+.local-delegateaccount .btn.btn:focus:not(:focus-visible),
+.local-delegateaccount .btn.btn:active:focus:not(:focus-visible),
+.local-delegateaccount .page-link.page-link:focus:not(:focus-visible),
+.local-delegateaccount .page-link.page-link:active:focus:not(:focus-visible),
+.local-delegateaccount .dropdown-item.dropdown-item:focus:not(:focus-visible),
+.local-delegateaccount .dropdown-item.dropdown-item:active:focus:not(:focus-visible),
+.local-delegateaccount .list-group-item-action.list-group-item-action:focus:not(:focus-visible),
+.local-delegateaccount .list-group-item-action.list-group-item-action:active:focus:not(:focus-visible),
+.local-delegateaccount button:is(.form-select, .custom-select):focus:not(:focus-visible),
+.local-delegateaccount button:is(.form-select, .custom-select):active:focus:not(:focus-visible),
+.local-delegateaccount [data-menu-clear][data-menu-clear]:focus:not(:focus-visible),
+.local-delegateaccount [data-menu-clear][data-menu-clear]:active:focus:not(:focus-visible),
+.local-delegateaccount select.custom-select:focus:not(:focus-visible),
+.local-delegateaccount select.custom-select:active:focus:not(:focus-visible),
+.local-delegateaccount select.form-select:focus:not(:focus-visible),
+.local-delegateaccount select.form-select:active:focus:not(:focus-visible),
 .path-local-delegateaccount .modal .btn.btn:focus:not(:focus-visible),
 .path-local-delegateaccount .modal .btn.btn:active:focus:not(:focus-visible),
 .path-local-delegateaccount .modal .page-link.page-link:focus:not(:focus-visible),
@@ -2782,14 +2782,14 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     box-shadow: none;
 }
 
-.lda .btn.btn:focus-visible,
-.lda .page-link.page-link:focus-visible,
-.lda .dropdown-item.dropdown-item:focus-visible,
-.lda .list-group-item-action.list-group-item-action:focus-visible,
-.lda button:is(.form-select, .custom-select):focus-visible,
-.lda [data-menu-clear][data-menu-clear]:focus-visible,
-.lda select.custom-select:focus-visible,
-.lda select.form-select:focus-visible,
+.local-delegateaccount .btn.btn:focus-visible,
+.local-delegateaccount .page-link.page-link:focus-visible,
+.local-delegateaccount .dropdown-item.dropdown-item:focus-visible,
+.local-delegateaccount .list-group-item-action.list-group-item-action:focus-visible,
+.local-delegateaccount button:is(.form-select, .custom-select):focus-visible,
+.local-delegateaccount [data-menu-clear][data-menu-clear]:focus-visible,
+.local-delegateaccount select.custom-select:focus-visible,
+.local-delegateaccount select.form-select:focus-visible,
 .path-local-delegateaccount .modal .btn.btn:focus-visible,
 .path-local-delegateaccount .modal .page-link.page-link:focus-visible,
 .path-local-delegateaccount .modal .dropdown-item.dropdown-item:focus-visible,
@@ -2818,9 +2818,9 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     box-shadow: 0 0 0 3px var(--dd-ring);
 }
 
-.lda select.custom-select:focus:not(:focus-visible),
-.lda select.form-select:focus:not(:focus-visible),
-.lda button:is(.form-select, .custom-select):focus:not(:focus-visible),
+.local-delegateaccount select.custom-select:focus:not(:focus-visible),
+.local-delegateaccount select.form-select:focus:not(:focus-visible),
+.local-delegateaccount button:is(.form-select, .custom-select):focus:not(:focus-visible),
 .path-local-delegateaccount .modal select.custom-select:focus:not(:focus-visible),
 .path-local-delegateaccount .modal select.form-select:focus:not(:focus-visible),
 .path-local-delegateaccount .modal button:is(.form-select, .custom-select):focus:not(:focus-visible),
@@ -2833,8 +2833,8 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     border-color: var(--dd-line-hover);
 }
 
-.lda .btn.btn:is([class*=btn-outline-], .btn-link):active:not(:disabled):not(.disabled),
-.lda .btn.btn:is([class*=btn-outline-], .btn-link).active:not(:disabled):not(.disabled),
+.local-delegateaccount .btn.btn:is([class*=btn-outline-], .btn-link):active:not(:disabled):not(.disabled),
+.local-delegateaccount .btn.btn:is([class*=btn-outline-], .btn-link).active:not(:disabled):not(.disabled),
 .path-local-delegateaccount .modal .btn.btn:is([class*=btn-outline-], .btn-link):active:not(:disabled):not(.disabled),
 .path-local-delegateaccount .modal .btn.btn:is([class*=btn-outline-], .btn-link).active:not(:disabled):not(.disabled),
 .path-admin-local-delegateaccount .modal .btn.btn:is([class*=btn-outline-], .btn-link):active:not(:disabled):not(.disabled),
@@ -2847,14 +2847,14 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     color: var(--dd-c-ink);
 }
 
-.lda .btn.btn.btn-link:active:not(:disabled):not(.disabled),
+.local-delegateaccount .btn.btn.btn-link:active:not(:disabled):not(.disabled),
 .path-local-delegateaccount .modal .btn.btn.btn-link:active:not(:disabled):not(.disabled),
 .path-admin-local-delegateaccount .modal .btn.btn.btn-link:active:not(:disabled):not(.disabled),
 #page-admin-setting-local_delegateaccount_settings .modal .btn.btn.btn-link:active:not(:disabled):not(.disabled) {
     border-color: transparent;
 }
 
-.lda .btn.btn:is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-info):active:not(:disabled):not(.disabled),
+.local-delegateaccount .btn.btn:is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-info):active:not(:disabled):not(.disabled),
 .path-local-delegateaccount .modal .btn.btn:is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-info):active:not(:disabled):not(.disabled),
 .path-admin-local-delegateaccount .modal .btn.btn:is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-info):active:not(:disabled):not(.disabled),
 #page-admin-setting-local_delegateaccount_settings .modal .btn.btn:is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-warning, .btn-info):active:not(:disabled):not(.disabled) {
@@ -2862,9 +2862,9 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     filter: brightness(0.94);
 }
 
-.lda input.form-check-input[type]:focus:not(:focus-visible),
-.lda input[type=checkbox].form-check-input:focus:not(:focus-visible),
-.lda input[type=radio].form-check-input:focus:not(:focus-visible),
+.local-delegateaccount input.form-check-input[type]:focus:not(:focus-visible),
+.local-delegateaccount input[type=checkbox].form-check-input:focus:not(:focus-visible),
+.local-delegateaccount input[type=radio].form-check-input:focus:not(:focus-visible),
 .path-local-delegateaccount .modal input.form-check-input[type]:focus:not(:focus-visible),
 .path-local-delegateaccount .modal input[type=checkbox].form-check-input:focus:not(:focus-visible),
 .path-local-delegateaccount .modal input[type=radio].form-check-input:focus:not(:focus-visible),
@@ -2878,9 +2878,9 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     box-shadow: none;
 }
 
-.lda input.form-check-input[type]:not(:checked):focus:not(:focus-visible),
-.lda input[type=checkbox].form-check-input:not(:checked):focus:not(:focus-visible),
-.lda input[type=radio].form-check-input:not(:checked):focus:not(:focus-visible),
+.local-delegateaccount input.form-check-input[type]:not(:checked):focus:not(:focus-visible),
+.local-delegateaccount input[type=checkbox].form-check-input:not(:checked):focus:not(:focus-visible),
+.local-delegateaccount input[type=radio].form-check-input:not(:checked):focus:not(:focus-visible),
 .path-local-delegateaccount .modal input.form-check-input[type]:not(:checked):focus:not(:focus-visible),
 .path-local-delegateaccount .modal input[type=checkbox].form-check-input:not(:checked):focus:not(:focus-visible),
 .path-local-delegateaccount .modal input[type=radio].form-check-input:not(:checked):focus:not(:focus-visible),
@@ -2893,9 +2893,9 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     border-color: var(--dd-line-hover);
 }
 
-.lda input.form-check-input[type]:active,
-.lda input[type=checkbox].form-check-input:active,
-.lda input[type=radio].form-check-input:active,
+.local-delegateaccount input.form-check-input[type]:active,
+.local-delegateaccount input[type=checkbox].form-check-input:active,
+.local-delegateaccount input[type=radio].form-check-input:active,
 .path-local-delegateaccount .modal input.form-check-input[type]:active,
 .path-local-delegateaccount .modal input[type=checkbox].form-check-input:active,
 .path-local-delegateaccount .modal input[type=radio].form-check-input:active,
@@ -2908,9 +2908,9 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     filter: none;
 }
 
-.lda input.form-check-input[type]:focus-visible,
-.lda input[type=checkbox].form-check-input:focus-visible,
-.lda input[type=radio].form-check-input:focus-visible,
+.local-delegateaccount input.form-check-input[type]:focus-visible,
+.local-delegateaccount input[type=checkbox].form-check-input:focus-visible,
+.local-delegateaccount input[type=radio].form-check-input:focus-visible,
 .path-local-delegateaccount .modal input.form-check-input[type]:focus-visible,
 .path-local-delegateaccount .modal input[type=checkbox].form-check-input:focus-visible,
 .path-local-delegateaccount .modal input[type=radio].form-check-input:focus-visible,
@@ -2924,21 +2924,21 @@ a[data-carousel-target-id=carousel-item-delegatedaccounts][data-flexitour=highli
     box-shadow: 0 0 0 3px var(--dd-ring);
 }
 
-.lda .custom-control-input:focus:not(:focus-visible) ~ .custom-control-label::before,
+.local-delegateaccount .custom-control-input:focus:not(:focus-visible) ~ .custom-control-label::before,
 .path-local-delegateaccount .modal .custom-control-input:focus:not(:focus-visible) ~ .custom-control-label::before,
 .path-admin-local-delegateaccount .modal .custom-control-input:focus:not(:focus-visible) ~ .custom-control-label::before,
 #page-admin-setting-local_delegateaccount_settings .modal .custom-control-input:focus:not(:focus-visible) ~ .custom-control-label::before {
     box-shadow: none;
 }
 
-.lda .custom-control-input:not(:checked):focus:not(:focus-visible) ~ .custom-control-label::before,
+.local-delegateaccount .custom-control-input:not(:checked):focus:not(:focus-visible) ~ .custom-control-label::before,
 .path-local-delegateaccount .modal .custom-control-input:not(:checked):focus:not(:focus-visible) ~ .custom-control-label::before,
 .path-admin-local-delegateaccount .modal .custom-control-input:not(:checked):focus:not(:focus-visible) ~ .custom-control-label::before,
 #page-admin-setting-local_delegateaccount_settings .modal .custom-control-input:not(:checked):focus:not(:focus-visible) ~ .custom-control-label::before {
     border-color: var(--dd-line-hover);
 }
 
-.lda .custom-control-input:not(:disabled):active ~ .custom-control-label::before,
+.local-delegateaccount .custom-control-input:not(:disabled):active ~ .custom-control-label::before,
 .path-local-delegateaccount .modal .custom-control-input:not(:disabled):active ~ .custom-control-label::before,
 .path-admin-local-delegateaccount .modal .custom-control-input:not(:disabled):active ~ .custom-control-label::before,
 #page-admin-setting-local_delegateaccount_settings .modal .custom-control-input:not(:disabled):active ~ .custom-control-label::before {

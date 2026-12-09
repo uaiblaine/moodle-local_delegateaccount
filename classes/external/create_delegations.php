@@ -46,8 +46,8 @@ final class create_delegations extends delegation_service {
             'delegateduserids' => new external_multiple_structure(
                 new external_value(PARAM_INT, 'Target account identifier.')
             ),
-            'timestart' => new external_value(PARAM_INT, 'Access start timestamp.'),
-            'timeend' => new external_value(PARAM_INT, 'Access end timestamp, or zero.', VALUE_DEFAULT, 0),
+            'timestart' => new external_value(PARAM_INT, 'Access start timestamp, greater than zero.'),
+            'timeend' => new external_value(PARAM_INT, 'Access end after the start, or zero for no end.', VALUE_DEFAULT, 0),
             'notificationmode' => new external_value(
                 PARAM_ALPHA,
                 'Site, always, or never.',

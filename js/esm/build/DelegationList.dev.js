@@ -40,11 +40,11 @@ const STATUSES = ["active", "scheduled", "expired", "revoked"];
 function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text, strings }) {
   const overrides = row.overrides ? /* @__PURE__ */ jsxDEV("a", { className: "badge border text-bg-primary", href: row.permissionsurl, children: row.overrideslabel }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-    lineNumber: 48,
+    lineNumber: 49,
     columnNumber: 11
   }, this) : /* @__PURE__ */ jsxDEV("span", { className: "small text-muted", children: text("overrides_none") }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-    lineNumber: 49,
+    lineNumber: 50,
     columnNumber: 11
   }, this);
   return /* @__PURE__ */ jsxDEV("tr", { className: checked ? "table-active" : void 0, children: [
@@ -61,70 +61,70 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 52,
+        lineNumber: 53,
         columnNumber: 32
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 51,
+      lineNumber: 52,
       columnNumber: 21
     }, this),
     /* @__PURE__ */ jsxDEV("th", { scope: "row", children: /* @__PURE__ */ jsxDEV(Person, { user: row.delegateduser }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 55,
+      lineNumber: 56,
       columnNumber: 25
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 55,
+      lineNumber: 56,
       columnNumber: 9
     }, this),
     showuser && /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV(Person, { user: row.realuser }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 56,
+      lineNumber: 57,
       columnNumber: 26
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 56,
+      lineNumber: 57,
       columnNumber: 22
     }, this),
     /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV("span", { className: `badge rounded-pill text-bg-${row.statustone}`, children: row.statuslabel }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 58,
+      lineNumber: 59,
       columnNumber: 13
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 57,
+      lineNumber: 58,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("td", { className: "text-nowrap", children: /* @__PURE__ */ jsxDEV("span", { className: "d-flex flex-column", children: [
       row.start,
       /* @__PURE__ */ jsxDEV("small", { className: "text-muted", children: row.end }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 60,
-        columnNumber: 85
+        lineNumber: 62,
+        columnNumber: 61
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 60,
-      columnNumber: 37
+      lineNumber: 62,
+      columnNumber: 13
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 60,
+      lineNumber: 61,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("td", { className: "text-nowrap", children: /* @__PURE__ */ jsxDEV("small", { className: "text-muted", children: row.lastaccess }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 61,
+      lineNumber: 64,
       columnNumber: 37
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 61,
+      lineNumber: 64,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("td", { children: overrides }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 62,
+      lineNumber: 65,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV("td", { className: "text-end text-nowrap", "data-column": "actions", children: [
@@ -139,7 +139,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
           onClick: (event) => onEdit(event.currentTarget),
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "t/edit", strings }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 67,
+            lineNumber: 70,
             columnNumber: 17
           }, this)
         },
@@ -147,7 +147,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 64,
+          lineNumber: 67,
           columnNumber: 13
         },
         this
@@ -161,7 +161,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
           "aria-label": text("session_permissions_of", row.label),
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/permissions", strings }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 71,
+            lineNumber: 74,
             columnNumber: 17
           }, this)
         },
@@ -169,7 +169,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 69,
+          lineNumber: 72,
           columnNumber: 13
         },
         this
@@ -183,7 +183,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
           "aria-label": text("view_activity_of", row.label),
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/log", strings }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 76,
+            lineNumber: 79,
             columnNumber: 21
           }, this)
         },
@@ -191,7 +191,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 74,
+          lineNumber: 77,
           columnNumber: 19
         },
         this
@@ -203,7 +203,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
           title: text("view_activity_of", row.label),
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/log", strings }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 80,
+            lineNumber: 83,
             columnNumber: 21
           }, this)
         },
@@ -211,7 +211,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 78,
+          lineNumber: 81,
           columnNumber: 19
         },
         this
@@ -227,7 +227,7 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
           onClick: onRevoke,
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "t/delete", strings }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 84,
+            lineNumber: 87,
             columnNumber: 17
           }, this)
         },
@@ -235,19 +235,19 @@ function Row({ row, checked, canbulk, showuser, onToggle, onEdit, onRevoke, text
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 82,
+          lineNumber: 85,
           columnNumber: 13
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 63,
+      lineNumber: 66,
       columnNumber: 9
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-    lineNumber: 50,
+    lineNumber: 51,
     columnNumber: 12
   }, this);
 }
@@ -260,7 +260,7 @@ function Table({ list, rows, selectable, pagefull, canbulk, showuser, onSort, on
   return /* @__PURE__ */ jsxDEV("div", { ref: fitbox, className: "table-responsive", "data-region": "tablewrap", "aria-busy": list.busy || void 0, children: /* @__PURE__ */ jsxDEV("table", { className: "table", ref: table, children: [
     /* @__PURE__ */ jsxDEV("caption", { className: "visually-hidden", children: text("list_caption_delegations") }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 115,
+      lineNumber: 118,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("thead", { children: /* @__PURE__ */ jsxDEV("tr", { children: [
@@ -285,13 +285,13 @@ function Table({ list, rows, selectable, pagefull, canbulk, showuser, onSort, on
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 119,
+          lineNumber: 122,
           columnNumber: 25
         },
         this
       ) }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 118,
+        lineNumber: 121,
         columnNumber: 33
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -307,7 +307,7 @@ function Table({ list, rows, selectable, pagefull, canbulk, showuser, onSort, on
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 131,
+          lineNumber: 134,
           columnNumber: 21
         },
         this
@@ -325,14 +325,14 @@ function Table({ list, rows, selectable, pagefull, canbulk, showuser, onSort, on
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 133,
+          lineNumber: 136,
           columnNumber: 34
         },
         this
       ),
       /* @__PURE__ */ jsxDEV("th", { scope: "col", children: text("delegation_status") }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 135,
+        lineNumber: 138,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -348,42 +348,42 @@ function Table({ list, rows, selectable, pagefull, canbulk, showuser, onSort, on
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 136,
+          lineNumber: 139,
           columnNumber: 21
         },
         this
       ),
       /* @__PURE__ */ jsxDEV("th", { scope: "col", children: text("last_access") }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 138,
+        lineNumber: 141,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("th", { scope: "col", children: text("session_permissions") }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 139,
+        lineNumber: 142,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("th", { scope: "col", className: "text-end text-nowrap", "data-column": "actions", children: /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: text("core:actions") }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 141,
+        lineNumber: 144,
         columnNumber: 25
       }, this) }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 140,
+        lineNumber: 143,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 117,
+      lineNumber: 120,
       columnNumber: 17
     }, this) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 116,
+      lineNumber: 119,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("tbody", { children: list.skeleton || !list.page ? /* @__PURE__ */ jsxDEV(SkeletonRows, { columns: 6 + (showuser ? 1 : 0) + (canbulk ? 1 : 0) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 147,
+      lineNumber: 150,
       columnNumber: 23
     }, this) : rows.map((row) => /* @__PURE__ */ jsxDEV(
       Row,
@@ -402,22 +402,22 @@ function Table({ list, rows, selectable, pagefull, canbulk, showuser, onSort, on
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 148,
+        lineNumber: 151,
         columnNumber: 41
       },
       this
     )) }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 145,
+      lineNumber: 148,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-    lineNumber: 114,
+    lineNumber: 117,
     columnNumber: 9
   }, this) }, void 0, false, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-    lineNumber: 113,
+    lineNumber: 116,
     columnNumber: 12
   }, this);
 }
@@ -433,7 +433,7 @@ function BulkActions({ canupdate, canpermissions, canrevoke, onEdit, onPermissio
         children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "t/edit", strings }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 177,
+            lineNumber: 180,
             columnNumber: 13
           }, this),
           " ",
@@ -444,7 +444,7 @@ function BulkActions({ canupdate, canpermissions, canrevoke, onEdit, onPermissio
       true,
       {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 175,
+        lineNumber: 178,
         columnNumber: 23
       },
       this
@@ -452,32 +452,32 @@ function BulkActions({ canupdate, canpermissions, canrevoke, onEdit, onPermissio
     canpermissions && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-secondary btn-sm", onClick: onPermissions, children: [
       /* @__PURE__ */ jsxDEV(Icon, { name: "i/permissions", strings }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 180,
+        lineNumber: 183,
         columnNumber: 13
       }, this),
       " ",
       text("session_permissions")
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 179,
+      lineNumber: 182,
       columnNumber: 28
     }, this),
     canrevoke && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-danger btn-sm", onClick: onRevoke, children: [
       /* @__PURE__ */ jsxDEV(Icon, { name: "t/delete", strings }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 183,
+        lineNumber: 186,
         columnNumber: 13
       }, this),
       " ",
       text("revoke")
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 182,
+      lineNumber: 185,
       columnNumber: 23
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-    lineNumber: 174,
+    lineNumber: 177,
     columnNumber: 12
   }, this);
 }
@@ -580,7 +580,7 @@ function DelegationList(props) {
     false,
     {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 290,
+      lineNumber: 294,
       columnNumber: 19
     },
     this
@@ -602,7 +602,7 @@ function DelegationList(props) {
             false,
             {
               fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-              lineNumber: 298,
+              lineNumber: 302,
               columnNumber: 21
             },
             this
@@ -614,21 +614,25 @@ function DelegationList(props) {
               chosen,
               text,
               strings,
-              options: STATUSES.map((key) => ({ key, label: text(`delegation_status_${key}`), count: page?.counts?.[key] })),
+              options: STATUSES.map((key) => ({
+                key,
+                label: text(`delegation_status_${key}`),
+                count: page?.counts?.[key]
+              })),
               onChange: (statuses) => list.update({ status: statuses.join(","), page: 0 })
             },
             void 0,
             false,
             {
               fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-              lineNumber: 300,
+              lineNumber: 304,
               columnNumber: 21
             },
             this
           )
         ] }, void 0, true, {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 297,
+          lineNumber: 301,
           columnNumber: 17
         }, this),
         /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 flex-shrink-0", children: /* @__PURE__ */ jsxDEV(
@@ -642,7 +646,7 @@ function DelegationList(props) {
             onClick: reset,
             children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/reload", strings }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-              lineNumber: 306,
+              lineNumber: 314,
               columnNumber: 76
             }, this)
           },
@@ -650,18 +654,18 @@ function DelegationList(props) {
           false,
           {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 305,
+            lineNumber: 313,
             columnNumber: 21
           },
           this
         ) }, void 0, false, {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 304,
+          lineNumber: 312,
           columnNumber: 17
         }, this)
       ] }, void 0, true, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 296,
+        lineNumber: 300,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -691,7 +695,7 @@ function DelegationList(props) {
             false,
             {
               fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-              lineNumber: 311,
+              lineNumber: 319,
               columnNumber: 17
             },
             this
@@ -701,7 +705,7 @@ function DelegationList(props) {
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 309,
+          lineNumber: 317,
           columnNumber: 13
         },
         this
@@ -720,14 +724,14 @@ function DelegationList(props) {
         false,
         {
           fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-          lineNumber: 315,
+          lineNumber: 323,
           columnNumber: 42
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-      lineNumber: 295,
+      lineNumber: 299,
       columnNumber: 9
     }, this),
     canbulk && /* @__PURE__ */ jsxDEV(
@@ -756,7 +760,7 @@ function DelegationList(props) {
           false,
           {
             fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-            lineNumber: 321,
+            lineNumber: 329,
             columnNumber: 13
           },
           this
@@ -766,7 +770,7 @@ function DelegationList(props) {
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 318,
+        lineNumber: 326,
         columnNumber: 21
       },
       this
@@ -790,7 +794,7 @@ function DelegationList(props) {
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 325,
+        lineNumber: 333,
         columnNumber: 22
       },
       this
@@ -808,14 +812,14 @@ function DelegationList(props) {
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-        lineNumber: 334,
+        lineNumber: 342,
         columnNumber: 18
       },
       this
     )
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationList.tsx",
-    lineNumber: 294,
+    lineNumber: 298,
     columnNumber: 12
   }, this);
 }

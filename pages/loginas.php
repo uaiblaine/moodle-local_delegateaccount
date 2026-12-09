@@ -26,6 +26,7 @@
 require_once(__DIR__ . '/../../../config.php');
 
 use local_delegateaccount\manager;
+use local_delegateaccount\permission;
 
 $targetuserid = required_param('id', PARAM_INT);
 
@@ -33,7 +34,7 @@ require_login();
 require_sesskey();
 
 $accountsurl = new moodle_url('/local/delegateaccount/pages/accounts.php');
-if (\core\session\manager::is_loggedinas()) {
+if (!permission::in_real_session()) {
     redirect(
         $accountsurl,
         get_string('error_alreadyloggedinas', 'local_delegateaccount'),

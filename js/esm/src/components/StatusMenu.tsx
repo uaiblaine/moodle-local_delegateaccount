@@ -77,9 +77,11 @@ export default function StatusMenu({label, name = 'status', options, chosen, sin
 
     const clear = `${text('core:clear')}: ${label}`;
     return <span className="dropdown d-inline-flex" data-menu={name} ref={root}>
-        <button ref={toggle} type="button" aria-label={label} aria-haspopup="true" aria-expanded={open} aria-controls={open ? id : undefined}
-            className={`form-select${active ? ' border-primary' : ''}`} onClick={() => setOpen(!open)}>{button}</button>
-        {active && <button type="button" className="btn btn-link p-0" data-menu-clear title={clear} aria-label={clear} onClick={() => {
+        <button ref={toggle} type="button" aria-label={label} aria-haspopup="true" aria-expanded={open}
+            aria-controls={open ? id : undefined} className={`form-select${active ? ' border-primary' : ''}`}
+            onClick={() => setOpen(!open)}>{button}</button>
+        {active && <button type="button" className="btn btn-link p-0" data-menu-clear title={clear} aria-label={clear}
+            onClick={() => {
             setOpen(false);
             onChange([]);
             toggle.current?.focus();

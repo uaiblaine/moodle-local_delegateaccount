@@ -46,7 +46,7 @@ final class get_user_list extends list_service {
             'sort' => new external_value(PARAM_ALPHA, 'name, email, accounts, scheduled or next.', VALUE_DEFAULT, 'name'),
             'direction' => new external_value(PARAM_ALPHA, 'asc or desc.', VALUE_DEFAULT, 'asc'),
             'page' => new external_value(PARAM_INT, 'Zero-based page.', VALUE_DEFAULT, 0),
-            'perpage' => new external_value(PARAM_INT, 'Rows per page, from 1 to 100, or 0 for all.', VALUE_DEFAULT, 12),
+            'perpage' => new external_value(PARAM_INT, 'Rows per page, from 1 to 100.', VALUE_DEFAULT, 12),
         ]);
     }
 
@@ -59,7 +59,7 @@ final class get_user_list extends list_service {
      * @param string $sort Sort column.
      * @param string $direction Sort direction.
      * @param int $page Zero-based page.
-     * @param int $perpage Rows per page, 0 for all.
+     * @param int $perpage Rows per page, from 1 to 100.
      * @return array The page.
      */
     public static function execute(

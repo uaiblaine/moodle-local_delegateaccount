@@ -24,7 +24,7 @@ import {useDebounced} from './hooks/useList';
 import {useText} from './engine/text';
 import {DEFAULT_PAGE_SIZE, pageRange} from './engine/paging';
 import {describeError, toast} from './engine/moodle';
-import {ALLOW, INHERIT, PERMISSIONS, matches, toMap, words} from './engine/capabilities';
+import {ALLOW, INHERIT, PERMISSIONS, PROHIBIT, matches, toMap, words} from './engine/capabilities';
 import {getPermissions, savePermissions} from './services/api';
 import type {Capability, PermissionEditorProps, Text} from './types';
 
@@ -195,10 +195,11 @@ export default function PermissionEditor({strings, delegationid, site}: Permissi
             setSearch('');
         })} />;
 
-    return <div ref={root} className="lda pb-5 ignoredirty">
+    return <div ref={root} className="local-delegateaccount pb-5 ignoredirty">
         <div className="d-flex flex-wrap align-items-start">
             <p className="text-muted mb-0 me-3">{text(site ? 'perm_intro_site' : 'perm_intro_delegation')}</p>
-            {!site && canedit && <button type="button" className="btn btn-outline-secondary btn-sm ms-auto" onClick={() => setCopying(true)}>
+            {!site && canedit && <button type="button" className="btn btn-outline-secondary btn-sm ms-auto"
+                onClick={() => setCopying(true)}>
                 <Icon name="t/copy" strings={strings} /> {text('copy_from_delegation')}
             </button>}
         </div>
@@ -215,11 +216,15 @@ export default function PermissionEditor({strings, delegationid, site}: Permissi
                     <SearchBox strings={strings} value={search} label={text('perm_search')}
                         placeholder={text('perm_search_placeholder')} onChange={(value) => reset(() => setSearch(value))} />
                     <FilterGroup count={(component ? 1 : 0) + (filter ? 1 : 0)} text={text} strings={strings}>
-                        <SelectMenu clearable searchable text={text} strings={strings} label={text('perm_component_all')} value={component}
-                            options={componentoptions} onChange={(value) => reset(() => setComponent(value))} />
+                        <SelectMenu clearable searchable text={text} strings={strings} label={text('perm_component_all')}
+                            value={component} options={componentoptions} onChange={(value) => reset(() => setComponent(value))} />
                         <StatusMenu single name="permission" label={text('perm_filter')} chosen={filter ? [filter] : []} text={text}
                             strings={strings} onChange={(chosen) => reset(() => setFilter(chosen[0] ?? ''))}
-                            options={FILTERS.map(({key, label}) => ({key, label: text(label), count: capabilities ? counts[key] : undefined}))} />
+                            options={FILTERS.map(({key, label}) => ({
+                                key,
+                                label: text(label),
+                                count: capabilities ? counts[key] : undefined,
+                            }))} />
                     </FilterGroup>
                 </div>
                 <div className="d-flex align-items-center gap-2 flex-shrink-0">
@@ -264,8 +269,8 @@ export default function PermissionEditor({strings, delegationid, site}: Permissi
 }
 
 /**
- * One capability: its name, its technical name and risks, the permission of the site when the delegation sets none, and
- * the permission as a segmented control.
+ * One capability: its name, its technical name and risks, the permission of the site when the delegation sets none or
+ * when the site prohibits it (a Prohibit of the site wins over the delegation), and the permission as a segmented control.
  *
  * @param props The capability, its permission, whether it changed, what may be chosen and the texts.
  * @returns The row.
@@ -288,10 +293,10 @@ function CapabilityRow({capability, permission, changed, canedit, names, siteper
         disabled: !canedit || (value === ALLOW && !capability.canallow && permission !== ALLOW),
         title: value === ALLOW && !capability.canallow ? text('cannotallow_hint') : undefined,
     }));
-    const site = sitepermission !== undefined && permission === INHERIT;
+    const site = sitepermission !== undefined && (permission === INHERIT || sitepermission === PROHIBIT);
     return <li className={`list-group-item${changed ? ' list-group-item-primary' : ''}`}>
         <span className="d-flex flex-column">
-            <span className="font-weight-bold fw-bold">{capability.label}</span>
+            <span className="fw-bold">{capability.label}</span>
             <span className="small text-muted">
                 <span className="me-2">{capability.name}</span>
                 {capability.risks.map((risk) => <span key={risk} className="badge border text-bg-warning">

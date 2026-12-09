@@ -157,7 +157,7 @@ body:has(#carousel-item-delegatedaccounts, template[data-region="local-delegatea
 
 // The accounts of the user menu, which Moodle draws: a long name ends with an ellipsis and the whole name stays in the title of
 // its link, so the menu never scrolls sideways.
-#carousel-item-delegatedaccounts .items {
+#carousel-item-delegatedaccounts.local-delegateaccount-usermenu .items {
     overflow-x: hidden;
 
     & > .dropdown-item {

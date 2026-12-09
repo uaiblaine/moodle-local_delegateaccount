@@ -21,8 +21,9 @@ namespace local_delegateaccount;
  *
  * An override changes the permission of one capability while someone works in an account through "Log in as" opened by a
  * delegation. Overrides exist for the whole site (delegation 0) and for each delegation; the override of a delegation wins
- * over the one of the site, and a capability with no override keeps the permission the account has. Nothing is stored in a
- * role and no role is created: the access data of the session is rewritten on every request.
+ * over the one of the site except over a site Prohibit, and a capability with no override keeps the permission the account
+ * has. Nothing is stored in a role and no role is created: the access data of the session is rewritten on every request.
+ * The capabilities of ALWAYS_PROHIBITED are prohibited in every delegated session, whatever the overrides say.
  *
  * - Allow and Prohibit are given by a role that exists only in the access data of the request, as if it were assigned in the
  *   system context. A prohibit wins over everything, and an allow over every role that does not prohibit.
@@ -46,6 +47,33 @@ final class session_capabilities {
     /** How many delegations one statement of a bulk change reaches. */
     private const CHUNK = 500;
 
+    /** Name of the setting that holds the revision of the overrides: every write gives it a new value. */
+    public const REVISION = 'overridesrevision';
+
+    /**
+     * Capabilities every delegated session is prohibited, whatever the overrides of the site or of the delegation say.
+     *
+     * Each one sets or reveals a way to log in: a password, the email address a password reset is sent to, the
+     * authentication method, a second factor, a linked login, a web service or API token, or a new account. What the person
+     * did with it would outlive the delegation and let them in once it is revoked or expired, so an Allow cannot lift them.
+     * Core refuses some of these under "Log in as" on its own pages (the password page, linked logins); they are listed too,
+     * so the rule does not depend on every route remembering it. Keys that core gives without a capability (the calendar
+     * export and RSS tokens) cannot be held back here.
+     */
+    public const ALWAYS_PROHIBITED = [
+        'auth/oauth2:managelinkedlogins',
+        'moodle/api:createtoken',
+        'moodle/user:changeownpassword',
+        'moodle/user:create',
+        'moodle/user:editownprofile',
+        'moodle/user:editprofile',
+        'moodle/user:update',
+        'moodle/webservice:createmobiletoken',
+        'moodle/webservice:createtoken',
+        'moodle/webservice:managealltokens',
+        'tool/mfa:mfaaccess',
+    ];
+
     /** Identifier of the role that only exists in the access data of a delegated session. */
     private const ROLE_ID = -1;
 
@@ -61,17 +89,22 @@ final class session_capabilities {
     public static function get_overrides(int $delegationid): array {
         global $DB;
 
+        // The revision is read before the rows: an entry stored by a reader that read rows older than a write carries the
+        // revision from before that write, which no longer matches, on every node.
+        $revision = (string)get_config('local_delegateaccount', self::REVISION);
         $cache = \cache::make('local_delegateaccount', 'overrides');
-        $overrides = $cache->get($delegationid);
-        if (!is_array($overrides)) {
-            $overrides = array_map('intval', $DB->get_records_menu(
-                self::TABLE,
-                ['delegationid' => $delegationid],
-                'capability',
-                'capability, permission'
-            ));
-            $cache->set($delegationid, $overrides);
+        $entry = $cache->get($delegationid);
+        if (is_array($entry) && ($entry['revision'] ?? null) === $revision && is_array($entry['overrides'] ?? null)) {
+            return $entry['overrides'];
         }
+
+        $overrides = array_map('intval', $DB->get_records_menu(
+            self::TABLE,
+            ['delegationid' => $delegationid],
+            'capability',
+            'capability, permission'
+        ));
+        $cache->set($delegationid, ['revision' => $revision, 'overrides' => $overrides]);
 
         return $overrides;
     }
@@ -79,13 +112,17 @@ final class session_capabilities {
     /**
      * Returns the permissions a session opened through a delegation gets: the site overrides with the delegation's on top.
      *
+     * A site Prohibit is kept whatever the delegation says: it is the site's policy, and a delegation may add to it but
+     * not soften it. Every other site override gives way to the delegation's.
+     *
      * @param int $delegationid Delegation identifier.
      * @return int[] Permission by capability name.
      */
     public static function get_effective_permissions(int $delegationid): array {
         $permissions = self::get_overrides(self::SITE);
         if ($delegationid !== self::SITE) {
-            $permissions = self::get_overrides($delegationid) + $permissions;
+            $prohibited = array_filter($permissions, fn(int $permission): bool => $permission === CAP_PROHIBIT);
+            $permissions = $prohibited + self::get_overrides($delegationid) + $permissions;
         }
         ksort($permissions);
 
@@ -167,6 +204,8 @@ final class session_capabilities {
      * @param int $delegationid Delegation identifier, or self::SITE.
      * @param array $changes Permission by capability name; CAP_INHERIT removes the override.
      * @return int How many capabilities changed.
+     * @throws \invalid_parameter_exception When a capability does not exist or a permission cannot be set.
+     * @throws \moodle_exception When someone other than a site administrator sets Allow.
      */
     public static function update(int $delegationid, array $changes): int {
         $changes = self::validate_changes($changes);
@@ -179,6 +218,7 @@ final class session_capabilities {
         if (!$changes) {
             return 0;
         }
+        self::require_allow_permitted($changes);
 
         self::write([$delegationid], $changes);
         self::trigger($delegationid === self::SITE ? 'site' : 'delegation', [$delegationid], $changes);
@@ -192,6 +232,8 @@ final class session_capabilities {
      * @param int $delegationid Delegation identifier, or self::SITE.
      * @param array $overrides Permission by capability name; capabilities left out lose their override.
      * @return int How many capabilities changed.
+     * @throws \invalid_parameter_exception When a capability does not exist or a permission cannot be set.
+     * @throws \moodle_exception When someone other than a site administrator sets Allow.
      */
     public static function replace(int $delegationid, array $overrides): int {
         $overrides = array_filter(self::validate_changes($overrides), fn(int $permission): bool => $permission !== CAP_INHERIT);
@@ -206,10 +248,13 @@ final class session_capabilities {
      * @param int[] $delegationids Delegation identifiers.
      * @param array $changes Permission by capability name; CAP_INHERIT removes the override.
      * @return int How many delegations were reached.
+     * @throws \invalid_parameter_exception When a capability does not exist or a permission cannot be set.
+     * @throws \moodle_exception When someone other than a site administrator sets Allow.
      */
     public static function update_many(array $delegationids, array $changes): int {
-        $delegationids = self::existing_delegations($delegationids);
         $changes = self::validate_changes($changes);
+        self::require_allow_permitted($changes);
+        $delegationids = self::existing_delegations($delegationids);
         if (!$delegationids || !$changes) {
             return 0;
         }
@@ -227,6 +272,7 @@ final class session_capabilities {
      * @param int[] $delegationids Delegations that receive them.
      * @param bool $replace True to remove the overrides the targets have and the source has not; false to keep them.
      * @return int How many delegations were reached.
+     * @throws \moodle_exception When someone other than a site administrator would copy an Allow.
      */
     public static function copy(int $sourceid, array $delegationids, bool $replace): int {
         global $DB;
@@ -236,6 +282,8 @@ final class session_capabilities {
             return 0;
         }
         $changes = self::get_overrides($sourceid);
+        // Copying writes every Allow of the source again, under the name of whoever copies.
+        self::require_allow_permitted($changes);
         if ($replace) {
             foreach (array_chunk($delegationids, self::CHUNK) as $chunk) {
                 [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
@@ -266,7 +314,20 @@ final class session_capabilities {
         foreach (array_chunk($delegationids, self::CHUNK) as $chunk) {
             $DB->delete_records_list(self::TABLE, 'delegationid', $chunk);
         }
-        self::purge($delegationids);
+        self::forget($delegationids);
+    }
+
+    /**
+     * Makes every node read the overrides of some delegations again: a new revision, and their cached copies purged.
+     *
+     * A caller that deletes the rows itself, inside its own transaction, calls this after the commit: called before,
+     * another node could cache the old rows under the new revision.
+     *
+     * @param int[] $delegationids Delegation identifiers.
+     */
+    public static function forget(array $delegationids): void {
+        self::new_revision();
+        self::purge(array_values(array_unique(array_filter(array_map('intval', $delegationids)))));
     }
 
     /**
@@ -304,7 +365,7 @@ final class session_capabilities {
      * Applies the overrides to the access data of the current request.
      *
      * It runs on every request of a delegated session, so a change of an override also reaches the sessions that are open,
-     * from their next page.
+     * from their next page. The capabilities of self::ALWAYS_PROHIBITED are prohibited whatever the overrides say.
      */
     public static function apply(): void {
         global $USER, $ACCESSLIB_PRIVATE;
@@ -320,7 +381,8 @@ final class session_capabilities {
         self::reload_if_dirty();
         self::restore($USER->access);
 
-        $permissions = self::get_effective_permissions(self::get_session_delegation_id());
+        $permissions = array_fill_keys(self::ALWAYS_PROHIBITED, CAP_PROHIBIT)
+            + self::get_effective_permissions(self::get_session_delegation_id());
         if ($permissions) {
             $path = \context_system::instance()->path;
             $direct = array_filter($permissions, fn(int $permission): bool => $permission !== CAP_PREVENT);
@@ -531,7 +593,34 @@ final class session_capabilities {
             }
         }
         $transaction->allow_commit();
+        self::new_revision();
         self::purge($delegationids);
+    }
+
+    /**
+     * Refuses an Allow written by someone who is not a site administrator.
+     *
+     * An Allow gives a session a capability its account may not have, so only a site administrator may write one. The
+     * person asked about is the real one: inside "Log in as" the session's account may be an administrator the person is not.
+     *
+     * @param int[] $changes Permission by capability name, as they will be written.
+     * @throws \moodle_exception error_cannotallow when one of them is an Allow and the real person is not a site administrator.
+     */
+    private static function require_allow_permitted(array $changes): void {
+        $allowed = array_keys($changes, CAP_ALLOW, true);
+        if ($allowed && !is_siteadmin((int)\core\session\manager::get_realuser()->id)) {
+            throw new \moodle_exception('error_cannotallow', 'local_delegateaccount', '', s(implode(', ', $allowed)));
+        }
+    }
+
+    /**
+     * Gives the overrides a new revision, so a cached copy stored before the write is not used on any node.
+     *
+     * A random value rather than a counter: two writers that both read the same counter would store the same next value,
+     * and a copy cached between their writes would pass for current.
+     */
+    private static function new_revision(): void {
+        set_config(self::REVISION, random_string(20), 'local_delegateaccount');
     }
 
     /**
