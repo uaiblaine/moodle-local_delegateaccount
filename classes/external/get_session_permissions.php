@@ -65,13 +65,21 @@ final class get_session_permissions extends list_service {
         $params = self::validate_parameters(self::execute_parameters(), compact('delegationid'));
         $delegationid = $params['delegationid'];
         $context = \context_system::instance();
+        $open = true;
         if ($delegationid === session_capabilities::SITE) {
             self::validate_context($context);
             permission::require_real_session();
             require_capability('moodle/site:config', $context);
         } else {
             self::require_permission(permission::VIEW);
-            $DB->get_record('local_delegateaccount', ['id' => $delegationid], 'id', MUST_EXIST);
+            $delegation = $DB->get_record(
+                'local_delegateaccount',
+                ['id' => $delegationid],
+                'id, activekey, timerevoked',
+                MUST_EXIST
+            );
+            // A revoked delegation keeps its overrides as they were: it is read, never edited.
+            $open = (int)$delegation->activekey === 0 && (int)$delegation->timerevoked === 0;
         }
 
         $capabilities = [];
@@ -102,7 +110,7 @@ final class get_session_permissions extends list_service {
             'capabilities' => $capabilities,
             'overrides' => $export(session_capabilities::get_overrides($delegationid)),
             'site' => $delegationid === session_capabilities::SITE ? [] : $export(session_capabilities::get_overrides(0)),
-            'canedit' => has_capability(self::MANAGE_PERMISSIONS, $context) &&
+            'canedit' => $open && has_capability(self::MANAGE_PERMISSIONS, $context) &&
                 ($delegationid !== session_capabilities::SITE || has_capability('moodle/site:config', $context)),
         ];
     }

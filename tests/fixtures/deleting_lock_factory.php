@@ -34,6 +34,9 @@ final class deleting_lock_factory implements \core\lock\lock_factory {
     /** @var int Number of the next lock requests that are refused as if they had timed out. */
     public static int $refusals = 0;
 
+    /** @var \Closure|null What another request does when the next lock is asked for; it runs once, before that lock. */
+    public static ?\Closure $onlock = null;
+
     /** @var string[] Keys of the locks asked for, in order. */
     public static array $requested = [];
 
@@ -46,6 +49,7 @@ final class deleting_lock_factory implements \core\lock\lock_factory {
     public static function reset(): void {
         self::$deleteonlock = 0;
         self::$refusals = 0;
+        self::$onlock = null;
         self::$requested = [];
     }
 
@@ -97,6 +101,11 @@ final class deleting_lock_factory implements \core\lock\lock_factory {
         global $DB;
 
         self::$requested[] = $resource;
+        if (self::$onlock !== null) {
+            $callback = self::$onlock;
+            self::$onlock = null;
+            $callback();
+        }
         if (self::$deleteonlock > 0) {
             $DB->set_field('user', 'deleted', 1, ['id' => self::$deleteonlock]);
             self::$deleteonlock = 0;

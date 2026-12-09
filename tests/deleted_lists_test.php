@@ -186,6 +186,73 @@ final class deleted_lists_test extends \advanced_testcase {
     }
 
     /**
+     * What a sort by name reads on each side of a delegation.
+     *
+     * @return array Sort key, then the side whose people differ.
+     */
+    public static function sort_provider(): array {
+        return [
+            'by account' => ['account', 'delegated'],
+            'by user' => ['user', 'real'],
+        ];
+    }
+
+    /**
+     * Sorting by name never places a deleted person among the others by the name core still stores: the row is shown as
+     * "Deleted user", so its place would tell the name.
+     *
+     * @param string $sort Sort key of the list.
+     * @param string $side The side of the delegation whose person is deleted.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('sort_provider')]
+    public function test_sorting_by_name_does_not_place_a_deleted_person_by_their_name(string $sort, string $side): void {
+        global $DB;
+
+        $generator = $this->getDataGenerator();
+        $roleid = $generator->create_role();
+        assign_capability('local/delegateaccount:use', CAP_ALLOW, $roleid, \context_system::instance()->id, true);
+        $fixed = $generator->create_user(['lastname' => 'Fixed']);
+        $people = [];
+        // The one to be deleted has a name that sorts between the two others.
+        foreach (['first' => 'Aaasort', 'gone' => 'Mmmsort', 'last' => 'Zzzsort'] as $key => $lastname) {
+            $people[$key] = $generator->create_user(['lastname' => $lastname]);
+            role_assign($roleid, $people[$key]->id, \context_system::instance()->id);
+        }
+        role_assign($roleid, $fixed->id, \context_system::instance()->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        $ids = [];
+        foreach ($people as $key => $person) {
+            $real = $side === 'real' ? (int)$person->id : (int)$fixed->id;
+            $target = $side === 'real' ? (int)$fixed->id : (int)$person->id;
+            manager::create_delegations([$real], [$target], ['notificationmode' => manager::NOTIFICATION_NEVER]);
+            $ids[$key] = manager::get_current_delegation_id($real, $target);
+        }
+        $order = function (string $direction) use ($sort, $ids): array {
+            $filters = ['realuserid' => 0, 'delegationids' => array_values($ids)];
+            $rows = listing::delegations($filters, $sort, $direction, 0, 50)['rows'];
+            $listed = array_map(fn(\stdClass $row): int => (int)$row->id, $rows);
+
+            return array_map(fn(int $id): int|false => array_search($id, $listed, true), $ids);
+        };
+
+        // Control: while the account exists the row sorts by its name, between the other two, in both directions.
+        $before = $order('asc');
+        $this->assertGreaterThan($before['first'], $before['gone']);
+        $this->assertLessThan($before['last'], $before['gone']);
+        $before = $order('desc');
+        $this->assertLessThan($before['first'], $before['gone']);
+        $this->assertGreaterThan($before['last'], $before['gone']);
+
+        delete_user($DB->get_record('user', ['id' => $people['gone']->id]));
+        $this->assertSame('Mmmsort', $DB->get_field('user', 'lastname', ['id' => $people['gone']->id]));
+
+        foreach (['asc', 'desc'] as $direction) {
+            $after = $order($direction);
+            $this->assertSame(1, abs($after['first'] - $after['last']), "$sort $direction: the deleted row is between");
+        }
+    }
+
+    /**
      * The pickers of people never offer a deleted account, whatever the search.
      */
     public function test_pickers_do_not_offer_a_deleted_person(): void {

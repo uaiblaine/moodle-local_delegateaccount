@@ -231,6 +231,30 @@ final class session_permissions_test extends \advanced_testcase {
     }
 
     /**
+     * A revoked delegation is no source to copy from: the call is refused and the targets keep their overrides.
+     */
+    public function test_copy_requires_an_open_source(): void {
+        [$source, $target] = $this->create_delegations(2);
+        session_capabilities::update($source, ['moodle/user:update' => CAP_PREVENT]);
+        session_capabilities::update($target, ['moodle/user:delete' => CAP_PREVENT]);
+        $selection = ['delegationids' => [$target], 'all' => false, 'filters' => []];
+
+        // Control: the open source is copied.
+        $this->assertSame(1, update_session_permissions::execute($selection, [], $source, true)['count']);
+        $this->assertSame(['moodle/user:update' => CAP_PREVENT], session_capabilities::get_overrides($target));
+
+        session_capabilities::update($target, ['moodle/user:delete' => CAP_PREVENT]);
+        $this->assertSame(1, manager::revoke_delegations([$source]));
+        $before = session_capabilities::get_overrides($target);
+        try {
+            update_session_permissions::execute($selection, [], $source, true);
+            $this->fail('A revoked source must be refused.');
+        } catch (\dml_missing_record_exception) {
+            $this->assertSame($before, session_capabilities::get_overrides($target));
+        }
+    }
+
+    /**
      * Changing overrides is not a way to read delegations: the capability to view them is needed as well, on every route.
      */
     public function test_view_is_required_with_managepermissions(): void {
@@ -296,6 +320,39 @@ final class session_permissions_test extends \advanced_testcase {
     }
 
     /**
+     * A selection of every delegation counts only the open ones it reaches against the bulk limit: revoked delegations the
+     * filters still list neither count nor are written, and one open delegation too many is refused with nothing written.
+     */
+    public function test_all_selection_is_bounded_by_the_open_delegations_it_reaches(): void {
+        global $DB;
+        [$first, $second, $revoked] = $this->create_delegations(3);
+        $DB->set_field('local_delegateaccount', 'activekey', $revoked, ['id' => $revoked]);
+        $DB->set_field('local_delegateaccount', 'timerevoked', time(), ['id' => $revoked]);
+        $change = [['capability' => 'moodle/user:update', 'permission' => CAP_PREVENT]];
+        $selection = ['delegationids' => [], 'all' => true, 'filters' => []];
+        // The filters reach the revoked one too: only the open filter keeps it out of the count.
+        $this->assertContains($revoked, \local_delegateaccount\local\listing::delegation_ids([]));
+
+        set_config('maxbulkoperations', 2, 'local_delegateaccount');
+        $this->assertSame(2, update_session_permissions::execute($selection, $change)['count']);
+        $this->assertSame([], session_capabilities::get_overrides($revoked));
+
+        // A third open delegation is one too many.
+        $DB->set_field('local_delegateaccount', 'activekey', 0, ['id' => $revoked]);
+        $DB->set_field('local_delegateaccount', 'timerevoked', 0, ['id' => $revoked]);
+        try {
+            update_session_permissions::execute($selection, [
+                ['capability' => 'moodle/user:editownprofile', 'permission' => CAP_PREVENT],
+            ]);
+            $this->fail('A selection of every delegation went past the limit.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame([], session_capabilities::get_overrides($revoked));
+            $this->assertSame(['moodle/user:update' => CAP_PREVENT], session_capabilities::get_overrides($first));
+            $this->assertSame(['moodle/user:update' => CAP_PREVENT], session_capabilities::get_overrides($second));
+        }
+    }
+
+    /**
      * A bulk change reaches at most the site's limit of delegations, and a list of changes has a bound of its own.
      */
     public function test_bulk_is_bounded(): void {
@@ -325,5 +382,42 @@ final class session_permissions_test extends \advanced_testcase {
         } catch (\invalid_parameter_exception $exception) {
             $this->assertSame($before, session_capabilities::count_overrides($ids));
         }
+    }
+
+    /**
+     * An explicit selection past the limit is refused by its size, before any delegation is looked up: ids that do not
+     * exist count as much as the ones that do.
+     */
+    public function test_explicit_selection_is_bounded_before_it_is_resolved(): void {
+        $ids = $this->create_delegations(2);
+        $change = [['capability' => 'moodle/user:update', 'permission' => CAP_PREVENT]];
+        set_config('maxbulkoperations', 2, 'local_delegateaccount');
+
+        // Control: two ids pass.
+        $selection = ['delegationids' => $ids, 'all' => false, 'filters' => []];
+        $this->assertSame(2, update_session_permissions::execute($selection, $change)['count']);
+
+        // Three that do not exist: refused by the limit, not let through as an empty selection.
+        $selection['delegationids'] = [987654, 987655, 987656];
+        try {
+            update_session_permissions::execute($selection, $change);
+            $this->fail('A selection past the limit was resolved.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame(
+                get_string('generalexceptionmessage', 'error', get_string('error_maxbulkoperations', 'local_delegateaccount', 2)),
+                $exception->getMessage()
+            );
+        }
+    }
+
+    /**
+     * The editor is told it may not edit a revoked delegation.
+     */
+    public function test_a_revoked_delegation_cannot_be_edited(): void {
+        [$open, $revoked] = $this->create_delegations(2);
+        $this->assertTrue(get_session_permissions::execute($open)['canedit']);
+        $this->assertSame(1, manager::revoke_delegations([$revoked]));
+        $this->assertFalse(get_session_permissions::execute($revoked)['canedit']);
+        $this->assertTrue(get_session_permissions::execute($open)['canedit']);
     }
 }

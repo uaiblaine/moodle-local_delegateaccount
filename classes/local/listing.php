@@ -185,11 +185,17 @@ final class listing {
         [$from, $where, $params] = self::delegation_sql($filters, $now);
         $total = $DB->count_records_sql("SELECT COUNT(1) FROM $from WHERE $where", $params);
         $direction = $direction === 'desc' ? 'DESC' : 'ASC';
+        // A deleted person is shown as "Deleted user" while core keeps their name: a name sort reads nothing of one. Deleted
+        // people group after the live ones in both directions, in no order among themselves but the final tiebreak.
+        $name = fn(string $alias, string $dir): string =>
+            "CASE WHEN $alias.deleted = 0 THEN 0 ELSE 1 END, " .
+            "CASE WHEN $alias.deleted = 0 THEN $alias.lastname ELSE '' END $dir, " .
+            "CASE WHEN $alias.deleted = 0 THEN $alias.firstname ELSE '' END $dir";
         $order = match ($sort) {
-            'user' => "u1.lastname $direction, u1.firstname $direction, u2.lastname, u2.firstname",
+            'user' => $name('u1', $direction) . ', ' . $name('u2', 'ASC'),
             'start' => "da.timestart $direction",
             'end' => "CASE WHEN da.timeend = 0 THEN 1 ELSE 0 END $direction, da.timeend $direction",
-            default => "u2.lastname $direction, u2.firstname $direction, u1.lastname, u1.firstname",
+            default => $name('u2', $direction) . ', ' . $name('u1', 'ASC'),
         };
         $userfields = [];
         foreach (['u1' => 'real', 'u2' => 'delegated'] as $alias => $prefix) {

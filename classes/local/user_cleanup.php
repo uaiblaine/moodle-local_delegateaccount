@@ -32,6 +32,9 @@ use local_delegateaccount\session_capabilities;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class user_cleanup {
+    /** Times the erasure reads the delegations and locks the people it found, as the sweep of a deleted account does. */
+    private const ATTEMPTS = 3;
+
     /**
      * Revokes the open delegations of a person whose account core deletes and anonymises the records they acted on.
      *
@@ -56,15 +59,42 @@ final class user_cleanup {
 
         $select = 'realuserid = :realuserid OR delegateduserid = :delegateduserid';
         $params = ['realuserid' => $userid, 'delegateduserid' => $userid];
-        $delegationids = array_map('intval', $DB->get_fieldset_select('local_delegateaccount', 'id', $select, $params));
+        $delegationids = [];
+        // The permission writes take the lock of each delegation's authorised user and read the delegation as open under it,
+        // so the erasure holds the same locks: a write that saw a delegation open lands first and is erased with it, and
+        // none lands after. The delegations are read again under the locks, since one may have been created meanwhile.
+        for ($attempt = 1; $attempt <= self::ATTEMPTS; $attempt++) {
+            $realuserids = array_map(
+                'intval',
+                $DB->get_fieldset_select('local_delegateaccount', 'DISTINCT realuserid', $select, $params)
+            );
+            $lockedids = array_merge([$userid], $realuserids);
+            $erase = function () use ($DB, $select, $params, $lockedids, $attempt, $userid): ?array {
+                $ids = array_map('intval', $DB->get_fieldset_select('local_delegateaccount', 'id', $select, $params));
+                $unlocked = $DB->count_records_select(
+                    'local_delegateaccount',
+                    "($select) AND realuserid NOT IN (" . implode(',', array_map('intval', $lockedids)) . ')',
+                    $params
+                );
+                if ($unlocked && $attempt < self::ATTEMPTS) {
+                    return null;
+                }
+                $transaction = $DB->start_delegated_transaction();
+                foreach (array_chunk($ids, 1000) as $chunk) {
+                    $DB->delete_records_list('local_delegateaccount_caps', 'delegationid', $chunk);
+                }
+                $DB->delete_records_select('local_delegateaccount', $select, $params);
+                self::anonymise_actor($userid);
+                $transaction->allow_commit();
 
-        $transaction = $DB->start_delegated_transaction();
-        foreach (array_chunk($delegationids, 1000) as $chunk) {
-            $DB->delete_records_list('local_delegateaccount_caps', 'delegationid', $chunk);
+                return $ids;
+            };
+            $done = manager::with_people_locked($lockedids, $erase);
+            if ($done !== null) {
+                $delegationids = $done;
+                break;
+            }
         }
-        $DB->delete_records_select('local_delegateaccount', $select, $params);
-        self::anonymise_actor($userid);
-        $transaction->allow_commit();
 
         // Only once the rows are gone for every node: before the commit, another node could cache them again.
         session_capabilities::forget($delegationids);
