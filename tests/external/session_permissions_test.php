@@ -68,6 +68,24 @@ final class session_permissions_test extends \advanced_testcase {
     }
 
     /**
+     * A user who holds exactly the given capabilities at the system level.
+     *
+     * @param string[] $capabilities Capability names.
+     * @return \stdClass The user.
+     */
+    private function create_user_holding(array $capabilities): \stdClass {
+        $user = $this->getDataGenerator()->create_user();
+        $roleid = $this->getDataGenerator()->create_role();
+        $system = \context_system::instance();
+        foreach ($capabilities as $capability) {
+            assign_capability($capability, CAP_ALLOW, $roleid, $system->id);
+        }
+        role_assign($roleid, $user->id, $system->id);
+
+        return $user;
+    }
+
+    /**
      * The editor gets every capability and the overrides of the site and of the delegation.
      */
     public function test_get(): void {
@@ -210,5 +228,102 @@ final class session_permissions_test extends \advanced_testcase {
         $this->setUser($this->create_permissions_manager());
         $this->expectException(\moodle_exception::class);
         update_session_permissions::execute(['delegationids' => [$ids[1]], 'all' => false, 'filters' => []], [], $ids[0], false);
+    }
+
+    /**
+     * Changing overrides is not a way to read delegations: the capability to view them is needed as well, on every route.
+     */
+    public function test_view_is_required_with_managepermissions(): void {
+        global $DB;
+        [$id, $other] = $this->create_delegations(2);
+        session_capabilities::update($other, ['moodle/user:update' => CAP_PROHIBIT]);
+        $everyone = ['delegationids' => [], 'all' => true, 'filters' => ['realuserid' => 0, 'status' => '', 'search' => '']];
+        $prevent = [['capability' => 'moodle/user:update', 'permission' => CAP_PREVENT]];
+        $user = $this->create_user_holding(['local/delegateaccount:managepermissions']);
+        $this->setUser($user);
+
+        $refusals = [
+            fn() => save_session_permissions::execute($id, []),
+            fn() => update_session_permissions::execute($everyone, $prevent),
+            fn() => update_session_permissions::execute($everyone, [], $other, false),
+        ];
+        foreach ($refusals as $call) {
+            try {
+                $call();
+                $this->fail('A person without the capability to view delegations reached them.');
+            } catch (\required_capability_exception $exception) {
+                $this->assertStringContainsString('View account delegations', $exception->getMessage());
+            }
+        }
+        $this->assertSame([], session_capabilities::get_overrides($id));
+
+        // Control: the same calls work once the person may view delegations.
+        $viewer = $this->create_user_holding(['local/delegateaccount:managepermissions', 'local/delegateaccount:view']);
+        $this->setUser($viewer);
+        $result = save_session_permissions::execute($id, []);
+        $this->assertSame(0, $result['changed']);
+        $result = update_session_permissions::execute($everyone, $prevent);
+        $this->assertSame(2, $result['count']);
+        $this->assertSame(2, $DB->count_records('local_delegateaccount_caps', ['capability' => 'moodle/user:update']));
+    }
+
+    /**
+     * A revoked delegation keeps its overrides: neither the single nor the bulk save writes to it.
+     */
+    public function test_revoked_delegations_are_not_written(): void {
+        global $DB;
+        [$open, $revoked] = $this->create_delegations(2);
+        $DB->set_field('local_delegateaccount', 'activekey', $revoked, ['id' => $revoked]);
+        $DB->set_field('local_delegateaccount', 'timerevoked', time(), ['id' => $revoked]);
+        $change = [['capability' => 'moodle/user:update', 'permission' => CAP_PREVENT]];
+
+        try {
+            save_session_permissions::execute($revoked, $change);
+            $this->fail('A revoked delegation was changed.');
+        } catch (\dml_missing_record_exception $exception) {
+            $this->assertSame([], session_capabilities::get_overrides($revoked));
+        }
+        $selection = ['delegationids' => [$open, $revoked], 'all' => false, 'filters' => []];
+        $result = update_session_permissions::execute($selection, $change);
+        $this->assertSame(1, $result['count']);
+        $this->assertSame([], session_capabilities::get_overrides($revoked));
+
+        // Control: the open one changed.
+        $this->assertSame(['moodle/user:update' => CAP_PREVENT], session_capabilities::get_overrides($open));
+        $this->assertSame(1, save_session_permissions::execute($open, [
+            ['capability' => 'moodle/user:editownprofile', 'permission' => CAP_PREVENT],
+        ])['changed']);
+    }
+
+    /**
+     * A bulk change reaches at most the site's limit of delegations, and a list of changes has a bound of its own.
+     */
+    public function test_bulk_is_bounded(): void {
+        $ids = $this->create_delegations(3);
+        $change = [['capability' => 'moodle/user:update', 'permission' => CAP_PREVENT]];
+        $selection = ['delegationids' => $ids, 'all' => false, 'filters' => []];
+
+        set_config('maxbulkoperations', 2, 'local_delegateaccount');
+        try {
+            update_session_permissions::execute($selection, $change);
+            $this->fail('A bulk change went past the limit.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame([], session_capabilities::count_overrides($ids));
+        }
+        $selection['delegationids'] = [$ids[0], $ids[1]];
+        $this->assertSame(2, update_session_permissions::execute($selection, $change)['count']);
+
+        // Changes: no more entries than there are capabilities (names are validated, so the excess is repeated names).
+        $limit = count(get_all_capabilities());
+        $entries = array_fill(0, $limit, ['capability' => 'moodle/user:editownprofile', 'permission' => CAP_INHERIT]);
+        $this->assertSame(0, update_session_permissions::execute($selection, $entries)['count']);
+        $entries[] = ['capability' => 'moodle/user:editownprofile', 'permission' => CAP_INHERIT];
+        $before = session_capabilities::count_overrides($ids);
+        try {
+            update_session_permissions::execute($selection, $entries);
+            $this->fail('A list of changes longer than the capabilities was accepted.');
+        } catch (\invalid_parameter_exception $exception) {
+            $this->assertSame($before, session_capabilities::count_overrides($ids));
+        }
     }
 }

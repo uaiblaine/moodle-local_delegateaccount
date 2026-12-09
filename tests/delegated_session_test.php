@@ -411,6 +411,76 @@ final class delegated_session_test extends \advanced_testcase {
     }
 
     /**
+     * A delegation revoked between the check of the page and the start of the session is refused, with nobody logged in as
+     * the account; the same call with the delegation open starts the session.
+     */
+    public function test_start_is_refused_when_the_delegation_was_revoked_after_the_check(): void {
+        $realuserid = (int)$this->realuser->id;
+        $targetid = (int)$this->target->id;
+        $this->setUser($this->realuser);
+        // The check of the page passes.
+        $this->assertNull(manager::get_delegated_access_error($realuserid, $targetid));
+        // The delegation is revoked before the session starts.
+        manager::revoke_delegations([manager::get_current_delegation_id($realuserid, $targetid)]);
+        $this->setUser($this->realuser);
+
+        try {
+            manager::start_delegated_session($targetid);
+            $this->fail('A revoked delegation opened a session.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('error_unauthorised', $exception->errorcode);
+        }
+        $this->assertFalse(\core\session\manager::is_loggedinas());
+        $this->assertSame($realuserid, (int)$GLOBALS['USER']->id);
+        $this->assertEmpty($GLOBALS['USER']->local_delegateaccount_delegated ?? null);
+
+        // Control: an open delegation starts the session.
+        $this->setAdminUser();
+        manager::create_delegations([$realuserid], [$targetid], ['notificationmode' => manager::NOTIFICATION_NEVER]);
+        $this->start_session();
+        $this->assertSame($targetid, (int)$GLOBALS['USER']->id);
+    }
+
+    /**
+     * Changing the period of delegations so that they are no longer in use ends the sessions open through them; a period
+     * that keeps them in use does not.
+     */
+    public function test_updating_the_period_ends_the_sessions_of_a_delegation_no_longer_in_use(): void {
+        $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+        $cache = \cache::make('local_delegateaccount', 'sessions');
+        $remember = fn() => $cache->set($id, ['delegateaccounttestsid' => time()]);
+        $now = time();
+        $periods = [
+            'an end in the past' => [$now - 2 * DAYSECS, $now - DAYSECS],
+            'a start in the future' => [$now + DAYSECS, 0],
+        ];
+        $updates = [
+            'one' => fn(int $start, int $end) => manager::update_delegation($id, $start, $end, manager::NOTIFICATION_NEVER),
+            'several' => fn(int $start, int $end) => manager::update_delegations(
+                [$id],
+                (int)$this->realuser->id,
+                $start,
+                $end,
+                manager::NOTIFICATION_NEVER
+            ),
+        ];
+
+        foreach ($updates as $kind => $update) {
+            // Control: a period that keeps the delegation in use keeps its sessions.
+            $remember();
+            $update($now - DAYSECS, $now + 5 * DAYSECS);
+            $this->assertNotEmpty($cache->get($id), "$kind, still in use");
+
+            foreach ($periods as $label => [$start, $end]) {
+                $remember();
+                $update($start, $end);
+                $this->assertFalse($cache->get($id), "$kind, $label");
+                $update($now - DAYSECS, 0);
+            }
+        }
+    }
+
+    /**
      * Opens the delegated account as the authorised user.
      */
     private function start_session(): void {

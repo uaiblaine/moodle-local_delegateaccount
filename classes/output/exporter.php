@@ -16,6 +16,7 @@
 
 namespace local_delegateaccount\output;
 
+use local_delegateaccount\local\deleted_user;
 use local_delegateaccount\local\identity;
 use local_delegateaccount\local\listing;
 use local_delegateaccount\manager;
@@ -151,15 +152,17 @@ final class exporter {
      *
      * @param \stdClass $row Row of listing::delegations().
      * @param int $overrides Number of permission overrides of the delegation.
+     * @param int $lastaccess Time of the last access through the delegation, from manager::get_last_delegated_accesses().
      * @return array The row.
      */
-    public static function delegation_row(\stdClass $row, int $overrides): array {
-        $real = self::user(listing::user_from_row($row, 'real'));
-        $delegated = self::user(listing::user_from_row($row, 'delegated'));
+    public static function delegation_row(\stdClass $row, int $overrides, int $lastaccess): array {
+        // A deleted person is named as deleted, with no address, picture or profile link.
+        $realperson = listing::user_from_row($row, 'real');
+        $real = deleted_user::export($realperson);
+        $delegated = deleted_user::export(listing::user_from_row($row, 'delegated'));
         $status = manager::get_delegation_status($row);
         $open = $status !== manager::STATUS_REVOKED;
         $end = manager::get_delegation_display_end($row);
-        $lastaccess = manager::get_last_delegated_access($row);
         $params = ['realuserid' => (int)$row->realuserid, 'delegationid' => (int)$row->id];
         $pair = (object)['authoriseduser' => $real['fullname'], 'delegateduser' => $delegated['fullname']];
         // The account opens the delegation; the authorised user opens the list of their delegations.
@@ -170,10 +173,12 @@ final class exporter {
             'local_delegateaccount',
             get_string('delegation_pair', 'local_delegateaccount', $pair)
         );
-        $real['url'] = (new \moodle_url('/local/delegateaccount/pages/delegations.php', [
-            'realuserid' => (int)$row->realuserid,
-        ]))->out(false);
-        $real['linklabel'] = get_string('manage_user_delegations_for', 'local_delegateaccount', $real['fullname']);
+        if (empty($realperson->deleted)) {
+            $real['url'] = (new \moodle_url('/local/delegateaccount/pages/delegations.php', [
+                'realuserid' => (int)$row->realuserid,
+            ]))->out(false);
+            $real['linklabel'] = get_string('manage_user_delegations_for', 'local_delegateaccount', $real['fullname']);
+        }
 
         return [
             'id' => (int)$row->id,
@@ -238,7 +243,11 @@ final class exporter {
         $restored = ($event->event ?? null) instanceof \core\event\base ? $event->event : null;
         $context = self::context((int)$event->contextid);
         $related = !empty($event->relateduserid)
-            ? $DB->get_record('user', ['id' => (int)$event->relateduserid], implode(',', \core_user\fields::get_picture_fields()))
+            ? $DB->get_record(
+                'user',
+                ['id' => (int)$event->relateduserid],
+                implode(',', array_merge(\core_user\fields::get_picture_fields(), ['deleted']))
+            )
             : false;
         $component = (string)$event->component;
         if ($component === 'core' || $component === 'legacy') {
@@ -259,7 +268,7 @@ final class exporter {
             'component' => $componentname,
             'contextname' => $context['name'],
             'contexturl' => $context['url'],
-            'relateduser' => $related ? self::text(fullname($related)) : '',
+            'relateduser' => $related ? self::text(deleted_user::name($related)) : '',
             'ip' => (string)($event->ip ?? ''),
             'origin' => (string)($event->origin ?? ''),
         ];

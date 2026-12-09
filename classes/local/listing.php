@@ -47,7 +47,7 @@ final class listing {
 
     /** Fields of a user that a row needs to show a name and a picture. */
     private const USER_FIELDS = ['id', 'firstname', 'lastname', 'middlename', 'alternatename', 'firstnamephonetic',
-        'lastnamephonetic', 'email', 'picture', 'imagealt'];
+        'lastnamephonetic', 'email', 'picture', 'imagealt', 'deleted'];
 
     /**
      * One page of the people of the management page: those who may use delegations, with or without any, or (historical)
@@ -365,7 +365,9 @@ final class listing {
         $from = '{local_delegateaccount} da
                  JOIN {user} u1 ON u1.id = da.realuserid
                  JOIN {user} u2 ON u2.id = da.delegateduserid';
-        $where = 'u1.deleted = 0 AND u2.deleted = 0';
+        // A deleted person's delegations stay listed as history, named as deleted: no filter on deleted here, and the search
+        // below never reads what is stored of a deleted person.
+        $where = '1 = 1';
         $params = [];
         if (!empty($filters['realuserid'])) {
             $where .= ' AND da.realuserid = :filterrealuserid';
@@ -453,6 +455,6 @@ final class listing {
             $params["{$prefix}{$field}"] = $like;
         }
 
-        return ['(' . implode(' OR ', $conditions) . ')', $params];
+        return ["($alias.deleted = 0 AND (" . implode(' OR ', $conditions) . '))', $params];
     }
 }

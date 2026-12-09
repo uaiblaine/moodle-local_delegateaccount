@@ -57,6 +57,7 @@ final class deleted_user {
             'hasimage' => false,
             'imageurl' => '',
             'initials' => '',
+            'profileurl' => '',
             'url' => '',
             'linklabel' => '',
         ]);

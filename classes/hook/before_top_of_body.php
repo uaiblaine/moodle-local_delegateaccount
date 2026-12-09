@@ -83,6 +83,6 @@ final class before_top_of_body {
             'viewalllabel' => get_string('view_all_delegated_accounts', 'local_delegateaccount'),
         ]);
         $hook->add_html('<template data-region="local-delegateaccount-usermenu-source">' . $html . '</template>');
-        $hook->add_html($hook->renderer->render(new \local_delegateaccount\output\component('UserMenu', ['html' => $html], false)));
+        $hook->add_html($hook->renderer->render(new \local_delegateaccount\output\component('UserMenu', [], false)));
     }
 }

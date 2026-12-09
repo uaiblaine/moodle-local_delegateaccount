@@ -53,6 +53,15 @@ class manager {
     /** Seconds a write waits for the lock of an authorised user before it is refused. */
     public const LOCK_TIMEOUT = 10;
 
+    /** Times the sweep of a deleted account reads its delegations and locks the people it found. */
+    private const SWEEP_ATTEMPTS = 3;
+
+    /** Characters of the search of an activity list that are read. */
+    private const ACTIVITY_SEARCH_LENGTH = 200;
+
+    /** Distinct words of the search of an activity list that are read. */
+    private const ACTIVITY_SEARCH_WORDS = 10;
+
     /** The latest time a delegation may start or end: the largest value of the INT(10) time columns on every database. */
     public const MAX_TIME = 2147483647;
 
@@ -366,15 +375,17 @@ class manager {
         global $USER;
 
         $delegationid = self::get_current_delegation_id((int)$USER->id, $targetuserid);
+        // Revoked between the check of the page and this read: nothing is opened. Every later request is checked against the
+        // delegation row too, but a session that never needed to exist is not started.
+        if ($delegationid <= 0) {
+            throw new \moodle_exception('error_unauthorised', 'local_delegateaccount');
+        }
         \core\session\manager::loginas($targetuserid, \context_system::instance());
         // The marker lives on the login-as $USER, like core's loginascontext, so it exists only inside the delegated session.
         // A session cache cannot hold it: session cache entries belong to the user they were set for, and loginas() changes
         // the user. Its value is the delegation whose permission overrides session_capabilities::apply() uses.
-        $USER->local_delegateaccount_delegated = $delegationid > 0 ? $delegationid : true;
-        if ($delegationid > 0) {
-            self::remember_session($delegationid, session_id());
-        }
-        session_capabilities::apply();
+        $USER->local_delegateaccount_delegated = $delegationid;
+        self::remember_session($delegationid, session_id());
         // Load the permissions of the delegated account now, so that the very first page is already restricted.
         load_all_capabilities();
         session_capabilities::apply();
@@ -476,8 +487,9 @@ class manager {
      *
      * The whole request is bounded before anything is built from it: the number of pairs asked for, not the number
      * left after the existing ones, is held against the bulk limit. The per-person limit and the pairs that already
-     * exist are read again under the lock of every authorised user involved, so two requests at once can neither pass
-     * the limit together nor both insert one pair; a pair that exists by then is left as it is.
+     * exist are read again under the lock of every person involved, so two requests at once can neither pass the limit
+     * together nor both insert one pair; a pair that exists by then is left as it is. The people are checked under the
+     * same locks, so an account core deletes meanwhile is refused.
      *
      * @param array $realuserids Array of real user IDs.
      * @param array $delegateduserids Array of delegated account user IDs.
@@ -508,11 +520,13 @@ class manager {
         $realuserids = array_values(array_unique(array_map('intval', $realuserids)));
         $delegateduserids = array_values(array_unique(array_map('intval', $delegateduserids)));
         self::validate_bulk_operation_count(count($realuserids) * count($delegateduserids));
-        self::validate_users($realuserids, $delegateduserids);
 
         $createddelegations = [];
-        $locks = self::lock_authorised_users($realuserids);
+        // Both sides are locked: the sweep of an account core deletes takes the lock of that account, so a creation
+        // that names it either commits before the sweep reads its delegations or reads the account as deleted here.
+        $locks = self::lock_people(array_merge($realuserids, $delegateduserids));
         try {
+            self::validate_users($realuserids, $delegateduserids);
             $existingmap = self::get_current_delegation_ids($realuserids, $delegateduserids);
 
             $candidates = [];
@@ -571,22 +585,24 @@ class manager {
     }
 
     /**
-     * Takes the lock of every authorised user a write changes the delegations of.
+     * Takes the lock of every person a write changes the delegations of.
      *
-     * The locks are taken in the order of the identifiers, so two writes that share people wait for each other
-     * instead of each holding a lock the other needs.
+     * Every write locks the authorised users of the delegations it changes; a creation and the sweep of a deleted
+     * account also lock the delegated accounts. A person has one lock whichever side they are on. The locks are taken
+     * in the order of the identifiers, so two writes that share people wait for each other instead of each holding a
+     * lock the other needs.
      *
-     * @param int[] $realuserids Authorised user identifiers.
+     * @param int[] $userids User identifiers.
      * @return \core\lock\lock[] The locks taken, to give to release_locks().
      * @throws \moodle_exception error_locktimeout when one of them cannot be taken within LOCK_TIMEOUT seconds.
      */
-    private static function lock_authorised_users(array $realuserids): array {
-        $realuserids = array_values(array_unique(array_map('intval', $realuserids)));
-        sort($realuserids);
+    private static function lock_people(array $userids): array {
+        $userids = array_values(array_unique(array_map('intval', $userids)));
+        sort($userids);
         $factory = \core\lock\lock_config::get_lock_factory('local_delegateaccount');
         $locks = [];
-        foreach ($realuserids as $realuserid) {
-            $lock = $factory->get_lock('realuser_' . $realuserid, self::LOCK_TIMEOUT);
+        foreach ($userids as $userid) {
+            $lock = $factory->get_lock('realuser_' . $userid, self::LOCK_TIMEOUT);
             if (!$lock) {
                 self::release_locks($locks);
                 throw new \moodle_exception('error_locktimeout', 'local_delegateaccount');
@@ -598,7 +614,7 @@ class manager {
     }
 
     /**
-     * Releases the locks lock_authorised_users() took.
+     * Releases the locks lock_people() took.
      *
      * @param \core\lock\lock[] $locks Locks.
      */
@@ -650,22 +666,11 @@ class manager {
 
         // Under the locks the updates take, and read again inside them: an update that read a row before the revocation
         // would otherwise write it back whole, undoing the revocation.
-        $locks = self::lock_authorised_users($realuserids);
+        $locks = self::lock_people($realuserids);
         try {
             $records = $DB->get_records_select('local_delegateaccount', $select, $params);
-            $now = time();
-            $revokeddelegations = [];
             $transaction = $DB->start_delegated_transaction();
-            foreach ($records as $record) {
-                $record->timerevoked = $now;
-                $record->userrevoked = (int)$USER->id;
-                $record->timemodified = $now;
-                $record->usermodified = (int)$USER->id;
-                $record->activekey = (int)$record->id;
-                $DB->update_record('local_delegateaccount', $record);
-                self::trigger_event('delegation_revoked', $record, (int)$USER->id);
-                $revokeddelegations[] = $record;
-            }
+            $revokeddelegations = self::write_revocations($records, (int)$USER->id);
             $transaction->allow_commit();
         } finally {
             self::release_locks($locks);
@@ -686,6 +691,95 @@ class manager {
         }
 
         return count($revokeddelegations);
+    }
+
+    /**
+     * Revokes every delegation still open that names a person whose account core deletes, and keeps the rows.
+     *
+     * Core calls it twice for one deletion: from the hook before the account is marked deleted, and from the observer
+     * of user_deleted after, for a delegation created between the two. The revocation is written as
+     * revoke_delegations() writes it, by the user who deletes the account, with delegation_revoked for each; the
+     * overrides of those delegations go, every node reads the overrides again and the sessions open through them end.
+     * Nobody is notified: one of the two people no longer has an account. A delegation revoked before is left as it is.
+     *
+     * The person's own lock is taken with those of the authorised users of their delegations: every creation that
+     * names the person takes that lock too, so the delegations read under it are all of them. A row whose authorised
+     * user was not locked (created between the first read and the locks) is read again with that lock as well.
+     *
+     * @param int $userid The person whose account is deleted.
+     * @return int Number of delegations revoked.
+     * @throws \moodle_exception error_locktimeout when a lock cannot be taken within LOCK_TIMEOUT seconds.
+     */
+    public static function revoke_delegations_of_deleted_user(int $userid): int {
+        global $DB, $USER;
+
+        $select = 'activekey = 0 AND (realuserid = :realuserid OR delegateduserid = :delegateduserid)';
+        $params = ['realuserid' => $userid, 'delegateduserid' => $userid];
+        $revokeddelegations = [];
+        for ($attempt = 1; $attempt <= self::SWEEP_ATTEMPTS; $attempt++) {
+            $realuserids = $DB->get_fieldset_select('local_delegateaccount', 'DISTINCT realuserid', $select, $params);
+            $lockedids = array_map('intval', array_merge([$userid], $realuserids));
+            $locks = self::lock_people($lockedids);
+            try {
+                $records = $DB->get_records_select('local_delegateaccount', $select, $params);
+                $unlocked = array_filter(
+                    $records,
+                    fn(\stdClass $record): bool => !in_array((int)$record->realuserid, $lockedids, true)
+                );
+                if ($unlocked && $attempt < self::SWEEP_ATTEMPTS) {
+                    continue;
+                }
+                // What is still unlocked after the last attempt stays open: no access check admits a deleted account.
+                $records = array_diff_key($records, $unlocked);
+                if ($records) {
+                    $transaction = $DB->start_delegated_transaction();
+                    $revokeddelegations = self::write_revocations($records, (int)$USER->id);
+                    foreach (array_chunk(array_keys($records), 1000) as $chunk) {
+                        $DB->delete_records_list('local_delegateaccount_caps', 'delegationid', $chunk);
+                    }
+                    $transaction->allow_commit();
+                }
+            } finally {
+                self::release_locks($locks);
+            }
+            break;
+        }
+        if (!$revokeddelegations) {
+            return 0;
+        }
+
+        $delegationids = array_map(fn(\stdClass $delegation): int => (int)$delegation->id, $revokeddelegations);
+        // Only once the revocation is committed: before, another node could cache the overrides again.
+        session_capabilities::forget($delegationids);
+        self::end_sessions($delegationids);
+
+        return count($revokeddelegations);
+    }
+
+    /**
+     * Writes the revocation of open delegations, inside the caller's transaction and under its locks.
+     *
+     * @param \stdClass[] $records Delegation records read under the locks, all open.
+     * @param int $actorid User who revokes them.
+     * @return \stdClass[] The records as revoked.
+     */
+    private static function write_revocations(array $records, int $actorid): array {
+        global $DB;
+
+        $now = time();
+        $revokeddelegations = [];
+        foreach ($records as $record) {
+            $record->timerevoked = $now;
+            $record->userrevoked = $actorid;
+            $record->timemodified = $now;
+            $record->usermodified = $actorid;
+            $record->activekey = (int)$record->id;
+            $DB->update_record('local_delegateaccount', $record);
+            self::trigger_event('delegation_revoked', $record, $actorid);
+            $revokeddelegations[] = $record;
+        }
+
+        return $revokeddelegations;
     }
 
     /**
@@ -713,7 +807,7 @@ class manager {
             return false;
         }
 
-        $locks = self::lock_authorised_users([(int)$realuserid]);
+        $locks = self::lock_people([(int)$realuserid]);
         try {
             // Read again under the lock: the delegation may have been revoked, and the limit counted, meanwhile.
             $record = $DB->get_record('local_delegateaccount', ['id' => $delegationid, 'activekey' => 0]);
@@ -731,6 +825,10 @@ class manager {
             self::trigger_event('delegation_updated', $record, (int)$USER->id);
         } finally {
             self::release_locks($locks);
+        }
+        // Only once the change is committed; a period that no longer lets the account be opened ends the open sessions.
+        if (self::get_delegation_status($record) !== self::STATUS_ACTIVE) {
+            self::end_sessions([(int)$record->id]);
         }
 
         return true;
@@ -776,7 +874,7 @@ class manager {
             throw new \moodle_exception('error_invaliddelegations', 'local_delegateaccount');
         }
 
-        $locks = self::lock_authorised_users($realuserids);
+        $locks = self::lock_people($realuserids);
         try {
             // Read again under the locks: a delegation may have been revoked, and the limit counted, meanwhile.
             $records = $DB->get_records_select('local_delegateaccount', $select, $params);
@@ -787,6 +885,7 @@ class manager {
 
             $now = time();
             $transaction = $DB->start_delegated_transaction();
+            $notinuse = [];
             foreach ($records as $record) {
                 $record->timestart = $timestart;
                 $record->timeend = $timeend;
@@ -795,10 +894,17 @@ class manager {
                 $record->usermodified = (int)$USER->id;
                 $DB->update_record('local_delegateaccount', $record);
                 self::trigger_event('delegation_updated', $record, (int)$USER->id);
+                if (self::get_delegation_status($record) !== self::STATUS_ACTIVE) {
+                    $notinuse[] = (int)$record->id;
+                }
             }
             $transaction->allow_commit();
         } finally {
             self::release_locks($locks);
+        }
+        // Only once the change is committed; a period that no longer lets the account be opened ends the open sessions.
+        if ($notinuse) {
+            self::end_sessions($notinuse);
         }
 
         return count($records);
@@ -914,7 +1020,8 @@ class manager {
     ): array {
         global $DB;
 
-        $where = ['u1.deleted = 0', 'u2.deleted = 0'];
+        // The delegations of a deleted person stay listed as history; the search never matches what is stored of them.
+        $where = ['1 = 1'];
         $params = [];
         if ($realuserid > 0) {
             $where[] = 'da.realuserid = :realuserid';
@@ -966,11 +1073,11 @@ class manager {
             'id',
             array_values(array_unique($userids)),
             '',
-            'id, firstname, lastname, firstnamephonetic, lastnamephonetic, middlename, alternatename'
+            'id, deleted, firstname, lastname, firstnamephonetic, lastnamephonetic, middlename, alternatename'
         );
         foreach ($records as $record) {
-            $record->realuserfullname = fullname($users[(int)$record->realuserid]);
-            $record->delegateduserfullname = fullname($users[(int)$record->delegateduserid]);
+            $record->realuserfullname = local\deleted_user::name($users[(int)$record->realuserid]);
+            $record->delegateduserfullname = local\deleted_user::name($users[(int)$record->delegateduserid]);
             $record->status = self::get_delegation_status($record);
         }
 
@@ -999,11 +1106,14 @@ class manager {
             foreach ($fields as $field) {
                 $columns[] = "$alias.$field";
             }
+            $likes = [];
             foreach ($columns as $position => $column) {
                 $name = "usersearch{$index}_{$position}";
-                $parts[] = $DB->sql_like($column, ':' . $name, false, false);
+                $likes[] = $DB->sql_like($column, ':' . $name, false, false);
                 $params[$name] = $value;
             }
+            // What is stored of a deleted person is never matched.
+            $parts[] = "($alias.deleted = 0 AND (" . implode(' OR ', $likes) . '))';
         }
 
         return ['(' . implode(' OR ', $parts) . ')', $params];
@@ -1121,6 +1231,61 @@ class manager {
     }
 
     /**
+     * Returns when an authorised user last acted through each of several delegation periods, in one query where the log
+     * store lives in the site's database.
+     *
+     * The answer is the one get_last_delegated_access() gives for each delegation (the same slice of the log, see
+     * get_delegation_log_selector()); a log store outside the site's database is read delegation by delegation.
+     *
+     * @param \stdClass[] $delegations Delegation database records.
+     * @return int[] Timestamp of the latest logged event, or zero when there is none, by delegation identifier.
+     */
+    public static function get_last_delegated_accesses(array $delegations): array {
+        global $DB;
+
+        $result = [];
+        foreach ($delegations as $delegation) {
+            $result[(int)$delegation->id] = 0;
+        }
+        $reader = self::get_log_reader();
+        if (!$result || !$reader) {
+            return $result;
+        }
+        if (
+            !($reader instanceof \core\log\sql_internal_table_reader)
+            || $reader->get_internal_log_table_name() !== 'logstore_standard_log'
+        ) {
+            foreach ($delegations as $delegation) {
+                $result[(int)$delegation->id] = self::get_last_delegated_access($delegation);
+            }
+            return $result;
+        }
+
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($result), SQL_PARAMS_NAMED, 'lastaccess');
+        $anonymous = has_capability('moodle/site:viewanonymousevents', \context_system::instance()) ? '' : 'AND l.anonymous = 0';
+        $records = $DB->get_records_sql(
+            "SELECT da.id, MAX(l.timecreated) AS lastaccess
+               FROM {local_delegateaccount} da
+               JOIN {logstore_standard_log} l
+                 ON l.userid = da.delegateduserid
+                AND l.realuserid = da.realuserid
+                AND l.timecreated >= da.timestart
+                AND ((da.timeend = 0 AND da.timerevoked = 0)
+                     OR l.timecreated < CASE WHEN da.timeend > 0 AND (da.timerevoked = 0 OR da.timeend < da.timerevoked)
+                                             THEN da.timeend ELSE da.timerevoked END)
+                $anonymous
+              WHERE da.id $insql
+           GROUP BY da.id",
+            $params
+        );
+        foreach ($records as $record) {
+            $result[(int)$record->id] = (int)$record->lastaccess;
+        }
+
+        return $result;
+    }
+
+    /**
      * Returns one stable page of activity attributed to a delegation period.
      *
      * @param int $delegationid Delegation identifier.
@@ -1168,8 +1333,11 @@ class manager {
             $where .= ' AND ' . $DB->sql_like('action', ':action', false);
             $params['action'] = '%' . $DB->sql_like_escape($action) . '%';
         }
-        // Every word of the search is in the component, the action or the name of the event.
-        foreach (array_values(array_filter(preg_split('/\s+/', trim($search)))) as $index => $word) {
+        // Every word of the search is in the component, the action or the name of the event; each word costs three conditions,
+        // so only the first ACTIVITY_SEARCH_WORDS distinct words of the first ACTIVITY_SEARCH_LENGTH characters are read.
+        $text = trim(\core_text::substr($search, 0, self::ACTIVITY_SEARCH_LENGTH));
+        $words = array_unique(array_filter(preg_split('/\s+/', $text)));
+        foreach (array_slice(array_values($words), 0, self::ACTIVITY_SEARCH_WORDS) as $index => $word) {
             $like = '%' . $DB->sql_like_escape($word) . '%';
             $where .= ' AND (' . $DB->sql_like('component', ":searchc{$index}", false) . ' OR '
                 . $DB->sql_like('action', ":searcha{$index}", false) . ' OR '
@@ -1455,7 +1623,8 @@ class manager {
      */
     private static function get_config_int(string $name, int $default): int {
         $value = get_config('local_delegateaccount', $name);
-        return $value === false ? $default : (int) $value;
+        // A negative number, as an import or a hand-edited configuration can leave, reads as zero: no limit.
+        return $value === false ? $default : max(0, (int) $value);
     }
 
     /**

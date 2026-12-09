@@ -47,26 +47,51 @@ final class session_capabilities {
     /** How many delegations one statement of a bulk change reaches. */
     private const CHUNK = 500;
 
+    /** Capabilities in one statement; with CHUNK delegations the statement stays under the parameter limits. */
+    private const CAPABILITY_CHUNK = 1000;
+
+    /** Changes listed in one event, so that an entry of the log stays small. */
+    private const EVENT_CHANGES = 50;
+
     /** Name of the setting that holds the revision of the overrides: every write gives it a new value. */
     public const REVISION = 'overridesrevision';
 
     /**
      * Capabilities every delegated session is prohibited, whatever the overrides of the site or of the delegation say.
      *
-     * Each one sets or reveals a way to log in: a password, the email address a password reset is sent to, the
-     * authentication method, a second factor, a linked login, a web service or API token, or a new account. What the person
-     * did with it would outlive the delegation and let them in once it is revoked or expired, so an Allow cannot lift them.
+     * Each one sets or reveals a way to log in, or gives rights that outlive the session: a password, the email address a
+     * password reset is sent to, the authentication method, a second factor, a linked login, a web service or API token, a new
+     * account or accounts uploaded with known passwords, a role given or redefined (the person's own real account among the
+     * ones it reaches), the site's configuration (this plugin's settings included), another Log in as, and this plugin's own
+     * management. What the person did with them would outlive the delegation and let them in, or keep their rights, once it is
+     * revoked or expired, so an Allow cannot lift them.
      * Core refuses some of these under "Log in as" on its own pages (the password page, linked logins); they are listed too,
      * so the rule does not depend on every route remembering it. Keys that core gives without a capability (the calendar
      * export and RSS tokens) cannot be held back here.
      */
     public const ALWAYS_PROHIBITED = [
         'auth/oauth2:managelinkedlogins',
+        'local/delegateaccount:create',
+        'local/delegateaccount:manage',
+        'local/delegateaccount:managepermissions',
+        'local/delegateaccount:revoke',
+        'local/delegateaccount:update',
+        'local/delegateaccount:use',
+        'local/delegateaccount:view',
+        'local/delegateaccount:viewactivity',
         'moodle/api:createtoken',
+        'moodle/role:assign',
+        'moodle/role:manage',
+        'moodle/role:override',
+        'moodle/role:safeoverride',
+        'moodle/role:switchroles',
+        'moodle/site:config',
+        'moodle/site:uploadusers',
         'moodle/user:changeownpassword',
         'moodle/user:create',
         'moodle/user:editownprofile',
         'moodle/user:editprofile',
+        'moodle/user:loginas',
         'moodle/user:update',
         'moodle/webservice:createmobiletoken',
         'moodle/webservice:createtoken',
@@ -256,6 +281,11 @@ final class session_capabilities {
         self::require_allow_permitted($changes);
         $delegationids = self::existing_delegations($delegationids);
         if (!$delegationids || !$changes) {
+            return 0;
+        }
+        // The same rule as update(): a change that no delegation would feel is neither written nor logged.
+        $changes = self::effective_changes($delegationids, $changes);
+        if (!$changes) {
             return 0;
         }
 
@@ -493,20 +523,25 @@ final class session_capabilities {
      * Reloads the access data of the session when a role changed since it was loaded.
      *
      * Mirrors {@see \core\context::reload_if_dirty()}, except that any dirty context triggers the reload, not only the
-     * parents of one context.
+     * parents of one context. Like core, a CLI process reads no flags from the database but honours the ones it set itself,
+     * which is what a function run earlier in the same request leaves.
      */
     private static function reload_if_dirty(): void {
         global $ACCESSLIB_PRIVATE, $USER;
 
-        if (CLI_SCRIPT || !isset($USER->access['time'])) {
+        if (!isset($USER->access['time'])) {
             return;
         }
-        $changedsince = $USER->access['time'] - 2;
-        if (!isset($ACCESSLIB_PRIVATE->dirtycontexts)) {
-            $ACCESSLIB_PRIVATE->dirtycontexts = get_cache_flags('accesslib/dirtycontexts', $changedsince);
-        }
-        if (!isset($ACCESSLIB_PRIVATE->dirtyusers[$USER->id])) {
-            $ACCESSLIB_PRIVATE->dirtyusers[$USER->id] = get_cache_flag('accesslib/dirtyusers', $USER->id, $changedsince);
+        if (CLI_SCRIPT) {
+            $ACCESSLIB_PRIVATE->dirtycontexts ??= [];
+        } else {
+            $changedsince = $USER->access['time'] - 2;
+            if (!isset($ACCESSLIB_PRIVATE->dirtycontexts)) {
+                $ACCESSLIB_PRIVATE->dirtycontexts = get_cache_flags('accesslib/dirtycontexts', $changedsince);
+            }
+            if (!isset($ACCESSLIB_PRIVATE->dirtyusers[$USER->id])) {
+                $ACCESSLIB_PRIVATE->dirtyusers[$USER->id] = get_cache_flag('accesslib/dirtyusers', $USER->id, $changedsince);
+            }
         }
         if (!empty($ACCESSLIB_PRIVATE->dirtyusers[$USER->id]) || !empty($ACCESSLIB_PRIVATE->dirtycontexts)) {
             reload_all_capabilities();
@@ -559,7 +594,54 @@ final class session_capabilities {
     }
 
     /**
-     * Writes the changes for each delegation: one delete for every capability and chunk, and the new rows in bulk.
+     * Keeps the changes that alter at least one of the delegations.
+     *
+     * A removal is kept when one delegation holds an override of that capability, a permission when one delegation does not hold
+     * it yet. Counted in SQL, so the overrides of thousands of delegations are never loaded.
+     *
+     * @param int[] $delegationids Delegation identifiers, without duplicates.
+     * @param int[] $changes Permission by capability name; CAP_INHERIT removes the override.
+     * @return int[] The changes that alter something, in the same order.
+     */
+    private static function effective_changes(array $delegationids, array $changes): array {
+        global $DB;
+
+        // The delegations that hold each permission of each capability.
+        $holding = [];
+        foreach (array_chunk($delegationids, self::CHUNK) as $chunk) {
+            [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
+            foreach (array_chunk(array_keys($changes), self::CAPABILITY_CHUNK) as $capabilities) {
+                [$capsql, $capparams] = $DB->get_in_or_equal($capabilities, SQL_PARAMS_NAMED, 'capability');
+                $rows = $DB->get_recordset_sql(
+                    "SELECT capability, permission, COUNT(DISTINCT delegationid) AS holders
+                       FROM {" . self::TABLE . "}
+                      WHERE delegationid $insql AND capability $capsql
+                   GROUP BY capability, permission",
+                    $params + $capparams
+                );
+                foreach ($rows as $row) {
+                    $holding[$row->capability][(int)$row->permission] =
+                        ($holding[$row->capability][(int)$row->permission] ?? 0) + (int)$row->holders;
+                }
+                $rows->close();
+            }
+        }
+
+        return array_filter(
+            $changes,
+            function (int $permission, string $capability) use ($holding, $delegationids): bool {
+                if ($permission === CAP_INHERIT) {
+                    return !empty($holding[$capability]);
+                }
+
+                return ($holding[$capability][$permission] ?? 0) < count($delegationids);
+            },
+            ARRAY_FILTER_USE_BOTH
+        );
+    }
+
+    /**
+     * Writes the changes for each delegation: one delete for every chunk of capabilities and of delegations, then bounded inserts.
      *
      * @param int[] $delegationids Delegation identifiers, or self::SITE alone.
      * @param int[] $changes Permission by capability name; CAP_INHERIT removes the override.
@@ -571,25 +653,32 @@ final class session_capabilities {
         $transaction = $DB->start_delegated_transaction();
         foreach (array_chunk($delegationids, self::CHUNK) as $chunk) {
             [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
-            [$capsql, $capparams] = $DB->get_in_or_equal(array_keys($changes), SQL_PARAMS_NAMED, 'capability');
-            $DB->delete_records_select(self::TABLE, "delegationid $insql AND capability $capsql", $params + $capparams);
+            foreach (array_chunk($changes, self::CAPABILITY_CHUNK, true) as $part) {
+                [$capsql, $capparams] = $DB->get_in_or_equal(array_keys($part), SQL_PARAMS_NAMED, 'capability');
+                $DB->delete_records_select(self::TABLE, "delegationid $insql AND capability $capsql", $params + $capparams);
 
-            $rows = [];
-            foreach ($chunk as $delegationid) {
-                foreach ($changes as $capability => $permission) {
-                    if ($permission !== CAP_INHERIT) {
-                        $rows[] = [
-                            'delegationid' => $delegationid,
-                            'capability' => $capability,
-                            'permission' => $permission,
-                            'timemodified' => $now,
-                            'usermodified' => (int)$USER->id,
-                        ];
+                $rows = [];
+                foreach ($chunk as $delegationid) {
+                    foreach ($part as $capability => $permission) {
+                        if ($permission !== CAP_INHERIT) {
+                            $rows[] = [
+                                'delegationid' => $delegationid,
+                                'capability' => $capability,
+                                'permission' => $permission,
+                                'timemodified' => $now,
+                                'usermodified' => (int)$USER->id,
+                            ];
+                        }
+                    }
+                    // Never more than one capability chunk of rows waits to be inserted.
+                    if (count($rows) >= self::CAPABILITY_CHUNK) {
+                        $DB->insert_records(self::TABLE, $rows);
+                        $rows = [];
                     }
                 }
-            }
-            if ($rows) {
-                $DB->insert_records(self::TABLE, $rows);
+                if ($rows) {
+                    $DB->insert_records(self::TABLE, $rows);
+                }
             }
         }
         $transaction->allow_commit();
@@ -653,8 +742,7 @@ final class session_capabilities {
                 'scope' => $scope,
                 'count' => count($delegationids),
                 'sourceid' => $sourceid,
-                // The list is cut so that a change of hundreds of capabilities still fits in the log.
-                'changes' => array_slice($changes, 0, 50, true),
+                'totalchanges' => count($changes),
             ],
         ];
         if (count($delegationids) === 1 && $delegationids[0] !== self::SITE) {
@@ -665,6 +753,10 @@ final class session_capabilities {
                 $data['other']['realuserid'] = (int)$delegation->realuserid;
             }
         }
-        event\session_permissions_updated::create($data)->trigger();
+        // Every change is logged: one event for each part of the list, so none is left out by the size of the others.
+        foreach (array_chunk($changes, self::EVENT_CHANGES, true) as $part) {
+            $data['other']['changes'] = $part;
+            event\session_permissions_updated::create($data)->trigger();
+        }
     }
 }

@@ -20,12 +20,12 @@ use local_delegateaccount\manager;
 use local_delegateaccount\session_capabilities;
 
 /**
- * Removes what the plugin keeps about one person: on core's deletion of the account and on a privacy erasure alike.
+ * What the plugin does with the records of one person: when core deletes the account, and on a privacy erasure.
  *
- * Both paths have the same effect, so they call this one function: the delegations the person is a party to, as
- * authorised user or as delegated account, are deleted with their permission overrides and their open sessions, and
- * the person's identifier is set to zero where they created, changed or revoked a delegation of other people or
- * changed an override, so those records stay as history without naming them.
+ * Core's deletion keeps the delegations as history: those still open are revoked, and the person's identifier is set
+ * to zero where they created, changed or revoked a delegation of other people or changed an override. A privacy
+ * erasure deletes the delegations the person is a party to, as authorised user or as delegated account, with their
+ * overrides and their open sessions, and anonymises the rest the same way.
  *
  * @package    local_delegateaccount
  * @copyright  2026 Anderson Blaine
@@ -33,7 +33,21 @@ use local_delegateaccount\session_capabilities;
  */
 final class user_cleanup {
     /**
-     * Deletes the delegations of a person and anonymises the records they acted on.
+     * Revokes the open delegations of a person whose account core deletes and anonymises the records they acted on.
+     *
+     * Called from the hook before core marks the account deleted and again from the observer of user_deleted after,
+     * so a delegation created between the two is revoked too: {@see manager::revoke_delegations_of_deleted_user()}.
+     *
+     * @param int $userid User identifier.
+     * @throws \moodle_exception error_locktimeout when the locks of the revocation cannot be taken.
+     */
+    public static function revoke_user_delegations(int $userid): void {
+        manager::revoke_delegations_of_deleted_user($userid);
+        self::anonymise_actor($userid);
+    }
+
+    /**
+     * Deletes the delegations of a person and anonymises the records they acted on: the privacy erasure only.
      *
      * @param int $userid User identifier.
      */
@@ -49,10 +63,7 @@ final class user_cleanup {
             $DB->delete_records_list('local_delegateaccount_caps', 'delegationid', $chunk);
         }
         $DB->delete_records_select('local_delegateaccount', $select, $params);
-        $DB->set_field('local_delegateaccount_caps', 'usermodified', 0, ['usermodified' => $userid]);
-        $DB->set_field('local_delegateaccount', 'usercreated', 0, ['usercreated' => $userid]);
-        $DB->set_field('local_delegateaccount', 'usermodified', 0, ['usermodified' => $userid]);
-        $DB->set_field('local_delegateaccount', 'userrevoked', 0, ['userrevoked' => $userid]);
+        self::anonymise_actor($userid);
         $transaction->allow_commit();
 
         // Only once the rows are gone for every node: before the commit, another node could cache them again.
@@ -60,5 +71,19 @@ final class user_cleanup {
 
         // A session opened through one of them has nothing left to be checked against; it ends now, on every node.
         manager::end_sessions($delegationids);
+    }
+
+    /**
+     * Sets the person's identifier to zero where they created, changed or revoked a delegation or changed an override.
+     *
+     * @param int $userid User identifier.
+     */
+    private static function anonymise_actor(int $userid): void {
+        global $DB;
+
+        $DB->set_field('local_delegateaccount_caps', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field('local_delegateaccount', 'usercreated', 0, ['usercreated' => $userid]);
+        $DB->set_field('local_delegateaccount', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field('local_delegateaccount', 'userrevoked', 0, ['userrevoked' => $userid]);
     }
 }

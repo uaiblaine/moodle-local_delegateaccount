@@ -16,6 +16,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  */
 import { useEffect } from "react";
 const FALLBACK_LINK = 'a[href*="/local/delegateaccount/pages/accounts.php"]';
+const SOURCE = 'template[data-region="local-delegateaccount-usermenu-source"]';
 const PANEL = "#carousel-item-delegatedaccounts";
 const TOUR_TARGETS = [
   "#user-menu-toggle",
@@ -28,15 +29,16 @@ const TOUR_CLICKABLE = [
   `#user-action-menu[data-flexitour="highlight"] ${PANEL} .items a:not(${FALLBACK_LINK})`,
   '[data-flexitour="container"] button[data-role]'
 ].join(", ");
-function UserMenu({ html }) {
+function UserMenu(props) {
   useEffect(() => {
     const carousel = document.querySelector(".usermenu #usermenu-carousel .carousel-inner");
     const main = document.querySelector(".usermenu #carousel-item-main");
     const trigger = main?.querySelector(FALLBACK_LINK);
-    if (!carousel || !trigger || carousel.querySelector(PANEL)) {
+    const source = document.querySelector(SOURCE);
+    if (!carousel || !trigger || !source || carousel.querySelector(PANEL)) {
       return void 0;
     }
-    carousel.append(document.createRange().createContextualFragment(html));
+    carousel.append(source.content.cloneNode(true));
     trigger.href = "#";
     trigger.classList.add("carousel-navigation-link");
     trigger.dataset.carouselTargetId = "carousel-item-delegatedaccounts";
@@ -67,7 +69,7 @@ function UserMenu({ html }) {
       document.removeEventListener("click", click, true);
       document.removeEventListener("keydown", escape, true);
     };
-  }, [html]);
+  }, [props]);
   return null;
 }
 __name(UserMenu, "UserMenu");

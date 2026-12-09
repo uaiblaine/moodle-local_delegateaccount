@@ -56,6 +56,7 @@ class provider implements
             'timerevoked' => 'privacy:metadata:local_delegateaccount:timerevoked',
             'userrevoked' => 'privacy:metadata:local_delegateaccount:userrevoked',
             'notificationmode' => 'privacy:metadata:local_delegateaccount:notificationmode',
+            'timenotified' => 'privacy:metadata:local_delegateaccount:timenotified',
         ], 'privacy:metadata:local_delegateaccount');
         $collection->add_database_table('local_delegateaccount_caps', [
             'delegationid' => 'privacy:metadata:local_delegateaccount_caps:delegationid',

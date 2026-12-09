@@ -131,6 +131,14 @@ $tones = [
 ];
 
 
+// Moodle gives a site administrator every capability: the session permissions and the always-prohibited list do not apply.
+$adminwarning = is_siteadmin((int)$delegation->delegateduserid)
+    ? $OUTPUT->notification(
+        get_string('admin_target_warning', 'local_delegateaccount'),
+        \core\output\notification::NOTIFY_WARNING,
+        false
+    )
+    : '';
 $editor = $tab === 'permissions' ? $OUTPUT->render(new permission_editor($delegationid)) : '';
 
 
@@ -160,6 +168,8 @@ echo $OUTPUT->render_from_template('local_delegateaccount/delegation/page', [
     ]),
     'tabs' => $tabs,
     'summary' => $tab === 'summary',
+    // The editor of the permissions tab carries its own.
+    'adminwarning' => $tab === 'summary' ? $adminwarning : '',
     'details' => [
         ['label' => get_string('delegation_status', 'local_delegateaccount'),
             'value' => $statuslabel],

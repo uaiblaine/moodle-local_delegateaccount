@@ -18,6 +18,9 @@ import type {UserMenuProps} from './types';
 /** The native link of the user menu, written by the hook of the plugin. */
 const FALLBACK_LINK = 'a[href*="/local/delegateaccount/pages/accounts.php"]';
 
+/** The element the hook of the plugin writes the submenu into; its content is copied into the carousel. */
+const SOURCE = 'template[data-region="local-delegateaccount-usermenu-source"]';
+
 /** The submenu, once in the carousel. */
 const PANEL = '#carousel-item-delegatedaccounts';
 
@@ -42,18 +45,22 @@ const TOUR_CLICKABLE = [
 /**
  * Adds the server-drawn submenu to the user-menu carousel once per page and points the native link at it.
  *
- * @param props The submenu, as the server drew it.
+ * The submenu is a copy of the content of the template element the server wrote. That markup comes from the server's own
+ * escaped Mustache template, so it carries no script; cloning it keeps it from being parsed from a string again.
+ *
+ * @param props No properties: the submenu is in the page.
  * @returns Nothing: the submenu goes into the user menu.
  */
-export default function UserMenu({html}: UserMenuProps) {
+export default function UserMenu(props: UserMenuProps) {
     useEffect(() => {
         const carousel = document.querySelector<HTMLElement>('.usermenu #usermenu-carousel .carousel-inner');
         const main = document.querySelector('.usermenu #carousel-item-main');
         const trigger = main?.querySelector<HTMLAnchorElement>(FALLBACK_LINK);
-        if (!carousel || !trigger || carousel.querySelector(PANEL)) {
+        const source = document.querySelector<HTMLTemplateElement>(SOURCE);
+        if (!carousel || !trigger || !source || carousel.querySelector(PANEL)) {
             return undefined;
         }
-        carousel.append(document.createRange().createContextualFragment(html));
+        carousel.append(source.content.cloneNode(true));
         trigger.href = '#';
         trigger.classList.add('carousel-navigation-link');
         trigger.dataset.carouselTargetId = 'carousel-item-delegatedaccounts';
@@ -89,6 +96,6 @@ export default function UserMenu({html}: UserMenuProps) {
             document.removeEventListener('click', click, true);
             document.removeEventListener('keydown', escape, true);
         };
-    }, [html]);
+    }, [props]);
     return null;
 }

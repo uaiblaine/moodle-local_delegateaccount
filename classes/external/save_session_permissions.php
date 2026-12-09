@@ -54,11 +54,18 @@ final class save_session_permissions extends list_service {
         global $DB;
 
         $params = self::validate_parameters(self::execute_parameters(), compact('delegationid', 'changes'));
-        self::require_manage_permissions();
-        if ($params['delegationid'] === session_capabilities::SITE) {
+        $site = $params['delegationid'] === session_capabilities::SITE;
+        self::require_manage_permissions(!$site);
+        if ($site) {
             require_capability('moodle/site:config', \context_system::instance());
         } else {
-            $DB->get_record('local_delegateaccount', ['id' => $params['delegationid']], 'id', MUST_EXIST);
+            // A revoked delegation keeps its overrides, and reads like one that does not exist.
+            $DB->get_record(
+                'local_delegateaccount',
+                ['id' => $params['delegationid'], 'activekey' => 0, 'timerevoked' => 0],
+                'id',
+                MUST_EXIST
+            );
         }
 
         $changed = session_capabilities::update($params['delegationid'], self::changes_to_map($params['changes']));

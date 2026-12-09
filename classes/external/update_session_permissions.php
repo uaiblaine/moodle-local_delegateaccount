@@ -68,6 +68,7 @@ final class update_session_permissions extends list_service {
         $params = self::validate_parameters(self::execute_parameters(), compact('selection', 'changes', 'copyfrom', 'replace'));
         self::require_manage_permissions();
         $delegationids = self::resolve_selection($params['selection']);
+        self::require_bulk_limit(count($delegationids));
 
         if ($params['copyfrom'] > 0) {
             $DB->get_record('local_delegateaccount', ['id' => $params['copyfrom']], 'id', MUST_EXIST);
@@ -77,14 +78,6 @@ final class update_session_permissions extends list_service {
                 array_keys(session_capabilities::get_overrides($params['copyfrom'])),
                 array_values(session_capabilities::get_overrides($params['copyfrom']))
             ));
-            if (!is_siteadmin() && in_array(CAP_ALLOW, session_capabilities::get_overrides($params['copyfrom']), true)) {
-                throw new \moodle_exception(
-                    'error_cannotallow',
-                    'local_delegateaccount',
-                    '',
-                    get_string('permissionallow', 'local_delegateaccount')
-                );
-            }
             $count = session_capabilities::copy($params['copyfrom'], $delegationids, $params['replace']);
         } else {
             if (!$params['changes']) {
