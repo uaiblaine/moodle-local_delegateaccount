@@ -5,6 +5,29 @@ All notable changes to this plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.5-m503+uai.1] - 2026-12-10
+
+Upstream 1.3.3 to 1.3.5 merged into the fork. Where both lines solved the same problem the stricter one was kept; the upstream features are in, brought to the fork's rules.
+
+### Security
+
+- Lifting a restriction of the site now asks for the second confirmation only where it lifts something under the fork's merge rule: an Allow over a Prevent of the site. A Prohibit of the site still wins over every delegation, so a change under it lifts nothing and asks nothing.
+- Creating an expired delegation again carries its Prevent and Prohibit to the new one, but its Allow only when a site administrator creates it, since only administrators may write an Allow. The renewal runs under the same per-person locks as every other write.
+- `local_delegateaccount_get_real_users_for_delegated_accounts` refuses any Log in as session, like every other management service, and lists only the accounts the plugin would open (deleted, suspended, guest and protected administrators left out).
+- Managing from inside any Log in as session stays refused, not only from a delegated one.
+
+### Changed
+
+- The sessions open through each delegation are kept in `local_delegateaccount_sess` (upstream), so a revocation ends them on every node; the per-page check remembers a session opened before the table existed.
+- The upgrade step of upstream 1.3.5 runs as 2026121101 on this line and revokes the open delegations of accounts already deleted without notifying anyone, keeping them for the record.
+
+### Kept from the fork
+
+- A delegation to a suspended account still counts towards the limit per authorised user (upstream stopped counting it): the account can be reactivated at any moment.
+- Lists keep their 100-row ceiling; upstream's "All" page size (1,000 rows) is not taken.
+- Email, ID number and username follow the fork's identity-field rules (`local\identity`) instead of upstream's email-only check.
+- Deleting an account in Moodle revokes and keeps its delegations through the fork's hook, observer and retry task; upstream's separate revocation path is not taken.
+
 ## [1.3.2-m503+uai.1] - 2026-12-09
 
 First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOODLE_503_STABLE`), on top of upstream 1.3.2-m503.
@@ -45,6 +68,50 @@ First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOO
 - Brazilian Portuguese translation (`lang/pt_br`), shipped with the plugin.
 - The stylesheet is scoped to the plugin's own classes.
 - Fleet tooling: CI through `uaiblaine/moodle-workflows`, the release workflow that tagged on every version change removed, `COPYING.txt`, a readiness test for the plugins directory, and the comments of the code rewritten to say what the code does not.
+
+## [1.3.5-m503] - 2026-12-10
+
+### Security
+
+- Nothing can be managed from inside a delegated session: no delegation can be viewed, created, changed or revoked and no session permission can be changed, even when the delegated account could do it. Otherwise the authorised user could give themselves other accounts or lift the restrictions of their own session.
+- **Prevent** now also takes a capability away in the courses and activities where a role of the account is overridden, not only at site level.
+- The overrides of a delegated session stay for the rest of a request in which the account gets or loses a role or a permission changes, for example when it enrols itself in a course. Moodle reloaded the access data without them until the next page.
+- Uninstalling the plugin ends every delegated session that is open, so none goes on as a plain "Log in as" session without restrictions.
+
+### Added
+
+- Lifting a restriction of the site for a delegation (setting Prevent or Allow where the site prohibits, or Allow where it prevents), by saving, changing several delegations at once or copying, asks for a second confirmation in a dialog with a box to tick. The web services `local_delegateaccount_save_session_permissions` and `local_delegateaccount_update_session_permissions` refuse it with `error_weakensite` unless `confirmweaken` is set.
+- The permission editor explains that some Moodle lists (My courses, participants, graders) are built from the roles of the account and do not see the session permissions, while everything the session opens or does is checked with them. Tests cover these course flows.
+
+### Changed
+
+- A delegation that has expired can be created again: the new delegation replaces it, keeps its session permissions, and the old one stays in the history as expired. Expired accounts are offered again when choosing the accounts of a delegation.
+- Deleting an account revokes its delegations, as authorised user and as delegated account, without notifying anyone. The upgrade revokes the ones of accounts already deleted. Delegations to suspended or deleted accounts no longer count towards the limit of delegations of each authorised user.
+- Email addresses are shown, searched and sorted by only when the identity fields of the site (`showuseridentity` and `moodle/site:viewuseridentity`) let the person see them.
+- The sessions open through each delegation are kept in a table (`local_delegateaccount_sess`) instead of a cache that a purge of the caches emptied, so revoking a delegation ends them at once on every server. Sessions that have ended are forgotten.
+
+### Performance
+
+- The check that runs on every request of a delegated session reads the delegation and both people in one query, and the access data of the authorised user is read once per request.
+- Choosing the accounts or the authorised users of a delegation filters them in the database instead of checking each person.
+- "All" in a list returns at most 1,000 rows per page, so an activity report with a very long history no longer loads every event at once.
+
+## [1.3.4-m503] - 2026-12-10
+
+### Fixed
+
+- An authorised user who is not a site administrator enters the courses of the delegated account instead of seeing "Sorry, but you can not enter this course as ...". Moodle lets the person behind a "Log in as" session into a course only when that person is enrolled in it, can view it or is a site administrator, so the account worked for administrators alone. While a delegated session lasts, the authorised user is now given `moodle/course:view` in the access data of the request only; the account still decides which courses the session enters, nothing is stored and outside the session the authorised user keeps their own permissions.
+
+### Added
+
+- The setting **Let authorised users enter the courses of the account** (`realusercourseaccess`, on by default) turns that access off, for sites that want an authorised user to enter only the courses they could enter themselves.
+
+## [1.3.3-m503] - 2026-12-09
+
+### Added
+
+- `manager::get_real_users_for_delegated_accounts()` resolves one or more target accounts to the active, authorised real users who currently hold delegation access to them.
+- New paginated read web-service function `local_delegateaccount_get_real_users_for_delegated_accounts` (requires `local/delegateaccount:view`), resolving one or more target accounts and reporting `isdelegated` and `outcome` (`delegated` or `notdelegated`) alongside their active authorised real users through the **Delegated account management** external service.
 
 ## [1.3.2-m503] - 2026-12-09
 

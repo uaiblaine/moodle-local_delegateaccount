@@ -22,6 +22,7 @@ use core_external\external_value;
 use local_delegateaccount\local\listing;
 use local_delegateaccount\manager;
 use local_delegateaccount\permission;
+use local_delegateaccount\session_capabilities;
 
 /**
  * What the web services of the screens share: the structures of a person, of a list and of a selection.
@@ -216,6 +217,26 @@ abstract class list_service extends delegation_service {
         }
 
         return $map;
+    }
+
+    /**
+     * Stops a change that would make a delegation less restricted than the site, unless the person confirmed it.
+     *
+     * Which changes lift a restriction is decided by {@see session_capabilities::get_weakened()}: an Allow over a Prevent of
+     * the site, since a site Prohibit holds whatever a delegation says.
+     *
+     * @param array $changes Permissions by capability, as they will be set on the delegations.
+     * @param bool $confirmed Whether the person confirmed it.
+     * @throws \moodle_exception error_weakensite, naming the capabilities, when it is not confirmed.
+     */
+    protected static function require_weakening_confirmed(array $changes, bool $confirmed): void {
+        if ($confirmed) {
+            return;
+        }
+        $weakened = session_capabilities::get_weakened($changes);
+        if ($weakened) {
+            throw new \moodle_exception('error_weakensite', 'local_delegateaccount', '', s(implode(', ', $weakened)));
+        }
     }
 
     /**

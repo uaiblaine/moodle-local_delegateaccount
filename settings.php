@@ -89,6 +89,12 @@ if ($hassiteconfig && \local_delegateaccount\permission::in_real_session()) {
             get_string('protectprivilegedtargets_desc', 'local_delegateaccount'),
             1
         ));
+        $delegations->add(new admin_setting_configcheckbox(
+            'local_delegateaccount/realusercourseaccess',
+            get_string('realusercourseaccess', 'local_delegateaccount'),
+            get_string('realusercourseaccess_desc', 'local_delegateaccount'),
+            1
+        ));
         $delegations->add(new \local_delegateaccount\admin_setting_nonnegativeint(
             'local_delegateaccount/maxbulkoperations',
             get_string('maxbulkoperations', 'local_delegateaccount'),

@@ -91,11 +91,15 @@ final class user_deletion_test extends \advanced_testcase {
         $first = $this->id('real1', 'target1');
         $second = $this->id('real2', 'target2');
         $overrides = \cache::make('local_delegateaccount', 'overrides');
-        $sessions = \cache::make('local_delegateaccount', 'sessions');
+        $remembered = fn(int $id): bool => $DB->record_exists(manager::SESSIONS_TABLE, ['delegationid' => $id]);
         foreach ([$first, $second] as $id) {
             session_capabilities::get_overrides($id);
             $this->assertIsArray($overrides->get($id));
-            $sessions->set($id, ['sid' . $id => time()]);
+            $DB->insert_record(manager::SESSIONS_TABLE, (object)[
+                'delegationid' => $id,
+                'sid' => 'sid' . $id,
+                'timecreated' => time(),
+            ]);
         }
         $revision = get_config('local_delegateaccount', session_capabilities::REVISION);
         $before = $DB->get_record('local_delegateaccount', ['id' => $first], '*', MUST_EXIST);
@@ -115,7 +119,7 @@ final class user_deletion_test extends \advanced_testcase {
         $this->assertSame(manager::STATUS_REVOKED, manager::get_delegation_status($after));
         $this->assertFalse($DB->record_exists('local_delegateaccount_caps', ['delegationid' => $first]));
         $this->assertFalse($overrides->get($first));
-        $this->assertFalse($sessions->get($first));
+        $this->assertFalse($remembered($first));
         $this->assertNotSame($revision, get_config('local_delegateaccount', session_capabilities::REVISION));
         $this->assertSame([$first], array_keys($revoked));
         $this->assertSame((int)get_admin()->id, (int)$revoked[$first]->userid);
@@ -124,7 +128,7 @@ final class user_deletion_test extends \advanced_testcase {
         // Control: the delegation of other people stays open with its overrides and its remembered session.
         $this->assertSame(0, (int)$DB->get_field('local_delegateaccount', 'activekey', ['id' => $second]));
         $this->assertSame(['moodle/user:editownprofile' => CAP_PROHIBIT], session_capabilities::get_overrides($second));
-        $this->assertNotEmpty($sessions->get($second));
+        $this->assertTrue($remembered($second));
     }
 
     /**
@@ -342,12 +346,16 @@ final class user_deletion_test extends \advanced_testcase {
         $first = $this->id('real1', 'target1');
         $second = $this->id('real2', 'target2');
         $overrides = \cache::make('local_delegateaccount', 'overrides');
-        $sessions = \cache::make('local_delegateaccount', 'sessions');
+        $remembered = fn(int $id): bool => $DB->record_exists(manager::SESSIONS_TABLE, ['delegationid' => $id]);
         foreach ([$first, $second] as $id) {
             session_capabilities::get_overrides($id);
             $this->assertIsArray($overrides->get($id));
-            $sessions->set($id, ['sid' . $id => time()]);
-            $this->assertNotEmpty($sessions->get($id));
+            $DB->insert_record(manager::SESSIONS_TABLE, (object)[
+                'delegationid' => $id,
+                'sid' => 'sid' . $id,
+                'timecreated' => time(),
+            ]);
+            $this->assertTrue($remembered($id));
         }
         $revision = get_config('local_delegateaccount', session_capabilities::REVISION);
 
@@ -356,11 +364,11 @@ final class user_deletion_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('local_delegateaccount', ['id' => $first]));
         $this->assertFalse($DB->record_exists('local_delegateaccount_caps', ['delegationid' => $first]));
         $this->assertFalse($overrides->get($first));
-        $this->assertFalse($sessions->get($first));
+        $this->assertFalse($remembered($first));
         $this->assertNotSame($revision, get_config('local_delegateaccount', session_capabilities::REVISION));
         // Control: the delegation of other people keeps its row, its remembered session and its overrides.
         $this->assertTrue($DB->record_exists('local_delegateaccount', ['id' => $second]));
-        $this->assertNotEmpty($sessions->get($second));
+        $this->assertTrue($remembered($second));
         $this->assertSame(['moodle/user:editownprofile' => CAP_PROHIBIT], session_capabilities::get_overrides($second));
     }
 

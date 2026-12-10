@@ -40,6 +40,13 @@ $functions = [
         'type' => 'read',
         'capabilities' => 'local/delegateaccount:view',
     ],
+    'local_delegateaccount_get_real_users_for_delegated_accounts' => [
+        'classname' => 'local_delegateaccount\external\get_real_users_for_delegated_accounts',
+        'methodname' => 'execute',
+        'description' => 'Resolves one or more delegated accounts to their active authorised real users.',
+        'type' => 'read',
+        'capabilities' => 'local/delegateaccount:view',
+    ],
     'local_delegateaccount_create_delegation' => [
         'classname' => 'local_delegateaccount\external\create_delegation',
         'methodname' => 'execute',

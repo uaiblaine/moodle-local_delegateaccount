@@ -27,6 +27,18 @@ use local_delegateaccount\local\user_cleanup;
  */
 final class observer {
     /**
+     * Applies the overrides of a delegated session again after a change of roles or permissions in the same request.
+     *
+     * Core marks the access data dirty on these changes and rebuilds it, without the overrides, at the next capability
+     * check; the observer is internal so it runs at once, before that check. Outside a delegated session it does nothing.
+     *
+     * @param \core\event\base $event A role assignment, unassignment, deletion or change of a role's permissions.
+     */
+    public static function access_changed(\core\event\base $event): void {
+        session_capabilities::refresh();
+    }
+
+    /**
      * Revokes what is still open of a deleted account's delegations.
      *
      * Core dispatches before_user_deleted, where the plugin revokes them first, before it marks the account deleted; a

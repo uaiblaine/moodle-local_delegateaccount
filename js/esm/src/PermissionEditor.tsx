@@ -15,7 +15,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactElement} from 'react';
 import Pending from '@moodle/lms/core/pending';
-import {Empty, Icon, ListBody, Pager, SearchBox, Segmented, SelectMenu} from './components/ui';
+import {Empty, Icon, ListBody, Pager, SearchBox, Segmented, SelectMenu, WeakenDialog} from './components/ui';
 import StatusMenu from './components/StatusMenu';
 import FilterGroup from './components/FilterGroup';
 import {CopyFromDialog} from './BulkPermissions';
@@ -23,7 +23,7 @@ import type {Source} from './BulkPermissions';
 import {useDebounced} from './hooks/useList';
 import {useText} from './engine/text';
 import {DEFAULT_PAGE_SIZE, pageRange} from './engine/paging';
-import {describeError, toast} from './engine/moodle';
+import {describeError, needsWeakenConfirmation, toast} from './engine/moodle';
 import {ALLOW, INHERIT, PERMISSIONS, PROHIBIT, matches, toMap, words} from './engine/capabilities';
 import {getPermissions, savePermissions} from './services/api';
 import type {Capability, PermissionEditorProps, Text} from './types';
@@ -64,6 +64,7 @@ export default function PermissionEditor({strings, delegationid, site, targetisa
     const [copying, setCopying] = useState(false);
     const [notice, setNotice] = useState('');
     const [reload, setReload] = useState(0);
+    const [weaken, setWeaken] = useState('');
 
     useEffect(() => {
         const pending = new Pending('local_delegateaccount/permission_editor:load');
@@ -137,18 +138,27 @@ export default function PermissionEditor({strings, delegationid, site, targetisa
         setPage(0);
     };
 
+    const store = async(confirmweaken: boolean): Promise<void> => {
+        const result = await savePermissions(delegationid, changes, confirmweaken);
+        setSaved(toMap(result.overrides));
+        setCurrent(toMap(result.overrides));
+        setNotice('');
+        await toast(text('perm_saved'));
+        const detail = result.overrides.length;
+        document.dispatchEvent(new CustomEvent('local_delegateaccount:permissionssaved', {detail}));
+    };
+
     const save = async(): Promise<void> => {
         setSaving(true);
         try {
-            const result = await savePermissions(delegationid, changes);
-            setSaved(toMap(result.overrides));
-            setCurrent(toMap(result.overrides));
-            setNotice('');
-            await toast(text('perm_saved'));
-            const detail = result.overrides.length;
-            document.dispatchEvent(new CustomEvent('local_delegateaccount:permissionssaved', {detail}));
+            await store(false);
         } catch (failure) {
-            await toast(describeError(failure), 'danger');
+            // Lifting a restriction of the site is only saved once the person confirms it a second time.
+            if (needsWeakenConfirmation(failure)) {
+                setWeaken(describeError(failure));
+            } else {
+                await toast(describeError(failure), 'danger');
+            }
         } finally {
             setSaving(false);
         }
@@ -208,9 +218,8 @@ export default function PermissionEditor({strings, delegationid, site, targetisa
                 <b className="d-block text-body">{text(name)}</b>{text(description)}
             </li>)}
         </ul>
-        {targetisadmin && <div className="alert alert-warning mb-0" role="alert">{text('admin_target_warning')}</div>}
-        {capabilities && !canedit && <div className="alert alert-info mb-0">{text('perm_readonly')}</div>}
-        {notice && <div className="alert alert-info mb-0" role="status">{notice}</div>}
+        <Notes targetisadmin={targetisadmin} readonly={Boolean(capabilities) && !canedit} notice={notice} text={text}
+            strings={strings} />
         <div className="card">
             <div className="d-flex align-items-center justify-content-between gap-3 px-3 py-2 border-bottom" data-region="filters">
                 <div className="d-flex align-items-center gap-2 flex-grow-1">
@@ -266,7 +275,33 @@ export default function PermissionEditor({strings, delegationid, site, targetisa
         </div>}
         {copying && <CopyFromDialog exclude={delegationid} strings={strings} onClose={() => setCopying(false)}
             onChoose={(source) => void copy(source)} />}
+        {weaken && <WeakenDialog message={weaken} text={text} strings={strings} onClose={() => setWeaken('')}
+            onConfirm={() => store(true)} />}
     </div>;
+}
+
+/**
+ * The notes above the list: the warning about an administrator's account, which lists the permissions do not reach,
+ * whether the delegation is read-only, and the last notice of the editor.
+ *
+ * @param props What to say.
+ * @returns The notes.
+ */
+function Notes({targetisadmin, readonly, notice, text, strings}: {
+    targetisadmin: boolean;
+    readonly: boolean;
+    notice: string;
+    text: Text;
+    strings: PermissionEditorProps['strings'];
+}): ReactElement {
+    return <>
+        {targetisadmin && <div className="alert alert-warning mb-0" role="alert">{text('admin_target_warning')}</div>}
+        <p className="small text-muted mb-0" data-region="listsnote">
+            <Icon name="i/info" strings={strings} /> {text('perm_lists_note')}
+        </p>
+        {readonly && <div className="alert alert-info mb-0">{text('perm_readonly')}</div>}
+        {notice && <div className="alert alert-info mb-0" role="status">{notice}</div>}
+    </>;
 }
 
 /**

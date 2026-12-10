@@ -105,18 +105,24 @@ export const getPermissions = (delegationid: number): Promise<Permissions> =>
  *
  * @param delegationid Delegation, or zero for the site.
  * @param changes The changes; permission 0 removes an override.
+ * @param confirmweaken Whether the person confirmed lifting restrictions of the site.
  * @returns How many changed and the overrides now.
  */
-export const savePermissions = (delegationid: number, changes: Override[]): Promise<{changed: number; overrides: Override[]}> =>
-    fetchOne({methodname: 'local_delegateaccount_save_session_permissions', args: {delegationid, changes}});
+export const savePermissions = (
+    delegationid: number,
+    changes: Override[],
+    confirmweaken = false,
+): Promise<{changed: number; overrides: Override[]}> =>
+    fetchOne({methodname: 'local_delegateaccount_save_session_permissions', args: {delegationid, changes, confirmweaken}});
 
 /**
  * Change, or copy from one delegation, the overrides of many delegations.
  *
- * @param args The selection and either the changes or the delegation to copy from.
+ * @param args The selection, either the changes or the delegation to copy from, and whether lifting restrictions of the
+ *             site was confirmed.
  * @returns How many delegations were reached.
  */
 export const updatePermissions = (
-    args: {selection: Selection; changes?: Override[]; copyfrom?: number; replace?: boolean},
+    args: {selection: Selection; changes?: Override[]; copyfrom?: number; replace?: boolean; confirmweaken?: boolean},
 ): Promise<{count: number}> =>
     fetchOne({methodname: 'local_delegateaccount_update_session_permissions', args});

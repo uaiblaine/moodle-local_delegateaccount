@@ -50,6 +50,12 @@ final class update_session_permissions extends list_service {
                 VALUE_DEFAULT,
                 false
             ),
+            'confirmweaken' => new external_value(
+                PARAM_BOOL,
+                'Whether the person confirmed lifting restrictions of the site for the delegations.',
+                VALUE_DEFAULT,
+                false
+            ),
         ]);
     }
 
@@ -60,12 +66,22 @@ final class update_session_permissions extends list_service {
      * @param array $changes Changes to apply, when nothing is copied.
      * @param int $copyfrom Delegation whose overrides are copied, or zero.
      * @param bool $replace When copying, remove the overrides the source does not have.
+     * @param bool $confirmweaken Whether the person confirmed lifting restrictions of the site.
      * @return array How many delegations were reached.
      */
-    public static function execute(array $selection, array $changes = [], int $copyfrom = 0, bool $replace = false): array {
+    public static function execute(
+        array $selection,
+        array $changes = [],
+        int $copyfrom = 0,
+        bool $replace = false,
+        bool $confirmweaken = false
+    ): array {
         global $DB;
 
-        $params = self::validate_parameters(self::execute_parameters(), compact('selection', 'changes', 'copyfrom', 'replace'));
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            compact('selection', 'changes', 'copyfrom', 'replace', 'confirmweaken')
+        );
         self::require_manage_permissions();
         if (empty($params['selection']['all'])) {
             // An explicit list is bounded by its size before any of it is looked up.
@@ -89,12 +105,18 @@ final class update_session_permissions extends list_service {
                 array_keys(session_capabilities::get_overrides($params['copyfrom'])),
                 array_values(session_capabilities::get_overrides($params['copyfrom']))
             ));
+            self::require_weakening_confirmed(
+                session_capabilities::get_overrides($params['copyfrom']),
+                $params['confirmweaken']
+            );
             $count = session_capabilities::copy($params['copyfrom'], $delegationids, $params['replace']);
         } else {
             if (!$params['changes']) {
                 throw new \invalid_parameter_exception('Nothing to change.');
             }
-            $count = session_capabilities::update_many($delegationids, self::changes_to_map($params['changes']));
+            $map = self::changes_to_map($params['changes']);
+            self::require_weakening_confirmed($map, $params['confirmweaken']);
+            $count = session_capabilities::update_many($delegationids, $map);
         }
 
         return ['count' => $count];

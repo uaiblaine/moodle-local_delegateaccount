@@ -21,7 +21,7 @@ const getMyAccounts = /* @__PURE__ */ __name((search, paging) => fetchOne({
 }), "getMyAccounts");
 const revokeDelegations = /* @__PURE__ */ __name((delegationids) => fetchOne({ methodname: "local_delegateaccount_revoke_delegations", args: { delegationids, confirm: true } }), "revokeDelegations");
 const getPermissions = /* @__PURE__ */ __name((delegationid) => fetchOne({ methodname: "local_delegateaccount_get_session_permissions", args: { delegationid } }), "getPermissions");
-const savePermissions = /* @__PURE__ */ __name((delegationid, changes) => fetchOne({ methodname: "local_delegateaccount_save_session_permissions", args: { delegationid, changes } }), "savePermissions");
+const savePermissions = /* @__PURE__ */ __name((delegationid, changes, confirmweaken = false) => fetchOne({ methodname: "local_delegateaccount_save_session_permissions", args: { delegationid, changes, confirmweaken } }), "savePermissions");
 const updatePermissions = /* @__PURE__ */ __name((args) => fetchOne({ methodname: "local_delegateaccount_update_session_permissions", args }), "updatePermissions");
 export {
   getActivityList,

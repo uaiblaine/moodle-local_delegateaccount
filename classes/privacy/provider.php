@@ -65,6 +65,11 @@ class provider implements
             'timemodified' => 'privacy:metadata:local_delegateaccount_caps:timemodified',
             'usermodified' => 'privacy:metadata:local_delegateaccount_caps:usermodified',
         ], 'privacy:metadata:local_delegateaccount_caps');
+        $collection->add_database_table('local_delegateaccount_sess', [
+            'delegationid' => 'privacy:metadata:local_delegateaccount_sess:delegationid',
+            'sid' => 'privacy:metadata:local_delegateaccount_sess:sid',
+            'timecreated' => 'privacy:metadata:local_delegateaccount_sess:timecreated',
+        ], 'privacy:metadata:local_delegateaccount_sess');
 
         return $collection;
     }

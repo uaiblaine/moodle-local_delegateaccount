@@ -164,7 +164,7 @@ final class management_session_test extends \advanced_testcase {
      */
     public function test_every_external_function_reaches_the_rule(): void {
         $functions = self::service_definitions();
-        $this->assertCount(17, $functions);
+        $this->assertCount(18, $functions);
 
         $this->open_delegated_session();
         foreach ($functions as $name => $definition) {

@@ -20,6 +20,7 @@ const toast = /* @__PURE__ */ __name(async (message, type = "success") => {
   const module = await load("core/toast");
   await module.add(message, { type, closeButton: true });
 }, "toast");
+const needsWeakenConfirmation = /* @__PURE__ */ __name((error) => error !== null && typeof error === "object" && error.errorcode === "error_weakensite", "needsWeakenConfirmation");
 const describeError = /* @__PURE__ */ __name((error) => {
   if (error instanceof Error) {
     return error.message;
@@ -51,6 +52,7 @@ const openForm = /* @__PURE__ */ __name(async (formClass, args, title, trigger, 
 }, "openForm");
 export {
   describeError,
+  needsWeakenConfirmation,
   openForm,
   toast
 };

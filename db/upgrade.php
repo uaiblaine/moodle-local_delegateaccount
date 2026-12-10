@@ -141,6 +141,8 @@ function xmldb_local_delegateaccount_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026110600, 'local', 'delegateaccount');
     }
 
+    // The next two steps have the same versions on every branch of the plugin, so a site that moves to another Moodle version
+    // runs each of them once.
     if ($oldversion < 2026110701) {
         // The guided tours imported by earlier versions are fixed English text; the ones nobody edited move to language strings.
         require_once(__DIR__ . '/../lib.php');
@@ -152,9 +154,53 @@ function xmldb_local_delegateaccount_upgrade(int $oldversion): bool {
     if ($oldversion < 2026111104) {
         // The mark of a delegated session moved from the session to the user of the session. The sessions that are open through a
         // delegation do not carry the new mark, so they end here and their people open their accounts again.
-        \local_delegateaccount\manager::end_sessions(array_map('intval', $DB->get_fieldset('local_delegateaccount', 'id')));
+        // The sessions are only kept in a table by a later version; until then, the next request of each session ends it.
+        if ($dbman->table_exists('local_delegateaccount_sess')) {
+            \local_delegateaccount\manager::end_sessions(array_map('intval', $DB->get_fieldset('local_delegateaccount', 'id')));
+        }
 
         upgrade_plugin_savepoint(true, 2026111104, 'local', 'delegateaccount');
+    }
+
+    if ($oldversion < 2026121101) {
+        // The sessions open through each delegation move from a cache, which a purge of the caches empties, to a table. The
+        // sessions that are open now are added to it by their next request. Upstream numbers this step 2026121003, the
+        // version this line already had: a site of this line would skip it, so it runs here, and runs harmlessly again on a
+        // site that comes from upstream.
+        $sessions = new xmldb_table('local_delegateaccount_sess');
+        $sessions->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $sessions->add_field('delegationid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+        $sessions->add_field('sid', XMLDB_TYPE_CHAR, '128', null, XMLDB_NOTNULL);
+        $sessions->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $sessions->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $sessions->add_key('delegationid', XMLDB_KEY_FOREIGN, ['delegationid'], 'local_delegateaccount', ['id']);
+        $sessions->add_index('sid', XMLDB_INDEX_NOTUNIQUE, ['sid']);
+        if (!$dbman->table_exists($sessions)) {
+            $dbman->create_table($sessions);
+        }
+
+        // Delegations still open that name an account deleted before the plugin handled deletions are revoked, and their
+        // overrides go, as manager::revoke_delegations_of_deleted_user() does for an account deleted now.
+        $ids = array_map('intval', $DB->get_fieldset_sql(
+            "SELECT da.id
+               FROM {local_delegateaccount} da
+              WHERE da.activekey = 0
+                AND (EXISTS (SELECT 1 FROM {user} ru WHERE ru.id = da.realuserid AND ru.deleted = 1)
+                     OR EXISTS (SELECT 1 FROM {user} tu WHERE tu.id = da.delegateduserid AND tu.deleted = 1))"
+        ));
+        $now = time();
+        foreach (array_chunk($ids, 500) as $chunk) {
+            [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'delegation');
+            $DB->execute(
+                "UPDATE {local_delegateaccount}
+                    SET activekey = id, timerevoked = :timerevoked, timemodified = :timemodified
+                  WHERE id $insql",
+                $params + ['timerevoked' => $now, 'timemodified' => $now]
+            );
+            $DB->delete_records_select('local_delegateaccount_caps', "delegationid $insql", $params);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121101, 'local', 'delegateaccount');
     }
 
     return true;

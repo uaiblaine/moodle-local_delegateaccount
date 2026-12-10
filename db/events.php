@@ -31,3 +31,12 @@ $observers = [
         'internal' => false,
     ],
 ];
+
+// Core rebuilds the access data of the session, without the overrides of a delegated session, after these changes.
+foreach (['role_assigned', 'role_unassigned', 'role_capabilities_updated', 'role_deleted'] as $eventname) {
+    $observers[] = [
+        'eventname' => '\\core\\event\\' . $eventname,
+        'callback' => '\local_delegateaccount\observer::access_changed',
+        'internal' => true,
+    ];
+}

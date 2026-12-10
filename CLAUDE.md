@@ -14,8 +14,9 @@ accounts through core's **Log in as**, only while an administrator-created, time
 active, and re-checks that delegation on every page of the delegated session. It owns two tables,
 `local_delegateaccount` (the delegations: authorised user, delegated account, start, end, revocation
 and who did each) and `local_delegateaccount_caps` (capability overrides applied to delegated
-sessions, global or per delegation), two MUC application caches (`overrides`, `sessions`), message
-providers for the notifications, events for every change and 17 external functions. No dependency on
+sessions, global or per delegation), `local_delegateaccount_sess` (the open delegated sessions, ended on
+revocation and on uninstall), one MUC application cache (`overrides`), message providers for the
+notifications, events for every change and 18 external functions. No dependency on
 other plugins. The UI is React (`js/esm/src`, built by core 5.3's `grunt esm`) with SCSS compiled
 into `styles.css` by `tools/build-styles.mjs`. Supports Moodle **5.3 only**
 (`$plugin->requires = 2026100500`, `$plugin->supported = [503, 503]`). CI is the
@@ -89,7 +90,7 @@ classes/manager.php              delegation lifecycle and every access decision
 classes/permission.php           who may manage, create, update, revoke, view
 classes/session_capabilities.php capability overrides of a delegated session
 classes/hook/                    after_config (per-page re-check), user menu, top-of-body banner
-classes/external/                17 external functions (db/services.php)
+classes/external/                18 external functions (db/services.php)
 classes/local/listing.php        list queries behind the React tables
 classes/notification_manager.php notifications and their per-language templates
 pages/                           entry scripts (loginas.php starts a delegated session)

@@ -56,7 +56,12 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         }
         // Control: the schema read has the column this test was written for.
         $this->assertContains('timenotified', array_keys($DB->get_columns('local_delegateaccount')));
-        foreach (['local_delegateaccount' => ['id', 'activekey'], 'local_delegateaccount_caps' => ['id']] as $table => $keys) {
+        $tables = [
+            'local_delegateaccount' => ['id', 'activekey'],
+            'local_delegateaccount_caps' => ['id'],
+            'local_delegateaccount_sess' => ['id'],
+        ];
+        foreach ($tables as $table => $keys) {
             $columns = array_diff(array_keys($DB->get_columns($table)), $keys);
             $this->assertEqualsCanonicalizing($columns, array_keys($described[$table]), $table);
             foreach ($described[$table] as $column => $stringid) {
