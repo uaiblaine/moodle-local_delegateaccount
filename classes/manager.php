@@ -437,9 +437,19 @@ class manager {
      * @return bool Whether the current session was ended.
      */
     public static function end_invalid_delegated_session(): bool {
-        global $DB, $USER;
+        global $DB, $SESSION, $USER;
 
         if (empty($USER->local_delegateaccount_delegated)) {
+            // Before the mark moved to the user, it was kept in $SESSION. Such a session has no overrides and no check of its
+            // own, so it would go on as a plain Log in as session: it ends here.
+            if (!empty($SESSION->local_delegateaccount_delegated)) {
+                unset($SESSION->local_delegateaccount_delegated);
+                if (\core\session\manager::is_loggedinas()) {
+                    $DB->delete_records(self::SESSIONS_TABLE, ['sid' => session_id()]);
+                    require_logout();
+                    return true;
+                }
+            }
             return false;
         }
         if (!\core\session\manager::is_loggedinas()) {

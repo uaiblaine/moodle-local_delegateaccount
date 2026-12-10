@@ -176,6 +176,30 @@ final class delegation_guards_test extends \advanced_testcase {
     }
 
     /**
+     * A page whose offset overflows an integer is refused by every list, which would otherwise hand a float to array_slice().
+     */
+    public function test_lists_refuse_a_page_whose_offset_overflows(): void {
+        $id = (int)$this->create_delegation((int)$this->targets[0]->id);
+        $functions = [
+            'local_delegateaccount_get_delegation_list' => ['filters' => []],
+            'local_delegateaccount_get_user_list' => [],
+            'local_delegateaccount_get_my_accounts' => [],
+            'local_delegateaccount_get_activity_list' => ['delegationid' => $id],
+            'local_delegateaccount_get_real_users_for_delegated_accounts' => ['delegateduserids' => [(int)$this->targets[0]->id]],
+        ];
+
+        foreach ($functions as $name => $args) {
+            $response = $this->call($name, $args + ['page' => PHP_INT_MAX, 'perpage' => 25]);
+            $this->assertTrue($response['error'], $name);
+            $this->assertSame('invalidparameter', $response['exception']->errorcode, $name);
+
+            // Control: an ordinary page is accepted.
+            $response = $this->call($name, $args + ['page' => 1, 'perpage' => 25]);
+            $this->assertFalse($response['error'], $name . ': ' . ($response['exception']->message ?? ''));
+        }
+    }
+
+    /**
      * A creation or a change of dates for an authorised user whose lock another write holds is refused with nothing
      * written; once it is released, both are accepted.
      */

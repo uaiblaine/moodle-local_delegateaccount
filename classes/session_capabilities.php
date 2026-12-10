@@ -502,10 +502,28 @@ final class session_capabilities {
      * Moodle reloads the access data of the current user, without the overrides, at the next capability check after a role is
      * assigned or unassigned or a permission is changed in a context the user is in, for example when the account enrols itself
      * in a course. Reloading it here first and applying the overrides again keeps them for the rest of the request.
+     *
+     * A failure ends the session, as the per-page check does ({@see \local_delegateaccount\hook\after_config::check()}), and is
+     * rethrown as an Error: core's event manager only logs the exceptions an observer throws, so an exception would let the
+     * request go on with the access data core reloaded, which holds neither the prohibited capabilities nor the Prevents.
+     *
+     * @throws \Error When the overrides could not be applied inside a delegated session.
      */
     public static function refresh(): void {
-        if (self::is_delegated_session()) {
-            self::apply();
+        if (!self::is_delegated_session()) {
+            return;
+        }
+        try {
+            $outcome = \local_delegateaccount\hook\after_config::check(static function (): bool {
+                self::apply();
+                return false;
+            });
+        } catch (\Throwable $exception) {
+            // The logout itself failed: the request still must not go on.
+            throw new \Error('The overrides of a delegated session could not be applied.', 0, $exception);
+        }
+        if ($outcome === \local_delegateaccount\hook\after_config::ENDED) {
+            throw new \Error('The overrides of a delegated session could not be applied, so the session was ended.');
         }
     }
 

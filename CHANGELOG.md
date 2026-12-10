@@ -15,6 +15,11 @@ Upstream 1.3.3 to 1.3.5 merged into the fork. Where both lines solved the same p
 - Creating an expired delegation again carries its Prevent and Prohibit to the new one, but its Allow only when a site administrator creates it, since only administrators may write an Allow. The renewal runs under the same per-person locks as every other write.
 - `local_delegateaccount_get_real_users_for_delegated_accounts` refuses any Log in as session, like every other management service, and lists only the accounts the plugin would open (deleted, suspended, guest and protected administrators left out).
 - Managing from inside any Log in as session stays refused, not only from a delegated one.
+- A failure to apply the overrides of a delegated session after a change of roles now ends the session and stops the request (an `Error`, which core's event manager does not swallow), like the per-page check; before, the request went on with the access data core had reloaded, without the prohibited capabilities and the Prevents.
+- A delegated session opened before the mark moved from `$SESSION` to the user, and so left open by the upgrade that could not end it, ends at its next request.
+- The uninstallation stops when the open delegated sessions cannot be ended, instead of leaving them as plain Log in as sessions.
+- Every list service refuses a page whose offset would overflow an integer (one shared check, `delegation_service::validate_page()`), instead of failing with a `TypeError`.
+- The privacy description and the README of `local_delegateaccount_sess` now say when its rows are deleted: a normal logout leaves the row until the delegation ends it or a later login through the same delegation prunes it.
 
 ### Changed
 

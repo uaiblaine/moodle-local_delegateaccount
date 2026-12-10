@@ -269,6 +269,49 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
+     * An override that cannot be applied after a change of roles ends the session instead of letting the request go on with the
+     * access data core reloaded, which holds neither the always prohibited capabilities nor the Prevents.
+     */
+    public function test_a_failing_refresh_ends_the_session_and_the_request_does_not_keep_the_reloaded_access(): void {
+        global $DB;
+
+        [$target] = $this->open_session();
+        $system = \context_system::instance();
+        $capability = 'moodle/role:assign';
+        $rolea = $this->getDataGenerator()->create_role();
+        $roleb = $this->getDataGenerator()->create_role();
+        assign_capability($capability, CAP_ALLOW, $rolea, $system->id);
+        assign_capability($capability, CAP_ALLOW, $roleb, $system->id);
+        $same = $this->getDataGenerator()->create_user();
+        role_assign($rolea, $same->id, $system->id);
+
+        // Control: without a failure the session stays and the capability the roles grant is still prohibited.
+        role_assign($rolea, $target->id, $system->id);
+        $this->assertTrue(has_capability($capability, $system, $same));
+        $this->assertTrue(\core\session\manager::is_loggedinas());
+        $this->assertFalse(has_capability($capability, $system));
+
+        // The overrides cannot be read: the cache holds an older revision and the table is not there.
+        set_config(session_capabilities::REVISION, random_string(20), 'local_delegateaccount');
+        $dbman = $DB->get_manager();
+        $dbman->rename_table(new \xmldb_table(session_capabilities::TABLE), 'local_delegateaccount_gone');
+        $caught = null;
+        try {
+            role_assign($roleb, $target->id, $system->id);
+        } catch (\Error $error) {
+            $caught = $error;
+        } finally {
+            $dbman->rename_table(new \xmldb_table('local_delegateaccount_gone'), session_capabilities::TABLE);
+        }
+
+        $this->assertDebuggingCalled();
+        $this->assertNotNull($caught, 'The request went on after the overrides could not be applied.');
+        $this->assertFalse(\core\session\manager::is_loggedinas());
+        $this->assertFalse(isloggedin());
+        $this->assertFalse(has_capability($capability, $system));
+    }
+
+    /**
      * A change that leaves a delegation less restricted than the site is found: an Allow over a site Prevent. A change a site
      * Prohibit or ALWAYS_PROHIBITED outranks lifts nothing and is not reported.
      */

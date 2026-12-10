@@ -25,16 +25,15 @@
 /**
  * Ends the delegated sessions that are open, before the plugin and its tables go.
  *
- * Without the plugin nothing would check or restrict them any more: they would go on as plain "Log in as" sessions.
+ * Without the plugin nothing would check or restrict them any more: they would go on as plain "Log in as" sessions. Core
+ * ignores what this function returns, so a failure is not caught: the exception stops the uninstallation before the tables
+ * go, and the sessions that remain are still known to be ended on the next try.
  *
  * @return bool True when the uninstallation can go on.
+ * @throws \Throwable When the sessions could not be ended.
  */
 function xmldb_local_delegateaccount_uninstall(): bool {
-    try {
-        \local_delegateaccount\manager::end_all_sessions();
-    } catch (\Throwable $exception) {
-        debugging('Delegated sessions could not be ended: ' . $exception->getMessage(), DEBUG_DEVELOPER);
-    }
+    \local_delegateaccount\manager::end_all_sessions();
 
     return true;
 }

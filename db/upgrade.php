@@ -154,7 +154,8 @@ function xmldb_local_delegateaccount_upgrade(int $oldversion): bool {
     if ($oldversion < 2026111104) {
         // The mark of a delegated session moved from the session to the user of the session. The sessions that are open through a
         // delegation do not carry the new mark, so they end here and their people open their accounts again.
-        // The sessions are only kept in a table by a later version; until then, the next request of each session ends it.
+        // The sessions are only kept in a table by a later version; until then, the next request of each session ends it, since
+        // end_invalid_delegated_session() treats the old mark in $SESSION as invalid.
         if ($dbman->table_exists('local_delegateaccount_sess')) {
             \local_delegateaccount\manager::end_sessions(array_map('intval', $DB->get_fieldset('local_delegateaccount', 'id')));
         }

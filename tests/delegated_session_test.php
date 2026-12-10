@@ -335,6 +335,54 @@ final class delegated_session_test extends \advanced_testcase {
     }
 
     /**
+     * A session opened before the mark moved from the session to the user carries only the old mark, and ends at its next
+     * request; a Log in as session with no mark at all is not the plugin's and stays.
+     */
+    public function test_a_session_with_the_old_mark_ends(): void {
+        global $SESSION, $USER;
+
+        $this->start_session();
+        unset($USER->local_delegateaccount_delegated);
+
+        // Control: no mark of either kind, as in core's own Log in as.
+        $this->assertFalse(manager::end_invalid_delegated_session());
+        $this->assertTrue(\core\session\manager::is_loggedinas());
+
+        $SESSION->local_delegateaccount_delegated = true;
+        $this->assertTrue(manager::end_invalid_delegated_session());
+        $this->assertFalse(isloggedin());
+        $this->assertFalse(\core\session\manager::is_loggedinas());
+    }
+
+    /**
+     * The uninstallation stops when the open sessions cannot be ended, and goes on when they can.
+     */
+    public function test_uninstall_aborts_when_the_sessions_cannot_be_ended(): void {
+        global $DB;
+
+        require_once(__DIR__ . '/../db/uninstall.php');
+        $this->start_session();
+        $DB->insert_record(manager::SESSIONS_TABLE, (object)['delegationid' => 1, 'sid' => 'other', 'timecreated' => time()]);
+
+        // Control: sessions that can be ended let it go on.
+        $this->assertTrue(xmldb_local_delegateaccount_uninstall());
+        $this->assertSame(0, $DB->count_records(manager::SESSIONS_TABLE));
+
+        $dbman = $DB->get_manager();
+        $dbman->rename_table(new \xmldb_table(manager::SESSIONS_TABLE), 'local_delegateaccount_gone');
+        $threw = false;
+        try {
+            xmldb_local_delegateaccount_uninstall();
+        } catch (\Throwable $exception) {
+            $threw = true;
+        } finally {
+            $dbman->rename_table(new \xmldb_table('local_delegateaccount_gone'), manager::SESSIONS_TABLE);
+        }
+
+        $this->assertTrue($threw, 'The uninstallation went on with sessions that could not be ended.');
+    }
+
+    /**
      * Nothing can be managed from inside a delegated session, even when the account could manage delegations.
      */
     public function test_management_is_refused_in_delegated_session(): void {
