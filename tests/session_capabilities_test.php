@@ -1130,4 +1130,23 @@ final class session_capabilities_test extends \advanced_testcase {
         $this->assertSame($before, session_capabilities::get_overrides($id));
         $this->assertNotEmpty($before);
     }
+
+    /**
+     * A renewal decides who may carry an Allow from the real person: an administrator renewing from inside a Log in as
+     * session still carries it, although the account the session shows is not an administrator.
+     */
+    public function test_carry_over_asks_the_real_person(): void {
+        [, $sourceid] = $this->create_delegation();
+        [, $targetid] = $this->create_delegation();
+        $overrides = ['moodle/course:update' => CAP_ALLOW, 'moodle/user:viewalldetails' => CAP_PROHIBIT];
+        session_capabilities::update($sourceid, $overrides);
+        $account = $this->getDataGenerator()->create_user();
+
+        \core\session\manager::loginas((int)$account->id, \context_system::instance());
+        $this->assertFalse(is_siteadmin());
+        $this->assertTrue(is_siteadmin((int)\core\session\manager::get_realuser()->id));
+
+        $this->assertSame(2, session_capabilities::carry_over($sourceid, $targetid));
+        $this->assertSame($overrides, session_capabilities::get_overrides($targetid));
+    }
 }
