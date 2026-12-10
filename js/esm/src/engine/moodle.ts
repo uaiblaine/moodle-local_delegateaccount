@@ -56,6 +56,15 @@ export const toast = async(message: string, type: Tone = 'success'): Promise<voi
 };
 
 /**
+ * Whether a call failed because it would lift restrictions of the site and must be confirmed first.
+ *
+ * @param error What the call failed with.
+ * @returns Whether the person has to confirm it.
+ */
+export const needsWeakenConfirmation = (error: unknown): boolean =>
+    error !== null && typeof error === 'object' && (error as {errorcode?: unknown}).errorcode === 'error_weakensite';
+
+/**
  * What a failed call says, whether it came as an error or as the object that the web service gives.
  *
  * @param error What the call failed with.

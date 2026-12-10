@@ -705,6 +705,54 @@ export function ConfirmDialog({title, message, button, onConfirm, onClose, text,
     </Dialog>;
 }
 
+/**
+ * The second confirmation asked before lifting restrictions of the site for some delegations: the warning tile, what the
+ * server said is lifted, and a box to tick before the warning button can be pressed. It stays open with the error when the
+ * action fails.
+ *
+ * @param props What is lifted, the action and the text.
+ * @returns The dialog.
+ */
+export function WeakenDialog({message, onConfirm, onClose, text, strings}: {
+    message: string;
+    onConfirm: () => Promise<void>;
+    onClose: () => void;
+    text: Text;
+    strings: Strings;
+}) {
+    const [understood, setUnderstood] = useState(false);
+    const [error, setError] = useState('');
+    const [working, setWorking] = useState(false);
+    const checkboxid = useId();
+    const confirm = async(): Promise<void> => {
+        setWorking(true);
+        setError('');
+        try {
+            await onConfirm();
+            onClose();
+        } catch (failure) {
+            setError(failure instanceof Error ? failure.message : String((failure as {message?: string})?.message ?? failure));
+            setWorking(false);
+        }
+    };
+    return <Dialog title={text('weaken_title')} size="md" onClose={onClose} initialFocus="[data-action='cancel']" footer={<>
+        <button type="button" className="btn btn-secondary" data-action="cancel" onClick={onClose}>{text('core:cancel')}</button>
+        <button type="button" className="btn btn-warning" data-action="confirm" disabled={!understood || working}
+            onClick={confirm}>{text('weaken_confirm')}</button>
+    </>}>
+        <div className="d-flex align-items-start">
+            <span className="icon-box text-warning me-3"><Icon name="i/warning" strings={strings} /></span>
+            <p className="mb-0">{message}</p>
+        </div>
+        <div className="form-check mt-3">
+            <input className="form-check-input" type="checkbox" id={checkboxid} checked={understood}
+                onChange={(event) => setUnderstood(event.target.checked)} />
+            <label className="form-check-label" htmlFor={checkboxid}>{text('weaken_acknowledge')}</label>
+        </div>
+        {error && <div className="alert alert-danger mt-3 mb-0" role="alert">{error}</div>}
+    </Dialog>;
+}
+
 /** The least height of the box of a table, in pixels (18rem), however short the window is. */
 const TABLE_MIN = 288;
 

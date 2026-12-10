@@ -222,6 +222,8 @@ final class delegated_session_test extends \advanced_testcase {
      * was lost; while its own delegation is unchanged it stays.
      */
     public function test_session_of_a_replaced_delegation_ends(): void {
+        global $DB;
+
         $this->start_session();
         $first = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
 
@@ -230,8 +232,8 @@ final class delegated_session_test extends \advanced_testcase {
         $this->assertTrue(\core\session\manager::is_loggedinas());
 
         manager::revoke_delegations([$first]);
-        // Lose the remembered sessions, as an upgrade's cache purge or an eviction does.
-        \cache::make('local_delegateaccount', 'sessions')->purge();
+        // Lose the remembered sessions, as a session opened before they were kept in a table has none.
+        $DB->delete_records(manager::SESSIONS_TABLE);
         manager::create_delegations([(int)$this->realuser->id], [(int)$this->target->id], [
             'notificationmode' => manager::NOTIFICATION_NEVER,
         ]);
@@ -266,30 +268,145 @@ final class delegated_session_test extends \advanced_testcase {
      * Revoking a delegation ends its remembered sessions through core's current API, without a deprecation notice.
      */
     public function test_revocation_destroys_remembered_sessions(): void {
+        global $DB;
+
         $this->start_session();
         $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
-        $cache = \cache::make('local_delegateaccount', 'sessions');
-        // PHPUnit has no session id, so remember one of another request.
-        $cache->set($id, ['delegateaccounttestsid' => time()]);
+        // Remember a session of another request too.
+        $DB->insert_record(manager::SESSIONS_TABLE, (object)[
+            'delegationid' => $id,
+            'sid' => 'delegateaccounttestsid',
+            'timecreated' => time(),
+        ]);
 
         $this->assertSame(1, manager::revoke_delegations([$id]));
 
         $this->assertDebuggingNotCalled();
-        $this->assertFalse($cache->get($id));
+        $this->assertFalse($DB->record_exists(manager::SESSIONS_TABLE, ['delegationid' => $id]));
     }
 
     /**
      * Revoking a delegation forgets the sessions that were open through it, after ending them.
      */
     public function test_revocation_ends_the_remembered_sessions(): void {
+        global $DB;
+
         $this->start_session();
         $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
-        $cache = \cache::make('local_delegateaccount', 'sessions');
-        $this->assertNotEmpty($cache->get($id));
+        $this->assertTrue($DB->record_exists(manager::SESSIONS_TABLE, ['delegationid' => $id, 'sid' => session_id()]));
 
         $this->assertSame(1, manager::revoke_delegations([$id]));
 
-        $this->assertFalse($cache->get($id));
+        $this->assertFalse($DB->record_exists(manager::SESSIONS_TABLE, ['delegationid' => $id]));
+    }
+
+    /**
+     * A session that is not remembered, as one opened before the sessions were kept in a table, is remembered by its next
+     * request, once.
+     */
+    public function test_session_is_remembered_by_its_next_request(): void {
+        global $DB, $USER;
+
+        $this->start_session();
+        $DB->delete_records(manager::SESSIONS_TABLE);
+        $USER->local_delegateaccount_sid = 'an earlier session';
+
+        $this->assertFalse(manager::end_invalid_delegated_session());
+
+        $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
+        $this->assertTrue($DB->record_exists(manager::SESSIONS_TABLE, ['delegationid' => $id, 'sid' => session_id()]));
+        $this->assertSame(session_id(), $USER->local_delegateaccount_sid);
+        $this->assertFalse(manager::end_invalid_delegated_session());
+        $this->assertSame(1, $DB->count_records(manager::SESSIONS_TABLE));
+    }
+
+    /**
+     * Uninstalling the plugin forgets every delegated session after ending it.
+     */
+    public function test_end_all_sessions(): void {
+        global $DB;
+
+        $this->start_session();
+        $DB->insert_record(manager::SESSIONS_TABLE, (object)['delegationid' => 1, 'sid' => 'other', 'timecreated' => time()]);
+
+        manager::end_all_sessions();
+
+        $this->assertSame(0, $DB->count_records(manager::SESSIONS_TABLE));
+    }
+
+    /**
+     * A session opened before the mark moved from the session to the user carries only the old mark, and ends at its next
+     * request; a Log in as session with no mark at all is not the plugin's and stays.
+     */
+    public function test_a_session_with_the_old_mark_ends(): void {
+        global $SESSION, $USER;
+
+        $this->start_session();
+        unset($USER->local_delegateaccount_delegated);
+
+        // Control: no mark of either kind, as in core's own Log in as.
+        $this->assertFalse(manager::end_invalid_delegated_session());
+        $this->assertTrue(\core\session\manager::is_loggedinas());
+
+        $SESSION->local_delegateaccount_delegated = true;
+        $this->assertTrue(manager::end_invalid_delegated_session());
+        $this->assertFalse(isloggedin());
+        $this->assertFalse(\core\session\manager::is_loggedinas());
+    }
+
+    /**
+     * The uninstallation stops when the open sessions cannot be ended, and goes on when they can.
+     */
+    public function test_uninstall_aborts_when_the_sessions_cannot_be_ended(): void {
+        global $DB;
+
+        require_once(__DIR__ . '/../db/uninstall.php');
+        $this->start_session();
+        $DB->insert_record(manager::SESSIONS_TABLE, (object)['delegationid' => 1, 'sid' => 'other', 'timecreated' => time()]);
+
+        // Control: sessions that can be ended let it go on.
+        $this->assertTrue(xmldb_local_delegateaccount_uninstall());
+        $this->assertSame(0, $DB->count_records(manager::SESSIONS_TABLE));
+
+        $dbman = $DB->get_manager();
+        $dbman->rename_table(new \xmldb_table(manager::SESSIONS_TABLE), 'local_delegateaccount_gone');
+        $threw = false;
+        try {
+            xmldb_local_delegateaccount_uninstall();
+        } catch (\Throwable $exception) {
+            $threw = true;
+        } finally {
+            $dbman->rename_table(new \xmldb_table('local_delegateaccount_gone'), manager::SESSIONS_TABLE);
+        }
+
+        $this->assertTrue($threw, 'The uninstallation went on with sessions that could not be ended.');
+    }
+
+    /**
+     * Nothing can be managed from inside a delegated session, even when the account could manage delegations.
+     */
+    public function test_management_is_refused_in_delegated_session(): void {
+        $context = \context_system::instance();
+        role_assign($this->useroleid, $this->target->id, $context->id);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->setUser($this->target);
+        $this->assertTrue(permission::has(permission::CREATE));
+
+        $this->start_session();
+
+        // The session prohibits the plugin's own capabilities too (session_capabilities::ALWAYS_PROHIBITED).
+        $this->assertFalse(has_capability('local/delegateaccount:create', $context));
+        foreach ([permission::VIEW, permission::CREATE, permission::UPDATE, permission::REVOKE] as $action) {
+            $this->assertFalse(permission::has($action));
+        }
+        try {
+            permission::require_action(permission::CREATE);
+            $this->fail('A delegated session must not manage delegations.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('error_delegatedsession', $exception->errorcode);
+        }
+        $this->expectException(\moodle_exception::class);
+        \local_delegateaccount\external\get_delegation_list::execute([], 'account', 'asc', 0, 12);
     }
 
     /**
@@ -446,9 +563,15 @@ final class delegated_session_test extends \advanced_testcase {
      * that keeps them in use does not.
      */
     public function test_updating_the_period_ends_the_sessions_of_a_delegation_no_longer_in_use(): void {
+        global $DB;
+
         $id = manager::get_current_delegation_id((int)$this->realuser->id, (int)$this->target->id);
-        $cache = \cache::make('local_delegateaccount', 'sessions');
-        $remember = fn() => $cache->set($id, ['delegateaccounttestsid' => time()]);
+        $remember = fn() => $DB->insert_record(manager::SESSIONS_TABLE, (object)[
+            'delegationid' => $id,
+            'sid' => 'delegateaccounttestsid',
+            'timecreated' => time(),
+        ]);
+        $remembered = fn(): bool => $DB->record_exists(manager::SESSIONS_TABLE, ['delegationid' => $id]);
         $now = time();
         $periods = [
             'an end in the past' => [$now - 2 * DAYSECS, $now - DAYSECS],
@@ -469,12 +592,13 @@ final class delegated_session_test extends \advanced_testcase {
             // Control: a period that keeps the delegation in use keeps its sessions.
             $remember();
             $update($now - DAYSECS, $now + 5 * DAYSECS);
-            $this->assertNotEmpty($cache->get($id), "$kind, still in use");
+            $this->assertTrue($remembered(), "$kind, still in use");
+            $DB->delete_records(manager::SESSIONS_TABLE);
 
             foreach ($periods as $label => [$start, $end]) {
                 $remember();
                 $update($start, $end);
-                $this->assertFalse($cache->get($id), "$kind, $label");
+                $this->assertFalse($remembered(), "$kind, $label");
                 $update($now - DAYSECS, 0);
             }
         }

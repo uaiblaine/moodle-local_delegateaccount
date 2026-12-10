@@ -420,4 +420,54 @@ final class session_permissions_test extends \advanced_testcase {
         $this->assertFalse(get_session_permissions::execute($revoked)['canedit']);
         $this->assertTrue(get_session_permissions::execute($open)['canedit']);
     }
+
+    /**
+     * Lifting a restriction of the site for a delegation is refused until it is confirmed, when saving, changing many
+     * delegations at once or copying; a change the site's Prohibit outranks asks for nothing, since it lifts nothing.
+     */
+    public function test_weakening_the_site_needs_confirmation(): void {
+        $ids = $this->create_delegations(3);
+        session_capabilities::update(0, [
+            'moodle/course:update' => CAP_PREVENT,
+            'moodle/user:viewalldetails' => CAP_PROHIBIT,
+        ]);
+        $allow = [['capability' => 'moodle/course:update', 'permission' => CAP_ALLOW]];
+
+        try {
+            save_session_permissions::execute($ids[0], $allow);
+            $this->fail('Lifting a Prevent of the site must be confirmed.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('error_weakensite', $exception->errorcode);
+            $this->assertStringContainsString('moodle/course:update', $exception->getMessage());
+        }
+        $this->assertSame([], session_capabilities::get_overrides($ids[0]));
+
+        // Control: confirmed, it is saved.
+        save_session_permissions::execute($ids[0], $allow, true);
+        $this->assertSame(['moodle/course:update' => CAP_ALLOW], session_capabilities::get_overrides($ids[0]));
+
+        // A change that keeps the restriction, or that a Prohibit of the site outranks, needs nothing more.
+        save_session_permissions::execute($ids[1], [
+            ['capability' => 'moodle/course:update', 'permission' => CAP_PROHIBIT],
+            ['capability' => 'moodle/user:viewalldetails', 'permission' => CAP_ALLOW],
+        ]);
+        $this->assertSame(CAP_PROHIBIT, session_capabilities::get_effective_permissions($ids[1])['moodle/user:viewalldetails']);
+
+        $selection = ['delegationids' => [$ids[1], $ids[2]], 'all' => false, 'filters' => []];
+        try {
+            update_session_permissions::execute($selection, $allow);
+            $this->fail('Lifting a Prevent of the site for many delegations must be confirmed.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('error_weakensite', $exception->errorcode);
+        }
+        try {
+            update_session_permissions::execute($selection, [], $ids[0]);
+            $this->fail('Copying a weaker override must be confirmed.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('error_weakensite', $exception->errorcode);
+        }
+        $this->assertSame(CAP_PROHIBIT, session_capabilities::get_overrides($ids[1])['moodle/course:update']);
+        $this->assertSame(2, update_session_permissions::execute($selection, [], $ids[0], false, true)['count']);
+        $this->assertSame(['moodle/course:update' => CAP_ALLOW], session_capabilities::get_overrides($ids[2]));
+    }
 }

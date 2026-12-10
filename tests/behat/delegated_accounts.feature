@@ -133,6 +133,30 @@ Feature: Delegate access to an account
     And I click on "Overridden" "button" in the "[data-menu=permission]" "css_element"
     And I should see "moodle/user:editownprofile"
 
+  Scenario: Lifting a restriction of the site for one delegation asks for a second confirmation
+    Given the following "local_delegateaccount > delegations" exist:
+      | user | account |
+      | ada  | tom     |
+    And I log in as "admin"
+    And I visit "/admin/settings.php?section=local_delegateaccount_settings"
+    And I click on "Session permissions" "link" in the "region-main" "region"
+    And I set the field "Search capabilities" to "moodle/course:update"
+    And I click on "Prevent" "button" in the "moodle/course:update" "list_item"
+    And I click on "Save changes" "button" in the "[data-region='savebar']" "css_element"
+    And I should see "Session permissions saved."
+    And I change window size to "large"
+    And I visit "/local/delegateaccount/pages/manage.php"
+    And I click on "Ada Authorised" "link" in the "Ada Authorised" "table_row"
+    And I click on "Session permissions of Ada Authorised as Tom Target" "link" in the "Tom Target" "table_row"
+    When I set the field "Search capabilities" to "moodle/course:update"
+    And I click on "Allow" "button" in the "moodle/course:update" "list_item"
+    And I click on "Save changes" "button" in the "[data-region='savebar']" "css_element"
+    Then I should see "Lift restrictions of the site?"
+    And the "Lift restrictions" "button" should be disabled
+    And I set the field "I understand that, for these capabilities, the delegation will be less restricted than the site." to "1"
+    And I click on "Lift restrictions" "button" in the ".modal-dialog" "css_element"
+    And I should see "Session permissions saved."
+
   Scenario: An administrator changes the session permissions of several delegations at once
     Given the following "local_delegateaccount > delegations" exist:
       | user | account |

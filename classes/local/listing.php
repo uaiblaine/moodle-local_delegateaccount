@@ -432,11 +432,15 @@ final class listing {
                 "$alias.activekey = 0 AND $alias.timestart > :{$prefix}start",
                 ["{$prefix}start" => $now],
             ],
+            // A delegation that expired is still expired once a new one replaced it.
             manager::STATUS_EXPIRED => [
-                "$alias.activekey = 0 AND $alias.timeend > 0 AND $alias.timeend <= :{$prefix}end",
+                "$alias.timerevoked = 0 AND $alias.timeend > 0 AND $alias.timeend <= :{$prefix}end",
                 ["{$prefix}end" => $now],
             ],
-            manager::STATUS_REVOKED => ["($alias.activekey <> 0 OR $alias.timerevoked > 0)", []],
+            manager::STATUS_REVOKED => [
+                "($alias.timerevoked > 0 OR ($alias.activekey <> 0 AND ($alias.timeend = 0 OR $alias.timeend > :{$prefix}end)))",
+                ["{$prefix}end" => $now],
+            ],
             default => throw new \invalid_parameter_exception('Unsupported delegation status.'),
         };
     }

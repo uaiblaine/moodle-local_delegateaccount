@@ -27,6 +27,7 @@ use local_delegateaccount\external\get_delegation_ids;
 use local_delegateaccount\external\get_delegation_list;
 use local_delegateaccount\external\get_delegations;
 use local_delegateaccount\external\get_my_accounts;
+use local_delegateaccount\external\get_real_users_for_delegated_accounts;
 use local_delegateaccount\external\get_session_permissions;
 use local_delegateaccount\external\get_user_delegations;
 use local_delegateaccount\external\get_user_list;
@@ -50,6 +51,7 @@ use local_delegateaccount\external\update_session_permissions;
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\get_delegated_account_options::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\get_delegation_activity::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\get_delegations::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\get_real_users_for_delegated_accounts::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\get_user_delegations::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\revoke_delegations::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\update_delegations::class)]
@@ -66,6 +68,7 @@ final class delegation_api_test extends \advanced_testcase {
         $expectedclasses = [
             'local_delegateaccount_get_delegations' => get_delegations::class,
             'local_delegateaccount_get_user_delegations' => get_user_delegations::class,
+            'local_delegateaccount_get_real_users_for_delegated_accounts' => get_real_users_for_delegated_accounts::class,
             'local_delegateaccount_create_delegation' => create_delegation::class,
             'local_delegateaccount_create_delegations' => create_delegations::class,
             'local_delegateaccount_update_delegations' => update_delegations::class,
@@ -308,6 +311,291 @@ final class delegation_api_test extends \advanced_testcase {
             0,
             manager::NOTIFICATION_NEVER
         );
+    }
+
+    /**
+     * Resolves single and multiple target accounts with outcome flags, business rules, and pagination.
+     */
+    public function test_get_real_users_for_delegated_accounts_filters_inactive_and_unauthorised(): void {
+        global $CFG, $DB;
+
+        require_once($CFG->libdir . '/upgradelib.php');
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        external_update_descriptions('local_delegateaccount');
+        set_config('notificationpolicy', manager::NOTIFICATION_NEVER, 'local_delegateaccount');
+        $generator = $this->getDataGenerator();
+
+        $target = $generator->create_user();
+        $seconddelegatedtarget = $generator->create_user();
+        $notdelegatedtarget = $generator->create_user();
+        $suspendedtarget = $generator->create_user();
+        $admintarget = $generator->create_user();
+
+        $activefirst = $generator->create_user(['firstname' => 'Alice', 'lastname' => 'Alpha']);
+        $activesecond = $generator->create_user(['firstname' => 'Bob', 'lastname' => 'Beta']);
+        $adminrealuser = $generator->create_user(['firstname' => 'Carol', 'lastname' => 'Chief']);
+        $scheduleduser = $generator->create_user();
+        $expireduser = $generator->create_user();
+        $revokeduser = $generator->create_user();
+        $suspendeduser = $generator->create_user();
+        $unauthoriseduser = $generator->create_user();
+
+        foreach (
+            [$activefirst, $activesecond, $scheduleduser, $expireduser, $revokeduser, $suspendeduser, $unauthoriseduser] as $user
+        ) {
+            $this->grant_capability($user, 'local/delegateaccount:use');
+        }
+
+        $originalsiteadmins = $CFG->siteadmins;
+        $CFG->siteadmins = $originalsiteadmins . ',' . $adminrealuser->id;
+
+        try {
+            $now = time();
+            manager::create_delegations(
+                [(int)$activesecond->id, (int)$activefirst->id],
+                [(int)$target->id, (int)$seconddelegatedtarget->id, (int)$suspendedtarget->id, (int)$admintarget->id],
+                ['timestart' => $now - HOURSECS, 'timeend' => $now + HOURSECS]
+            );
+            // Site administrator is authorised without holding an explicit local/delegateaccount:use role.
+            manager::create_delegations(
+                [(int)$adminrealuser->id],
+                [(int)$seconddelegatedtarget->id],
+                ['timestart' => $now - HOURSECS, 'timeend' => $now + HOURSECS]
+            );
+            manager::create_delegations(
+                [(int)$scheduleduser->id],
+                [(int)$target->id],
+                ['timestart' => $now + HOURSECS, 'timeend' => $now + (2 * HOURSECS)]
+            );
+            manager::create_delegations(
+                [(int)$expireduser->id],
+                [(int)$target->id],
+                ['timestart' => $now - (2 * HOURSECS), 'timeend' => $now - HOURSECS]
+            );
+            manager::create_delegations([(int)$revokeduser->id], [(int)$target->id]);
+            manager::revoke_delegations([manager::get_current_delegation_id((int)$revokeduser->id, (int)$target->id)]);
+
+            manager::create_delegations([(int)$suspendeduser->id], [(int)$target->id]);
+            $DB->set_field('user', 'suspended', 1, ['id' => $suspendeduser->id]);
+
+            manager::create_delegations([(int)$unauthoriseduser->id], [(int)$target->id]);
+            $unauthroleid = $DB->get_field(
+                'role',
+                'id',
+                ['shortname' => 'delegateaccounttest' . $unauthoriseduser->id],
+                MUST_EXIST
+            );
+            role_unassign($unauthroleid, $unauthoriseduser->id, \context_system::instance()->id);
+            accesslib_clear_all_caches_for_unit_testing();
+
+            $DB->set_field('user', 'suspended', 1, ['id' => $suspendedtarget->id]);
+            // Target promoted to site administrator after creation becomes protected (RN-004).
+            $CFG->siteadmins = $CFG->siteadmins . ',' . $admintarget->id;
+
+            // 1. Invoking via Moodle's external dispatcher with a single account (omitting page/perpage defaults).
+            $_POST['sesskey'] = sesskey();
+            $dispatched = external_api::call_external_function(
+                'local_delegateaccount_get_real_users_for_delegated_accounts',
+                ['delegateduserids' => [(int)$target->id]]
+            );
+            $this->assertFalse($dispatched['error'], $dispatched['exception']->message ?? '');
+            $single = $dispatched['data'];
+            $this->assertSame(1, $single['total']);
+            $this->assertCount(1, $single['accounts']);
+            $this->assertSame((int)$target->id, $single['accounts'][0]['delegateduserid']);
+            $this->assertTrue($single['accounts'][0]['isdelegated']);
+            $this->assertSame('delegated', $single['accounts'][0]['outcome']);
+            $this->assertSame([
+                ['id' => (int)$activefirst->id, 'fullname' => fullname($activefirst)],
+                ['id' => (int)$activesecond->id, 'fullname' => fullname($activesecond)],
+            ], $single['accounts'][0]['realusers']);
+
+            // 2. Single non-delegated account lookup.
+            $notdelegated = get_real_users_for_delegated_accounts::execute([(int)$notdelegatedtarget->id]);
+            $notdelegated = external_api::clean_returnvalue(
+                get_real_users_for_delegated_accounts::execute_returns(),
+                $notdelegated
+            );
+            $this->assertSame(1, $notdelegated['total']);
+            $this->assertSame((int)$notdelegatedtarget->id, $notdelegated['accounts'][0]['delegateduserid']);
+            $this->assertFalse($notdelegated['accounts'][0]['isdelegated']);
+            $this->assertSame('notdelegated', $notdelegated['accounts'][0]['outcome']);
+            $this->assertSame([], $notdelegated['accounts'][0]['realusers']);
+
+            // 3. Privileged target account (RN-004): excluded when protectprivilegedtargets is enabled.
+            $privileged = get_real_users_for_delegated_accounts::execute([(int)$admintarget->id]);
+            $privileged = external_api::clean_returnvalue(get_real_users_for_delegated_accounts::execute_returns(), $privileged);
+            $this->assertFalse($privileged['accounts'][0]['isdelegated']);
+            $this->assertSame('notdelegated', $privileged['accounts'][0]['outcome']);
+            $this->assertSame([], $privileged['accounts'][0]['realusers']);
+
+            // 4. Multiple accounts via external dispatcher: deduplicates IDs, handles shared realusers & siteadmin realuser.
+            $requested = [
+                (int)$target->id,
+                (int)$seconddelegatedtarget->id,
+                (int)$notdelegatedtarget->id,
+                (int)$suspendedtarget->id,
+                (int)$target->id,
+            ];
+            $batchdispatched = external_api::call_external_function(
+                'local_delegateaccount_get_real_users_for_delegated_accounts',
+                ['delegateduserids' => $requested, 'page' => 0, 'perpage' => 2]
+            );
+            $this->assertDebuggingNotCalled();
+            $this->assertFalse($batchdispatched['error']);
+            $batchpage0 = $batchdispatched['data'];
+            $this->assertSame(4, $batchpage0['total']);
+            $this->assertCount(2, $batchpage0['accounts']);
+            $this->assertSame((int)$target->id, $batchpage0['accounts'][0]['delegateduserid']);
+            $this->assertSame(
+                [(int)$activefirst->id, (int)$activesecond->id],
+                array_column($batchpage0['accounts'][0]['realusers'], 'id')
+            );
+            $this->assertSame((int)$seconddelegatedtarget->id, $batchpage0['accounts'][1]['delegateduserid']);
+            $this->assertTrue($batchpage0['accounts'][1]['isdelegated']);
+            $this->assertSame('delegated', $batchpage0['accounts'][1]['outcome']);
+            $this->assertSame(
+                [(int)$activefirst->id, (int)$activesecond->id, (int)$adminrealuser->id],
+                array_column($batchpage0['accounts'][1]['realusers'], 'id')
+            );
+
+            $batchpage1 = get_real_users_for_delegated_accounts::execute($requested, 1, 2);
+            $batchpage1 = external_api::clean_returnvalue(get_real_users_for_delegated_accounts::execute_returns(), $batchpage1);
+            $this->assertSame(4, $batchpage1['total']);
+            $this->assertCount(2, $batchpage1['accounts']);
+            $this->assertSame((int)$notdelegatedtarget->id, $batchpage1['accounts'][0]['delegateduserid']);
+            $this->assertFalse($batchpage1['accounts'][0]['isdelegated']);
+            $this->assertSame('notdelegated', $batchpage1['accounts'][0]['outcome']);
+            $this->assertSame([], $batchpage1['accounts'][0]['realusers']);
+            $this->assertSame((int)$suspendedtarget->id, $batchpage1['accounts'][1]['delegateduserid']);
+            $this->assertFalse($batchpage1['accounts'][1]['isdelegated']);
+            $this->assertSame('notdelegated', $batchpage1['accounts'][1]['outcome']);
+            $this->assertSame([], $batchpage1['accounts'][1]['realusers']);
+
+            // 5. Public integration endpoint is not exposed to browser core/ajax ($ajaxonly = true).
+            $ajaxattempt = external_api::call_external_function(
+                'local_delegateaccount_get_real_users_for_delegated_accounts',
+                ['delegateduserids' => [(int)$target->id]],
+                true
+            );
+            $this->assertTrue($ajaxattempt['error']);
+            $this->assertSame('servicenotavailable', $ajaxattempt['exception']->errorcode);
+
+            $empty = get_real_users_for_delegated_accounts::execute([]);
+            $empty = external_api::clean_returnvalue(get_real_users_for_delegated_accounts::execute_returns(), $empty);
+            $this->assertSame(['total' => 0, 'accounts' => []], $empty);
+        } finally {
+            unset($_POST['sesskey']);
+            $CFG->siteadmins = $originalsiteadmins;
+        }
+    }
+
+    /**
+     * Enforces local/delegateaccount:view, accepts manage fallback, and honours explicit refusal.
+     */
+    public function test_get_real_users_for_delegated_accounts_requires_view_capability(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $caller = $generator->create_user();
+        $viewer = $generator->create_user();
+        $manageruser = $generator->create_user();
+        $prohibitedmanager = $generator->create_user();
+        $target = $generator->create_user();
+
+        $this->grant_capability($viewer, 'local/delegateaccount:view');
+        $this->grant_capability($manageruser, permission::MANAGE_CAPABILITY);
+        $this->grant_capability($prohibitedmanager, permission::MANAGE_CAPABILITY);
+
+        $context = \context_system::instance();
+        $prohibitrole = create_role('Prohibit view role', 'prohibitviewtest', '');
+        assign_capability('local/delegateaccount:view', CAP_PROHIBIT, $prohibitrole, $context->id, true);
+        role_assign($prohibitrole, $prohibitedmanager->id, $context->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $this->setUser($viewer);
+        $allowed = get_real_users_for_delegated_accounts::execute([(int)$target->id]);
+        $this->assertSame(1, $allowed['total']);
+        $this->assertSame('notdelegated', $allowed['accounts'][0]['outcome']);
+
+        $this->setUser($manageruser);
+        $allowedbymanage = get_real_users_for_delegated_accounts::execute([(int)$target->id]);
+        $this->assertSame(1, $allowedbymanage['total']);
+
+        $this->setUser($prohibitedmanager);
+        try {
+            get_real_users_for_delegated_accounts::execute([(int)$target->id]);
+            $this->fail('Expected required_capability_exception when view is prohibited.');
+        } catch (\required_capability_exception $exception) {
+            $this->assertSame('nopermissions', $exception->errorcode);
+        }
+
+        $this->setUser($caller);
+        $this->expectException(\required_capability_exception::class);
+        get_real_users_for_delegated_accounts::execute([(int)$target->id]);
+    }
+
+    /**
+     * A call names at most 1,000 accounts: one more is refused before anything is read.
+     */
+    public function test_get_real_users_for_delegated_accounts_bounds_the_accounts(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        // Control: 1,000 accounts are answered, a page at a time.
+        $result = get_real_users_for_delegated_accounts::execute(range(1, 1000), 0, 10);
+        $this->assertSame(1000, $result['total']);
+        $this->assertCount(10, $result['accounts']);
+
+        $this->expectException(\invalid_parameter_exception::class);
+        get_real_users_for_delegated_accounts::execute(range(1, 1001), 0, 10);
+    }
+
+    /**
+     * Names come back plain and without markup, as the other services return them: & is not escaped twice by the client, and
+     * a tag does not fail the PARAM_TEXT return.
+     */
+    public function test_get_real_users_for_delegated_accounts_returns_plain_names(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('notificationpolicy', manager::NOTIFICATION_NEVER, 'local_delegateaccount');
+        $generator = $this->getDataGenerator();
+        $real = $generator->create_user(['firstname' => 'Ann & <b>Co</b>', 'lastname' => 'Lee']);
+        $target = $generator->create_user();
+        $this->grant_capability($real, 'local/delegateaccount:use');
+        manager::create_delegations([(int)$real->id], [(int)$target->id]);
+
+        $result = external_api::clean_returnvalue(
+            get_real_users_for_delegated_accounts::execute_returns(),
+            get_real_users_for_delegated_accounts::execute([(int)$target->id])
+        );
+
+        $this->assertSame('Ann & Co Lee', $result['accounts'][0]['realusers'][0]['fullname']);
+    }
+
+    /**
+     * Rejects invalid pagination bounds and non-positive target identifiers.
+     */
+    public function test_get_real_users_for_delegated_accounts_validates_pagination_and_ids(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $invalidcalls = [
+            static fn() => get_real_users_for_delegated_accounts::execute([1], -1, 25),
+            static fn() => get_real_users_for_delegated_accounts::execute([1], 0, 0),
+            static fn() => get_real_users_for_delegated_accounts::execute([1], 0, 101),
+            static fn() => get_real_users_for_delegated_accounts::execute([0]),
+            static fn() => get_real_users_for_delegated_accounts::execute([-5]),
+        ];
+        foreach ($invalidcalls as $call) {
+            try {
+                $call();
+                $this->fail('Expected invalid_parameter_exception.');
+            } catch (\invalid_parameter_exception $exception) {
+                $this->assertNotEmpty($exception->getMessage());
+            }
+        }
     }
 
     /**

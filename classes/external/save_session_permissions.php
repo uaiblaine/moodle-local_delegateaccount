@@ -40,6 +40,12 @@ final class save_session_permissions extends list_service {
         return new external_function_parameters([
             'delegationid' => new external_value(PARAM_INT, 'Delegation identifier, or zero for the site.'),
             'changes' => new external_multiple_structure(self::change_structure()),
+            'confirmweaken' => new external_value(
+                PARAM_BOOL,
+                'Whether the person confirmed lifting restrictions of the site for the delegation.',
+                VALUE_DEFAULT,
+                false
+            ),
         ]);
     }
 
@@ -48,12 +54,16 @@ final class save_session_permissions extends list_service {
      *
      * @param int $delegationid Delegation identifier, or zero for the site.
      * @param array $changes Changes of the overrides.
+     * @param bool $confirmweaken Whether the person confirmed lifting restrictions of the site.
      * @return array How many changed, and the overrides the delegation has now.
      */
-    public static function execute(int $delegationid, array $changes): array {
+    public static function execute(int $delegationid, array $changes, bool $confirmweaken = false): array {
         global $DB;
 
-        $params = self::validate_parameters(self::execute_parameters(), compact('delegationid', 'changes'));
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            compact('delegationid', 'changes', 'confirmweaken')
+        );
         $site = $params['delegationid'] === session_capabilities::SITE;
         self::require_manage_permissions(!$site);
         if ($site) {
@@ -68,7 +78,11 @@ final class save_session_permissions extends list_service {
             );
         }
 
-        $changed = session_capabilities::update($params['delegationid'], self::changes_to_map($params['changes']));
+        $map = self::changes_to_map($params['changes']);
+        if (!$site) {
+            self::require_weakening_confirmed($map, $params['confirmweaken']);
+        }
+        $changed = session_capabilities::update($params['delegationid'], $map);
         $overrides = session_capabilities::get_overrides($params['delegationid']);
 
         return [

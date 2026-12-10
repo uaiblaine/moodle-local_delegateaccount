@@ -937,6 +937,113 @@ function ConfirmDialog({ title, message, button, onConfirm, onClose, text, strin
   }, this);
 }
 __name(ConfirmDialog, "ConfirmDialog");
+function WeakenDialog({ message, onConfirm, onClose, text, strings }) {
+  const [understood, setUnderstood] = useState(false);
+  const [error, setError] = useState("");
+  const [working, setWorking] = useState(false);
+  const checkboxid = useId();
+  const confirm = /* @__PURE__ */ __name(async () => {
+    setWorking(true);
+    setError("");
+    try {
+      await onConfirm();
+      onClose();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure?.message ?? failure));
+      setWorking(false);
+    }
+  }, "confirm");
+  return /* @__PURE__ */ jsxDEV(Dialog, { title: text("weaken_title"), size: "md", onClose, initialFocus: "[data-action='cancel']", footer: /* @__PURE__ */ jsxDEV(Fragment, { children: [
+    /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-secondary", "data-action": "cancel", onClick: onClose, children: text("core:cancel") }, void 0, false, {
+      fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+      lineNumber: 739,
+      columnNumber: 9
+    }, this),
+    /* @__PURE__ */ jsxDEV(
+      "button",
+      {
+        type: "button",
+        className: "btn btn-warning",
+        "data-action": "confirm",
+        disabled: !understood || working,
+        onClick: confirm,
+        children: text("weaken_confirm")
+      },
+      void 0,
+      false,
+      {
+        fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+        lineNumber: 740,
+        columnNumber: 9
+      },
+      this
+    )
+  ] }, void 0, true, {
+    fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+    lineNumber: 738,
+    columnNumber: 123
+  }, this), children: [
+    /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-start", children: [
+      /* @__PURE__ */ jsxDEV("span", { className: "icon-box text-warning me-3", children: /* @__PURE__ */ jsxDEV(Icon, { name: "i/warning", strings }, void 0, false, {
+        fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+        lineNumber: 744,
+        columnNumber: 58
+      }, this) }, void 0, false, {
+        fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+        lineNumber: 744,
+        columnNumber: 13
+      }, this),
+      /* @__PURE__ */ jsxDEV("p", { className: "mb-0", children: message }, void 0, false, {
+        fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+        lineNumber: 745,
+        columnNumber: 13
+      }, this)
+    ] }, void 0, true, {
+      fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+      lineNumber: 743,
+      columnNumber: 9
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { className: "form-check mt-3", children: [
+      /* @__PURE__ */ jsxDEV(
+        "input",
+        {
+          className: "form-check-input",
+          type: "checkbox",
+          id: checkboxid,
+          checked: understood,
+          onChange: (event) => setUnderstood(event.target.checked)
+        },
+        void 0,
+        false,
+        {
+          fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+          lineNumber: 748,
+          columnNumber: 13
+        },
+        this
+      ),
+      /* @__PURE__ */ jsxDEV("label", { className: "form-check-label", htmlFor: checkboxid, children: text("weaken_acknowledge") }, void 0, false, {
+        fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+        lineNumber: 750,
+        columnNumber: 13
+      }, this)
+    ] }, void 0, true, {
+      fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+      lineNumber: 747,
+      columnNumber: 9
+    }, this),
+    error && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger mt-3 mb-0", role: "alert", children: error }, void 0, false, {
+      fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+      lineNumber: 752,
+      columnNumber: 19
+    }, this)
+  ] }, void 0, true, {
+    fileName: "public/local/delegateaccount/js/esm/src/components/ui.tsx",
+    lineNumber: 738,
+    columnNumber: 12
+  }, this);
+}
+__name(WeakenDialog, "WeakenDialog");
 const TABLE_MIN = 288;
 const TABLE_ROOM = 24;
 function useFitHeight(box) {
@@ -1019,6 +1126,7 @@ export {
   SelectMenu,
   SkeletonRows,
   SortHeader,
+  WeakenDialog,
   useFitHeight,
   useStableColumns
 };

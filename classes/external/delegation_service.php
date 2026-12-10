@@ -53,6 +53,8 @@ abstract class delegation_service extends external_api {
     /**
      * Validates the pagination parameters of a read endpoint.
      *
+     * The list functions hand perpage to queries where 0 means no limit, so 0 is refused like any other size out of range.
+     *
      * @param int $page Zero-based page number.
      * @param int $perpage Requested page size, from 1 to MAX_PAGE_SIZE.
      * @throws \invalid_parameter_exception When either value is out of range.
@@ -60,6 +62,10 @@ abstract class delegation_service extends external_api {
     protected static function validate_page(int $page, int $perpage): void {
         if ($page < 0 || $perpage < 1 || $perpage > self::MAX_PAGE_SIZE) {
             throw new \invalid_parameter_exception('Page must be non-negative and perpage must be between 1 and 100.');
+        }
+        // The offset is page * perpage: past this it becomes a float, which array_slice() refuses with a TypeError.
+        if ($page > intdiv(PHP_INT_MAX, $perpage)) {
+            throw new \invalid_parameter_exception('Page is too large.');
         }
     }
 

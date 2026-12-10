@@ -220,9 +220,9 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
-     * Prevent leaves an override of a role in a course in place, as Prevent in a role definition does.
+     * Prevent also takes away what an override of a role in a course gives.
      */
-    public function test_prevent_keeps_course_overrides(): void {
+    public function test_prevent_applies_to_course_overrides(): void {
         global $DB;
 
         [$target] = $this->open_session([
@@ -238,8 +238,103 @@ final class session_capabilities_test extends \advanced_testcase {
         reload_all_capabilities();
         session_capabilities::apply();
 
-        $this->assertTrue(has_capability('moodle/course:viewparticipants', $coursecontext));
+        $this->assertFalse(has_capability('moodle/course:viewparticipants', $coursecontext));
         $this->assertFalse(has_capability('mod/forum:replypost', $coursecontext));
+        // Another capability the override gives is not touched.
+        assign_capability('moodle/course:viewhiddenactivities', CAP_ALLOW, $studentrole, $coursecontext->id, true);
+        reload_all_capabilities();
+        session_capabilities::apply();
+        $this->assertTrue(has_capability('moodle/course:viewhiddenactivities', $coursecontext));
+    }
+
+    /**
+     * The overrides stay for the rest of a request in which the account gets a new role, as when it enrols itself.
+     */
+    public function test_overrides_survive_a_role_change_in_the_request(): void {
+        [$target, $delegationid] = $this->open_session();
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        session_capabilities::update($delegationid, [
+            'mod/forum:replypost' => CAP_PREVENT,
+            'mod/forum:startdiscussion' => CAP_PROHIBIT,
+        ]);
+        session_capabilities::apply();
+
+        // Moodle marks the account dirty and reloads its access data at the next check; the overrides come back with it.
+        $this->getDataGenerator()->enrol_user($target->id, $course->id, 'student');
+
+        $this->assertTrue(has_capability('mod/forum:viewdiscussion', $coursecontext));
+        $this->assertFalse(has_capability('mod/forum:replypost', $coursecontext));
+        $this->assertFalse(has_capability('mod/forum:startdiscussion', $coursecontext));
+    }
+
+    /**
+     * An override that cannot be applied after a change of roles ends the session instead of letting the request go on with the
+     * access data core reloaded, which holds neither the always prohibited capabilities nor the Prevents.
+     */
+    public function test_a_failing_refresh_ends_the_session_and_the_request_does_not_keep_the_reloaded_access(): void {
+        global $DB;
+
+        [$target] = $this->open_session();
+        $system = \context_system::instance();
+        $capability = 'moodle/role:assign';
+        $rolea = $this->getDataGenerator()->create_role();
+        $roleb = $this->getDataGenerator()->create_role();
+        assign_capability($capability, CAP_ALLOW, $rolea, $system->id);
+        assign_capability($capability, CAP_ALLOW, $roleb, $system->id);
+        $same = $this->getDataGenerator()->create_user();
+        role_assign($rolea, $same->id, $system->id);
+
+        // Control: without a failure the session stays and the capability the roles grant is still prohibited.
+        role_assign($rolea, $target->id, $system->id);
+        $this->assertTrue(has_capability($capability, $system, $same));
+        $this->assertTrue(\core\session\manager::is_loggedinas());
+        $this->assertFalse(has_capability($capability, $system));
+
+        // The overrides cannot be read: the cache holds an older revision and the table is not there.
+        set_config(session_capabilities::REVISION, random_string(20), 'local_delegateaccount');
+        $dbman = $DB->get_manager();
+        $dbman->rename_table(new \xmldb_table(session_capabilities::TABLE), 'local_delegateaccount_gone');
+        $caught = null;
+        try {
+            role_assign($roleb, $target->id, $system->id);
+        } catch (\Error $error) {
+            $caught = $error;
+        } finally {
+            $dbman->rename_table(new \xmldb_table('local_delegateaccount_gone'), session_capabilities::TABLE);
+        }
+
+        $this->assertDebuggingCalled();
+        $this->assertNotNull($caught, 'The request went on after the overrides could not be applied.');
+        $this->assertFalse(\core\session\manager::is_loggedinas());
+        $this->assertFalse(isloggedin());
+        $this->assertFalse(has_capability($capability, $system));
+    }
+
+    /**
+     * A change that leaves a delegation less restricted than the site is found: an Allow over a site Prevent. A change a site
+     * Prohibit or ALWAYS_PROHIBITED outranks lifts nothing and is not reported.
+     */
+    public function test_get_weakened(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        session_capabilities::update(0, [
+            'moodle/course:update' => CAP_PREVENT,
+            'moodle/user:viewalldetails' => CAP_PROHIBIT,
+            'moodle/user:changeownpassword' => CAP_PREVENT,
+        ]);
+
+        $this->assertSame([], session_capabilities::get_weakened([
+            'moodle/course:update' => CAP_PROHIBIT,
+            'moodle/user:viewalldetails' => CAP_ALLOW,
+            'moodle/user:changeownpassword' => CAP_ALLOW,
+            'moodle/user:update' => CAP_ALLOW,
+        ]));
+        $this->assertSame(['moodle/course:update'], session_capabilities::get_weakened([
+            'moodle/course:update' => CAP_ALLOW,
+            'moodle/user:viewalldetails' => CAP_PREVENT,
+        ]));
+        $this->assertSame([], session_capabilities::get_weakened(['moodle/course:update' => CAP_INHERIT]));
     }
 
     /**
@@ -648,6 +743,152 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
+     * The authorised user enters a course the account is enrolled in, though they are not enrolled in it themselves.
+     */
+    public function test_real_user_enters_the_courses_of_the_account(): void {
+        [$target, , $real] = $this->open_session();
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        $this->getDataGenerator()->enrol_user($target->id, $course->id, 'student');
+        // The next request loads the access data of the account with the enrolment.
+        reload_all_capabilities();
+        session_capabilities::apply();
+
+        $this->assertTrue(is_viewing($coursecontext, $real->id));
+        // Moodle checks the person behind the session and then the account.
+        require_login($course, false, null, false, true);
+        $this->assertFalse(is_siteadmin($real->id));
+        // The account itself gets nothing from it.
+        $this->assertFalse(is_viewing($coursecontext, $target->id));
+    }
+
+    /**
+     * The authorised user does not enter a course the account cannot enter.
+     */
+    public function test_real_user_does_not_enter_other_courses(): void {
+        [, , $real] = $this->open_session();
+        $course = $this->getDataGenerator()->create_course();
+        session_capabilities::apply();
+
+        $this->assertTrue(is_viewing(\context_course::instance($course->id), $real->id));
+        $this->expectException(\require_login_exception::class);
+        require_login($course, false, null, false, true);
+    }
+
+    /**
+     * With the setting disabled, Moodle keeps the authorised user out of the courses they could not enter themselves.
+     */
+    public function test_real_user_course_access_can_be_disabled(): void {
+        [$target, , $real] = $this->open_session();
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($target->id, $course->id, 'student');
+        set_config('realusercourseaccess', 0, 'local_delegateaccount');
+        reload_all_capabilities();
+        session_capabilities::apply();
+
+        $this->assertFalse(session_capabilities::real_user_course_access_enabled());
+        $this->assertFalse(is_viewing(\context_course::instance($course->id), $real->id));
+        $this->expectException(\require_login_exception::class);
+        $this->expectExceptionMessage('Invalid course login-as access');
+        require_login($course, false, null, false, true);
+    }
+
+    /**
+     * Nothing is stored: in a request outside a delegated session the authorised user only has their own permissions.
+     */
+    public function test_real_user_keeps_own_permissions_outside_the_session(): void {
+        [, , $real] = $this->open_session();
+        $coursecontext = \context_course::instance($this->getDataGenerator()->create_course()->id);
+        session_capabilities::apply();
+        $this->assertTrue(is_viewing($coursecontext, $real->id));
+
+        // A new request of the authorised user, logged in normally.
+        \core\session\manager::init_empty_session();
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->setUser($real);
+        session_capabilities::apply();
+
+        $this->assertFalse(is_viewing($coursecontext, $real->id));
+        $this->assertFalse(has_capability('moodle/course:view', \context_system::instance(), $real->id));
+    }
+
+    /**
+     * A course of the account is still listed in its courses, but what the session takes away is refused inside it.
+     *
+     * Lists such as My courses read the roles in the database and do not see the overrides of the session;
+     * what keeps the session safe is that every page checks the capability before it does anything.
+     */
+    public function test_course_lists_do_not_open_what_the_session_takes_away(): void {
+        [$target, $delegationid] = $this->open_session();
+        $course = $this->getDataGenerator()->create_course();
+        $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id]);
+        $this->getDataGenerator()->enrol_user($target->id, $course->id, 'student');
+        $cm = get_coursemodule_from_instance('forum', $forum->id, $course->id);
+        $modulecontext = \context_module::instance($cm->id);
+        session_capabilities::update($delegationid, [
+            'mod/forum:viewdiscussion' => CAP_PROHIBIT,
+            'moodle/course:viewparticipants' => CAP_PREVENT,
+        ]);
+        reload_all_capabilities();
+        session_capabilities::apply();
+
+        // The course is listed and the account enters it as before.
+        $this->assertArrayHasKey($course->id, enrol_get_my_courses());
+        require_login($course, false, $cm, false, true);
+        // Inside it, what the session takes away is refused.
+        $this->assertFalse(has_capability('mod/forum:viewdiscussion', $modulecontext));
+        $this->assertFalse(has_capability('moodle/course:viewparticipants', \context_course::instance($course->id)));
+        $this->expectException(\required_capability_exception::class);
+        require_capability('mod/forum:viewdiscussion', $modulecontext);
+    }
+
+    /**
+     * Lists of people that read the roles in the database still count the account, but the account cannot act.
+     */
+    public function test_people_lists_do_not_see_the_session(): void {
+        [$target, $delegationid] = $this->open_session();
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        $this->getDataGenerator()->enrol_user($target->id, $course->id, 'editingteacher');
+        session_capabilities::update($delegationid, ['moodle/grade:viewall' => CAP_PROHIBIT]);
+        reload_all_capabilities();
+        session_capabilities::apply();
+
+        // The list of graders is built from the roles, so the account is still in it.
+        $this->assertArrayHasKey($target->id, get_users_by_capability($coursecontext, 'moodle/grade:viewall', 'u.id'));
+        // The account itself cannot open the grades of everyone.
+        $this->assertFalse(has_capability('moodle/grade:viewall', $coursecontext));
+        $this->expectException(\required_capability_exception::class);
+        require_capability('moodle/grade:viewall', $coursecontext);
+    }
+
+    /**
+     * What the session allows works when the account opens the course, even if no list shows it. The Allow is written by
+     * the administrator before the session opens, since inside it the real person is no administrator.
+     */
+    public function test_session_allow_opens_a_hidden_course(): void {
+        [$target] = $this->open_session();
+        $course = $this->getDataGenerator()->create_course(['visible' => 0]);
+        $this->getDataGenerator()->enrol_user($target->id, $course->id, 'student');
+        reload_all_capabilities();
+        session_capabilities::apply();
+
+        try {
+            require_login($course, false, null, false, true);
+            $this->fail('A student cannot enter a hidden course.');
+        } catch (\require_login_exception $exception) {
+            $this->assertStringContainsString('hidden', $exception->getMessage());
+        }
+
+        [$target] = $this->open_session(['moodle/course:viewhiddencourses' => CAP_ALLOW]);
+        $this->getDataGenerator()->enrol_user($target->id, $course->id, 'student');
+        reload_all_capabilities();
+        session_capabilities::apply();
+        require_login($course, false, null, false, true);
+        $this->assertTrue(has_capability('moodle/course:viewhiddencourses', \context_course::instance($course->id)));
+    }
+
+    /**
      * Every change is logged; an update that changes nothing logs no event.
      */
     public function test_events(): void {
@@ -888,5 +1129,24 @@ final class session_capabilities_test extends \advanced_testcase {
         $this->assertSame(0, session_capabilities::copy($sourceid, [$id], true));
         $this->assertSame($before, session_capabilities::get_overrides($id));
         $this->assertNotEmpty($before);
+    }
+
+    /**
+     * A renewal decides who may carry an Allow from the real person: an administrator renewing from inside a Log in as
+     * session still carries it, although the account the session shows is not an administrator.
+     */
+    public function test_carry_over_asks_the_real_person(): void {
+        [, $sourceid] = $this->create_delegation();
+        [, $targetid] = $this->create_delegation();
+        $overrides = ['moodle/course:update' => CAP_ALLOW, 'moodle/user:viewalldetails' => CAP_PROHIBIT];
+        session_capabilities::update($sourceid, $overrides);
+        $account = $this->getDataGenerator()->create_user();
+
+        \core\session\manager::loginas((int)$account->id, \context_system::instance());
+        $this->assertFalse(is_siteadmin());
+        $this->assertTrue(is_siteadmin((int)\core\session\manager::get_realuser()->id));
+
+        $this->assertSame(2, session_capabilities::carry_over($sourceid, $targetid));
+        $this->assertSame($overrides, session_capabilities::get_overrides($targetid));
     }
 }

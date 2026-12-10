@@ -22,6 +22,7 @@ use core_external\external_value;
 use local_delegateaccount\local\listing;
 use local_delegateaccount\manager;
 use local_delegateaccount\permission;
+use local_delegateaccount\session_capabilities;
 
 /**
  * What the web services of the screens share: the structures of a person, of a list and of a selection.
@@ -36,21 +37,6 @@ use local_delegateaccount\permission;
 abstract class list_service extends delegation_service {
     /** Capability that lets a person change the permission overrides of delegated sessions. */
     public const MANAGE_PERMISSIONS = 'local/delegateaccount:managepermissions';
-
-    /**
-     * Validates the page of a list: a page from 0, and 1 to 100 rows per page.
-     *
-     * The list functions hand perpage to queries where 0 means no limit, so 0 is refused like any other size out of range.
-     *
-     * @param int $page Zero-based page number.
-     * @param int $perpage Rows per page, from 1 to MAX_PAGE_SIZE.
-     * @throws \invalid_parameter_exception When either value is out of range.
-     */
-    protected static function validate_page(int $page, int $perpage): void {
-        if ($page < 0 || $perpage < 1 || $perpage > self::MAX_PAGE_SIZE) {
-            throw new \invalid_parameter_exception('Page must be non-negative and perpage must be between 1 and 100.');
-        }
-    }
 
     /**
      * A person, as exporter::user() describes them.
@@ -216,6 +202,26 @@ abstract class list_service extends delegation_service {
         }
 
         return $map;
+    }
+
+    /**
+     * Stops a change that would make a delegation less restricted than the site, unless the person confirmed it.
+     *
+     * Which changes lift a restriction is decided by {@see session_capabilities::get_weakened()}: an Allow over a Prevent of
+     * the site, since a site Prohibit holds whatever a delegation says.
+     *
+     * @param array $changes Permissions by capability, as they will be set on the delegations.
+     * @param bool $confirmed Whether the person confirmed it.
+     * @throws \moodle_exception error_weakensite, naming the capabilities, when it is not confirmed.
+     */
+    protected static function require_weakening_confirmed(array $changes, bool $confirmed): void {
+        if ($confirmed) {
+            return;
+        }
+        $weakened = session_capabilities::get_weakened($changes);
+        if ($weakened) {
+            throw new \moodle_exception('error_weakensite', 'local_delegateaccount', '', s(implode(', ', $weakened)));
+        }
     }
 
     /**

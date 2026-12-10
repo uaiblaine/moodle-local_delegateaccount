@@ -11,10 +11,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {useEffect, useMemo, useState} from 'react';
-import {Dialog, Icon, SearchBox, Segmented} from './components/ui';
+import {Dialog, Icon, SearchBox, Segmented, WeakenDialog} from './components/ui';
 import {useDebounced} from './hooks/useList';
 import {useText} from './engine/text';
-import {describeError, toast} from './engine/moodle';
+import {describeError, needsWeakenConfirmation, toast} from './engine/moodle';
 import {ALLOW, INHERIT, PREVENT, PROHIBIT, matches, words} from './engine/capabilities';
 import {getDelegationIds, getDelegationList, getPermissions, updatePermissions} from './services/api';
 import type {Capability, DelegationRow, Selection, Strings} from './types';
@@ -134,6 +134,7 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
     const [replace, setReplace] = useState(false);
     const [error, setError] = useState('');
     const [working, setWorking] = useState(false);
+    const [weaken, setWeaken] = useState('');
 
     useEffect(() => {
         // The catalogue comes with any delegation, which needs only the right to view them; the site's own needs site:config.
@@ -169,21 +170,31 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
         return next;
     });
 
+    const send = async(confirmweaken: boolean): Promise<void> => {
+        const result = mode === 'copy' && source
+            ? await updatePermissions({selection, copyfrom: source.id, replace, confirmweaken})
+            : await updatePermissions({
+                selection,
+                changes: Array.from(changes, ([capability, permission]) => ({capability, permission})),
+                confirmweaken,
+            });
+        onClose();
+        await toast(text('bulk_applied', result.count));
+        onApplied();
+    };
+
     const apply = async(): Promise<void> => {
         setWorking(true);
         setError('');
         try {
-            const result = mode === 'copy' && source
-                ? await updatePermissions({selection, copyfrom: source.id, replace})
-                : await updatePermissions({
-                    selection,
-                    changes: Array.from(changes, ([capability, permission]) => ({capability, permission})),
-                });
-            onClose();
-            await toast(text('bulk_applied', result.count));
-            onApplied();
+            await send(false);
         } catch (failure) {
-            setError(describeError(failure));
+            // Lifting a restriction of the site is only applied once the person confirms it a second time.
+            if (needsWeakenConfirmation(failure)) {
+                setWeaken(describeError(failure));
+            } else {
+                setError(describeError(failure));
+            }
             setWorking(false);
         }
     };
@@ -279,5 +290,7 @@ export function BulkPermissions({selection, count, onClose, onApplied, strings}:
             </div>}
             {error && <div className="alert alert-danger mt-3 mb-0" role="alert">{error}</div>}
         </div>
+        {weaken && <WeakenDialog message={weaken} text={text} strings={strings} onClose={() => setWeaken('')}
+            onConfirm={() => send(true)} />}
     </Dialog>;
 }
