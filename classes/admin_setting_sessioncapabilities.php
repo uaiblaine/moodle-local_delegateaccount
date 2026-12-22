@@ -27,7 +27,7 @@ use local_delegateaccount\output\permission_editor;
  *
  * @package    local_delegateaccount
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class admin_setting_sessioncapabilities extends \admin_setting {
     /**
@@ -71,6 +71,10 @@ class admin_setting_sessioncapabilities extends \admin_setting {
     public function output_html($data, $query = '') {
         global $OUTPUT;
 
-        return $OUTPUT->container($OUTPUT->render(new permission_editor(session_capabilities::SITE)), '', 'admin-' . $this->name);
+        return $OUTPUT->container(
+            (new permission_editor(session_capabilities::SITE))->html($OUTPUT),
+            '',
+            'admin-' . $this->name
+        );
     }
 }

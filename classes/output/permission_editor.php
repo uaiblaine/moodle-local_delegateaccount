@@ -26,7 +26,7 @@ use local_delegateaccount\session_capabilities;
  *
  * @package    local_delegateaccount
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class permission_editor extends component {
     /**
@@ -41,10 +41,9 @@ class permission_editor extends component {
         // Moodle gives a site administrator every capability, whatever the overrides say: the editor says so.
         $delegateduserid = $site ? false : $DB->get_field('local_delegateaccount', 'delegateduserid', ['id' => $delegationid]);
         parent::__construct('PermissionEditor', [
-            'id' => 'lda-permissions-' . random_string(10),
             'delegationid' => $delegationid,
             'site' => $site,
             'targetisadmin' => $delegateduserid !== false && is_siteadmin((int)$delegateduserid),
-        ]);
+        ], true, page::editor_skeleton());
     }
 }

@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,17 +12,19 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount\hook;
+
+use local_delegateaccount\environment;
+use local_delegateaccount\manager;
 
 /**
  * Adds a link to the page of delegated accounts to the user menu, for a user who has one.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class extend_user_menu {
     /**
@@ -33,19 +35,23 @@ final class extend_user_menu {
     public static function execute(\core_user\hook\extend_user_menu $hook): void {
         global $USER;
 
-        if (!isloggedin() || isguestuser() || \core\session\manager::is_loggedinas()) {
-            return;
-        }
-
-        // Moodle runs the hooks of a plugin that is on disk but not installed yet, when the capability does not exist.
         if (
-            !get_capability_info('local/delegateaccount:use') ||
+            !environment::ready() ||
+            !isloggedin() ||
+            isguestuser() ||
+            \core\session\manager::is_loggedinas() ||
             !has_capability('local/delegateaccount:use', \context_system::instance())
         ) {
             return;
         }
 
-        if (!\local_delegateaccount\manager::get_delegated_accounts_for_user((int)$USER->id, 1)) {
+        try {
+            if (!manager::get_delegated_accounts_for_user((int)$USER->id, 1)) {
+                return;
+            }
+        } catch (\dml_exception $exception) {
+            // The menu never takes the page down.
+            debugging('Delegated accounts of the user menu not read: ' . $exception->getMessage(), DEBUG_DEVELOPER);
             return;
         }
 

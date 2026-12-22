@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount;
 
@@ -24,7 +24,7 @@ use local_delegateaccount\external\create_delegations;
  * @package    local_delegateaccount
  * @category   test
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\notification_manager::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\manager::class)]
@@ -97,16 +97,16 @@ final class notification_test extends \advanced_testcase {
 
         $this->assertCount(2, $messages);
         foreach ($messages as $message) {
-            $this->assertSame('Delegated account access granted', $message->subject);
+            $this->assertSame('PHPUnit test site: Delegated account access granted', $message->subject);
         }
 
-        $authorised = $messages[(int)$this->realuser->id]->fullmessagehtml;
-        $this->assertStringContainsString('Hello Ada Authorised,', $authorised);
-        $this->assertStringContainsString('You can now access the account of Tom Target', $authorised);
+        $authorised = $this->text($messages[(int)$this->realuser->id]);
+        $this->assertStringContainsString('Dear Ada Authorised,', $authorised);
+        $this->assertStringContainsString('you have been granted delegated access to the account of Tom Target', $authorised);
 
-        $target = $messages[(int)$this->target->id]->fullmessagehtml;
-        $this->assertStringContainsString('Hello Tom Target,', $target);
-        $this->assertStringContainsString('Ada Authorised can now access your account', $target);
+        $target = $this->text($messages[(int)$this->target->id]);
+        $this->assertStringContainsString('Dear Tom Target,', $target);
+        $this->assertStringContainsString('Ada Authorised has been granted delegated access to your account', $target);
     }
 
     /**
@@ -120,16 +120,16 @@ final class notification_test extends \advanced_testcase {
 
         $this->assertCount(2, $messages);
         foreach ($messages as $message) {
-            $this->assertSame('Delegated account access revoked', $message->subject);
+            $this->assertSame('PHPUnit test site: Delegated account access revoked', $message->subject);
             $this->assertStringNotContainsString('granted', $message->fullmessagehtml);
         }
         $this->assertStringContainsString(
-            'You can no longer access the account of Tom Target',
-            $messages[(int)$this->realuser->id]->fullmessagehtml
+            'your delegated access to the account of Tom Target',
+            $this->text($messages[(int)$this->realuser->id])
         );
         $this->assertStringContainsString(
-            'Ada Authorised can no longer access your account',
-            $messages[(int)$this->target->id]->fullmessagehtml
+            'Ada Authorised no longer has delegated access to your account',
+            $this->text($messages[(int)$this->target->id])
         );
     }
 
@@ -137,8 +137,8 @@ final class notification_test extends \advanced_testcase {
      * The subject and message configured for granted access in the recipient's language replace the built-in ones.
      */
     public function test_custom_granted_subject_and_message_for_the_recipient_language(): void {
-        set_config('notificationsubject_granted_en', 'Custom subject', 'local_delegateaccount');
-        set_config('notificationtemplate_granted_en', '<p>Custom message for {$a->delegateduser}</p>', 'local_delegateaccount');
+        $this->set_message('notificationsubject', 'granted', 'en', 'Custom subject');
+        $this->set_message('notificationtemplate', 'granted', 'en', '<p>Custom message for {$a->delegateduser}</p>');
 
         $sink = $this->redirectMessages();
         $id = $this->create_delegation();
@@ -151,7 +151,7 @@ final class notification_test extends \advanced_testcase {
         $sink->clear();
         manager::revoke_delegations([$id]);
         foreach ($sink->get_messages() as $message) {
-            $this->assertSame('Delegated account access revoked', $message->subject);
+            $this->assertSame('PHPUnit test site: Delegated account access revoked', $message->subject);
             $this->assertStringNotContainsString('Custom message', $message->fullmessagehtml);
         }
     }
@@ -163,8 +163,8 @@ final class notification_test extends \advanced_testcase {
         global $DB;
 
         $this->install_language('es');
-        set_config('notificationsubject_revoked_es', 'Acceso revocado', 'local_delegateaccount');
-        set_config('notificationtemplate_revoked_es', '<p>{$a->authoriseduser} ya no accede</p>', 'local_delegateaccount');
+        $this->set_message('notificationsubject', 'revoked', 'es', 'Acceso revocado');
+        $this->set_message('notificationtemplate', 'revoked', 'es', '<p>{$a->authoriseduser} ya no accede</p>');
         $DB->set_field('user', 'lang', 'es', ['id' => $this->target->id]);
 
         $id = $this->create_delegation();
@@ -173,11 +173,11 @@ final class notification_test extends \advanced_testcase {
         $messages = $this->index_by_recipient($sink->get_messages());
 
         $this->assertSame('Acceso revocado', $messages[(int)$this->target->id]->subject);
-        $this->assertStringContainsString('Ada Authorised ya no accede', $messages[(int)$this->target->id]->fullmessagehtml);
-        $this->assertSame('Delegated account access revoked', $messages[(int)$this->realuser->id]->subject);
+        $this->assertStringContainsString('Ada Authorised ya no accede', $this->text($messages[(int)$this->target->id]));
+        $this->assertSame('PHPUnit test site: Delegated account access revoked', $messages[(int)$this->realuser->id]->subject);
         $this->assertStringContainsString(
-            'You can no longer access the account of Tom Target',
-            $messages[(int)$this->realuser->id]->fullmessagehtml
+            'your delegated access to the account of Tom Target',
+            $this->text($messages[(int)$this->realuser->id])
         );
     }
 
@@ -187,8 +187,8 @@ final class notification_test extends \advanced_testcase {
     public function test_site_language_is_used_when_profile_language_is_unavailable(): void {
         global $DB;
 
-        set_config('notificationsubject_granted_en', 'Site language subject', 'local_delegateaccount');
-        set_config('notificationsubject_granted_fr', 'Sujet en français', 'local_delegateaccount');
+        $this->set_message('notificationsubject', 'granted', 'en', 'Site language subject');
+        $this->set_message('notificationsubject', 'granted', 'fr', 'Sujet en français');
         $DB->set_field('user', 'lang', 'fr', ['id' => $this->realuser->id]);
         $DB->set_field('user', 'lang', '', ['id' => $this->target->id]);
 
@@ -214,8 +214,8 @@ final class notification_test extends \advanced_testcase {
         $this->create_delegation();
         $messages = $this->index_by_recipient($sink->get_messages());
 
-        $this->assertStringContainsString('FECHA ', $messages[(int)$this->target->id]->fullmessagehtml);
-        $this->assertStringNotContainsString('FECHA ', $messages[(int)$this->realuser->id]->fullmessagehtml);
+        $this->assertStringContainsString('FECHA ', $this->text($messages[(int)$this->target->id]));
+        $this->assertStringNotContainsString('FECHA ', $this->text($messages[(int)$this->realuser->id]));
         $this->assertSame('en', current_language());
     }
 
@@ -231,8 +231,8 @@ final class notification_test extends \advanced_testcase {
 
         $this->assertSame([(int)$this->realuser->id], array_keys($messages));
         $this->assertStringContainsString(
-            'You can now access the account of Tom Target',
-            $messages[(int)$this->realuser->id]->fullmessagehtml
+            'you have been granted delegated access to the account of Tom Target',
+            $this->text($messages[(int)$this->realuser->id])
         );
 
         $sink->clear();
@@ -252,8 +252,8 @@ final class notification_test extends \advanced_testcase {
 
         $this->assertSame([(int)$this->target->id], array_keys($messages));
         $this->assertStringContainsString(
-            'Ada Authorised can now access your account',
-            $messages[(int)$this->target->id]->fullmessagehtml
+            'Ada Authorised has been granted delegated access to your account',
+            $this->text($messages[(int)$this->target->id])
         );
 
         $sink->clear();
@@ -267,7 +267,7 @@ final class notification_test extends \advanced_testcase {
     public function test_notification_is_sent_without_the_actor(): void {
         global $DB, $USER;
 
-        set_config('notificationtemplate_granted_en', '<p>Granted by [{$a->actor}]</p>', 'local_delegateaccount');
+        $this->set_message('notificationtemplate', 'granted', 'en', '<p>Granted by [{$a->actor}]</p>');
         $id = $this->create_delegation();
         $delegation = $DB->get_record('local_delegateaccount', ['id' => $id], '*', MUST_EXIST);
 
@@ -313,15 +313,15 @@ final class notification_test extends \advanced_testcase {
         foreach ($messages as $message) {
             $this->assertSame((int)$USER->id, (int)$message->useridto);
         }
-        $this->assertSame('[Test: authorised user] Delegated account access revoked', $messages[0]->subject);
+        $this->assertSame('[Test: authorised user] PHPUnit test site: Delegated account access revoked', $messages[0]->subject);
         $this->assertStringContainsString(
-            'You can no longer access the account of Sam Example',
-            $messages[0]->fullmessagehtml
+            'your delegated access to the account of Sam Example',
+            $this->text($messages[0])
         );
-        $this->assertSame('[Test: delegated account] Delegated account access revoked', $messages[1]->subject);
+        $this->assertSame('[Test: delegated account] PHPUnit test site: Delegated account access revoked', $messages[1]->subject);
         $this->assertStringContainsString(
-            'Alex Sample can no longer access your account',
-            $messages[1]->fullmessagehtml
+            'Alex Sample no longer has delegated access to your account',
+            $this->text($messages[1])
         );
     }
 
@@ -331,12 +331,8 @@ final class notification_test extends \advanced_testcase {
     public function test_test_notification_uses_the_saved_message(): void {
         global $USER;
 
-        set_config('notificationsubject_granted_en', 'Custom subject', 'local_delegateaccount');
-        set_config(
-            'notificationtemplate_granted_en',
-            '<p>{$a->authoriseduser} uses {$a->delegateduser}</p>',
-            'local_delegateaccount'
-        );
+        $this->set_message('notificationsubject', 'granted', 'en', 'Custom subject');
+        $this->set_message('notificationtemplate', 'granted', 'en', '<p>{$a->authoriseduser} uses {$a->delegateduser}</p>');
 
         $sink = $this->redirectMessages();
         notification_manager::send_test(notification_manager::ACTION_CREATED, 'en', $USER);
@@ -347,6 +343,91 @@ final class notification_test extends \advanced_testcase {
                 'Alex Sample uses Sam Example',
                 $message->fullmessagehtml
             );
+        }
+    }
+
+    /**
+     * Each recipient has its own subject and message, and subjects take the placeholders of the messages.
+     */
+    public function test_messages_and_subjects_are_set_apart_for_each_recipient(): void {
+        set_config(
+            'notificationsubject_granted_authorised_en',
+            '{$a->sitefullname}: you can use {$a->delegateduser}',
+            'local_delegateaccount'
+        );
+        set_config(
+            'notificationtemplate_granted_target_en',
+            '<p>{$a->recipient}, {$a->authoriseduser} can use your account</p>',
+            'local_delegateaccount'
+        );
+
+        $sink = $this->redirectMessages();
+        $this->create_delegation();
+        $messages = $this->index_by_recipient($sink->get_messages());
+
+        $authorised = $messages[(int)$this->realuser->id];
+        $this->assertSame('PHPUnit test site: you can use Tom Target', $authorised->subject);
+        $this->assertStringContainsString(
+            'you have been granted delegated access to the account of Tom Target',
+            $this->text($authorised)
+        );
+
+        $target = $messages[(int)$this->target->id];
+        $this->assertSame('PHPUnit test site: Delegated account access granted', $target->subject);
+        $this->assertStringContainsString('Tom Target, Ada Authorised can use your account', $this->text($target));
+        $this->assertStringNotContainsString('has been granted', $this->text($target));
+    }
+
+    /**
+     * A subject or message with a placeholder that does not exist is refused.
+     */
+    public function test_unknown_placeholders_are_refused(): void {
+        $subject = new admin_setting_notificationsubject('local_delegateaccount/test', 'Test', '', '');
+        $this->assertTrue($subject->validate('{$a->sitefullname}: {$a->recipient}'));
+        $this->assertIsString($subject->validate('{$a->password}'));
+
+        $template = new admin_setting_notificationtemplate('local_delegateaccount/test', 'Test', '', '');
+        $this->assertTrue($template->validate('<p>{$a->accountsurl}</p>'));
+        $this->assertIsString($template->validate('<p>{$a->password}</p>'));
+    }
+
+    /**
+     * The built-in message links to where each recipient sees the change, and to the notification preferences.
+     */
+    public function test_built_in_message_links_to_the_accounts_and_the_preferences(): void {
+        global $CFG;
+
+        $sink = $this->redirectMessages();
+        $this->create_delegation();
+        $messages = $this->index_by_recipient($sink->get_messages());
+
+        $accounts = $CFG->wwwroot . '/local/delegateaccount/pages/accounts.php';
+        $preferences = $CFG->wwwroot . '/message/notificationpreferences.php';
+        $authorised = $messages[(int)$this->realuser->id]->fullmessagehtml;
+        $this->assertStringContainsString('href="' . $accounts . '"', $authorised);
+        $this->assertStringContainsString('href="' . $preferences . '"', $authorised);
+
+        $target = $messages[(int)$this->target->id]->fullmessagehtml;
+        $this->assertStringNotContainsString($accounts, $target);
+        $this->assertStringContainsString('Go to PHPUnit test site', $target);
+        $this->assertStringContainsString('href="' . $preferences . '"', $target);
+    }
+
+    /**
+     * The email comes from the no-reply address under the name of the site.
+     */
+    public function test_email_sender_is_named_after_the_site(): void {
+        global $CFG;
+
+        $CFG->emailfromvia = EMAIL_VIA_NEVER;
+        $sink = $this->redirectEmails();
+        $this->create_delegation();
+        $emails = $sink->get_messages();
+
+        $this->assertCount(2, $emails);
+        foreach ($emails as $email) {
+            $this->assertMatchesRegularExpression('/^From: "?PHPUnit test site\s*"? </m', $email->header);
+            $this->assertSame('PHPUnit test site: Delegated account access granted', $email->subject);
         }
     }
 
@@ -379,13 +460,13 @@ final class notification_test extends \advanced_testcase {
 
         $this->assertStringContainsString('Tom Target &amp; &lt;Co&gt;', $messages[(int)$this->realuser->id]->fullmessagehtml);
         $message = $messages[(int)$this->target->id];
-        $this->assertStringContainsString('Hello Tom Target &amp; &lt;Co&gt;,', $message->fullmessagehtml);
+        $this->assertStringContainsString('Dear Tom Target &amp; &lt;Co&gt;,', $message->fullmessagehtml);
         $this->assertStringContainsString('on Rock &amp; Roll &lt; Jazz.', $message->fullmessagehtml);
         foreach ($messages as $one) {
             $this->assertStringNotContainsString('&amp;amp;', $one->fullmessagehtml);
             $this->assertStringNotContainsString('&amp;lt;', $one->fullmessagehtml);
         }
-        $this->assertStringContainsString('Hello Tom Target & <Co>,', $message->fullmessage);
+        $this->assertStringContainsString('Dear Tom Target & <Co>,', $message->fullmessage);
         $this->assertStringContainsString('Rock & Roll < Jazz', $message->fullmessage);
     }
 
@@ -395,12 +476,8 @@ final class notification_test extends \advanced_testcase {
     public function test_custom_message_and_subject_are_escaped_once(): void {
         global $DB, $SITE;
 
-        set_config('notificationsubject_granted_en', 'Access & review', 'local_delegateaccount');
-        set_config(
-            'notificationtemplate_granted_en',
-            '<p>{$a->delegateduser} on {$a->sitefullname}</p>',
-            'local_delegateaccount'
-        );
+        $this->set_message('notificationsubject', 'granted', 'en', 'Access & review: {$a->delegateduser}');
+        $this->set_message('notificationtemplate', 'granted', 'en', '<p>{$a->delegateduser} on {$a->sitefullname}</p>');
         $DB->set_field('user', 'lastname', 'Target & <Co>', ['id' => $this->target->id]);
         $SITE->fullname = 'Rock & Roll < Jazz';
         $sink = $this->redirectMessages();
@@ -408,7 +485,7 @@ final class notification_test extends \advanced_testcase {
 
         $this->assertCount(2, $sink->get_messages());
         foreach ($sink->get_messages() as $message) {
-            $this->assertSame('Access & review', $message->subject);
+            $this->assertSame('Access & review: Tom Target & <Co>', $message->subject);
             $this->assertStringContainsString(
                 'Tom Target &amp; &lt;Co&gt; on Rock &amp; Roll &lt; Jazz',
                 $message->fullmessagehtml
@@ -465,5 +542,30 @@ final class notification_test extends \advanced_testcase {
         }
 
         return $indexed;
+    }
+
+    /**
+     * Saves a subject or message for both recipients of an action, as the settings of earlier versions did.
+     *
+     * @param string $type Either 'notificationsubject' or 'notificationtemplate'.
+     * @param string $action Either 'granted' or 'revoked'.
+     * @param string $language Language code.
+     * @param string $value Subject or message.
+     */
+    private function set_message(string $type, string $action, string $language, string $value): void {
+        foreach ([notification_manager::AUDIENCE_AUTHORISED, notification_manager::AUDIENCE_TARGET] as $audience) {
+            $name = notification_manager::get_setting_name($type, $action, $audience, $language);
+            set_config($name, $value, 'local_delegateaccount');
+        }
+    }
+
+    /**
+     * Returns the text of a message without its markup.
+     *
+     * @param \stdClass $message Captured message.
+     * @return string Text of the HTML message.
+     */
+    private function text(\stdClass $message): string {
+        return html_entity_decode(strip_tags($message->fullmessagehtml), ENT_QUOTES, 'UTF-8');
     }
 }

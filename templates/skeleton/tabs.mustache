@@ -1,0 +1,41 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_delegateaccount/skeleton/tabs
+
+    The tabs of the management page while the scripts of the page are read: the names of the tabs, what the open one
+    is for, and the skeleton of its list, already drawn. The React component local_delegateaccount/ManageTabs draws itself in its place.
+
+    @copyright  2026 Didactika.org
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {
+        "tabs": [{"label": "Authorised users", "active": true}, {"label": "All delegations", "active": false}],
+        "description": "Everyone who may use delegated accounts.",
+        "list": "<div data-region=\"skeleton\" aria-hidden=\"true\"><span class=\"placeholder\"></span></div>"
+    }
+}}
+<div class="d-grid gap-3" data-region="skeleton" aria-hidden="true">
+    <ul class="nav nav-tabs">
+        {{#tabs}}
+            <li class="nav-item"><span class="nav-link{{#active}} active{{/active}}"><span>{{label}}</span></span></li>
+        {{/tabs}}
+    </ul>
+    <p class="text-muted mb-0">{{description}}</p>
+    {{{list}}}
+</div>

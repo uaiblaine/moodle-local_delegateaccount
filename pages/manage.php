@@ -18,9 +18,8 @@
  * Management page of delegated accounts: the people who may use them, the ones who lost the permission, and every delegation.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../../config.php');
@@ -70,7 +69,8 @@ foreach (
             default => get_string('all_delegations_description', 'local_delegateaccount'),
         },
         'helpicon' => $key === listing::SCOPE_AUTHORISED ? manager::get_role_setup_help_icon() : '',
-        'list' => $key === 'delegations' ? page::delegation_list(0, 'lda-delegations') : page::people_list($key, 'lda-people'),
+        'people' => $key === 'delegations' ? null : page::people_list($key),
+        'delegations' => $key === 'delegations' ? page::delegation_list(0) : null,
     ];
 }
 
@@ -79,11 +79,9 @@ $context = [
     'settingsurl' => has_capability('moodle/site:config', context_system::instance())
         ? (new moodle_url('/admin/settings.php', ['section' => 'local_delegateaccount_settings']))->out(false)
         : '',
-    'tabs' => $tabs,
+    'lists' => page::manage_tabs($tabs),
 ];
-
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/manage/page', $context);
-echo page::tab_scroll();
 echo $OUTPUT->footer();

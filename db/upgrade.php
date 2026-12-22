@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,15 +12,14 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Upgrade steps for the local_delegateaccount plugin.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 /**
@@ -202,6 +201,79 @@ function xmldb_local_delegateaccount_upgrade(int $oldversion): bool {
         }
 
         upgrade_plugin_savepoint(true, 2026121101, 'local', 'delegateaccount');
+    }
+
+    // The steps below are upstream's 2026121004, 2026121005 and 2026121007: this line was already past those numbers. A site that
+    // comes from upstream may have run them, so each one finds nothing left to do there.
+    if ($oldversion < 2026122101) {
+        // The subject and message of each action are now set apart for the authorised user and for the delegated account. A
+        // subject or message saved before goes to both, as both received it until now.
+        foreach (['granted', 'revoked'] as $action) {
+            foreach (['notificationsubject', 'notificationtemplate'] as $type) {
+                $prefix = $type . '_' . $action . '_';
+                foreach ((array)get_config('local_delegateaccount') as $name => $value) {
+                    if (strpos($name, $prefix) !== 0) {
+                        continue;
+                    }
+                    $language = substr($name, strlen($prefix));
+                    if (!preg_match('/^[a-z0-9_]+$/', $language) || preg_match('/^(authorised|target)_/', $language)) {
+                        continue;
+                    }
+                    foreach (['authorised', 'target'] as $audience) {
+                        $newname = $type . '_' . $action . '_' . $audience . '_' . $language;
+                        if ((string)get_config('local_delegateaccount', $newname) === '') {
+                            set_config($newname, $value, 'local_delegateaccount');
+                        }
+                    }
+                    unset_config($name, 'local_delegateaccount');
+                }
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026122101, 'local', 'delegateaccount');
+    }
+
+    if ($oldversion < 2026122102) {
+        // The menus of the Messages tab only filter the page: upstream 1.3.6 saved what they chose. The setting
+        // realusercourseaccess, which upstream's step deletes, is kept on this line.
+        unset_config('messagevariant', 'local_delegateaccount');
+        unset_config('messagelanguage', 'local_delegateaccount');
+
+        upgrade_plugin_savepoint(true, 2026122102, 'local', 'delegateaccount');
+    }
+
+    if ($oldversion < 2026122103) {
+        // When each delegation was last used is now kept with it, so that the lists can be sorted by it.
+        $table = new xmldb_table('local_delegateaccount');
+        $field = new xmldb_field('timelastused', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timenotified');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('timelastused', XMLDB_INDEX_NOTUNIQUE, ['timelastused']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Until now it was read from the standard log of the site, which still knows the last use of each one. What
+        // the new field already holds is kept.
+        if ($dbman->table_exists('logstore_standard_log')) {
+            $DB->execute(
+                "UPDATE {local_delegateaccount}
+                    SET timelastused = COALESCE((
+                        SELECT MAX(l.timecreated)
+                          FROM {logstore_standard_log} l
+                         WHERE l.userid = {local_delegateaccount}.delegateduserid
+                           AND l.realuserid = {local_delegateaccount}.realuserid
+                           AND l.anonymous = 0
+                           AND l.timecreated >= {local_delegateaccount}.timestart
+                           AND ({local_delegateaccount}.timeend = 0 OR l.timecreated < {local_delegateaccount}.timeend)
+                           AND ({local_delegateaccount}.timerevoked = 0 OR l.timecreated < {local_delegateaccount}.timerevoked)
+                    ), 0)
+                  WHERE timelastused = 0"
+            );
+        }
+
+        upgrade_plugin_savepoint(true, 2026122103, 'local', 'delegateaccount');
     }
 
     return true;

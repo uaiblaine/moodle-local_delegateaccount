@@ -1,5 +1,5 @@
 {{!
-    This file is part of Moodle - http://moodle.org/
+    This file is part of Moodle - https://moodle.org/
 
     Moodle is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -12,50 +12,30 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
     @template local_delegateaccount/manage/page
 
-    The management page: what it is for and its main action, the tabs of the people who may use delegations, of the ones
-    who lost the permission and of every delegation, and the list of the open tab.
+    The management page: what it is for, its main action and the link to the settings. The React component
+    local_delegateaccount/ManageTabs draws the tabs of the people who may use delegations, of the ones who lost the
+    permission and of every delegation, with the list of the open one.
 
     @copyright  2026 Didactika.org
-    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
     {
-        "cancreate": true,
         "settingsurl": "https://moodle.example/admin/settings.php?section=local_delegateaccount_settings",
-        "helpicon": "",
-        "tabs": [
-            {
-                "key": "authorised",
-                "label": "Authorised users",
-                "url": "https://moodle.example/local/delegateaccount/pages/manage.php",
-                "active": true,
-                "description": "All active users who currently have permission to use delegated accounts.",
-                "helpicon": "",
-                "list": "<div></div>"
-            },
-            {
-                "key": "delegations",
-                "label": "All delegations",
-                "url": "https://moodle.example/local/delegateaccount/pages/manage.php?tab=delegations",
-                "active": false,
-                "description": "Every delegation of the site.",
-                "helpicon": "",
-                "list": "<div></div>"
-            }
-        ],
-        "create": "<button type=\"button\" class=\"btn btn-primary\">Create</button>"
+        "create": "<button type=\"button\" class=\"btn btn-primary\">Create delegations</button>",
+        "lists": "<div>The tabs and their lists</div>"
     }
 }}
 <div class="local-delegateaccount" data-region="lda-manage">
-    <header class="d-grid gap-3 pb-3 border-bottom">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <header data-region="page-header" class="d-flex flex-column gap-3 pb-3 border-bottom">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
-                <span class="icon-box">{{#pix}}i/switch, core{{/pix}}</span>
+                <span class="icon-box p-3">{{#pix}}i/switch, core{{/pix}}</span>
                 <p class="text-muted mb-0">{{#str}}manage_accounts_subtitle, local_delegateaccount{{/str}}</p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -66,61 +46,5 @@
             </div>
         </div>
     </header>
-    <nav aria-label="{{#str}}manage_accounts, local_delegateaccount{{/str}}">
-        <ul class="nav nav-tabs" role="tablist">
-            {{#tabs}}
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link{{#active}} active{{/active}}" href="{{url}}" role="tab" data-tab="{{key}}" aria-controls="lda-tabpanel"
-                        aria-selected="{{#active}}true{{/active}}{{^active}}false{{/active}}">{{label}}</a>
-                </li>
-            {{/tabs}}
-        </ul>
-    </nav>
-    <div id="lda-tabpanel" class="local-delegateaccount" role="tabpanel" data-region="tabpanel">
-        {{#tabs}}{{#active}}
-            <p class="text-muted mb-0">{{description}} {{{helpicon}}}</p>
-            {{{list}}}
-        {{/active}}{{/tabs}}
-    </div>
-    {{#tabs}}
-        <template data-tab-panel="{{key}}">
-            <p class="text-muted mb-0">{{description}} {{{helpicon}}}</p>
-            {{{list}}}
-        </template>
-    {{/tabs}}
+    {{{lists}}}
 </div>
-{{#js}}
-(function() {
-    var root = document.querySelector('[data-region="lda-manage"]');
-    var panel = root.querySelector('[data-region="tabpanel"]');
-    // The query parameters the lists keep in the address (see hooks/useList.ts): a switch drops them, so the list of the new
-    // tab does not start from the filters of the old one.
-    var keys = ['search', 'status', 'sort', 'direction', 'page', 'perpage', 'datefrom', 'dateto', 'component', 'action'];
-    root.querySelectorAll('[data-tab]').forEach(function(link) {
-        link.addEventListener('click', function(event) {
-            event.preventDefault();
-            if (link.getAttribute('aria-selected') === 'true') {
-                return;
-            }
-            var key = link.getAttribute('data-tab');
-            var template = root.querySelector('template[data-tab-panel="' + key + '"]');
-            root.querySelectorAll('[data-tab]').forEach(function(other) {
-                var on = other === link;
-                other.classList.toggle('active', on);
-                other.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            panel.replaceChildren(template.content.cloneNode(true));
-            var url = new URL(window.location.href);
-            keys.forEach(function(name) {
-                url.searchParams.delete(name);
-            });
-            if (key === 'authorised') {
-                url.searchParams.delete('tab');
-            } else {
-                url.searchParams.set('tab', key);
-            }
-            window.history.replaceState(window.history.state, '', url);
-        });
-    });
-})();
-{{/js}}

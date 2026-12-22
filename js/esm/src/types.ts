@@ -9,12 +9,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/** Looks a text up, putting the value in the place that the text marks. */
-export type Text = (name: string, value?: string | number | Record<string, string | number>) => string;
-
-/** Texts by name, as the server sends them. */
-export type Strings = Record<string, string>;
-
 /** A person, with what is needed to draw their picture or initials. */
 export interface Person {
     id: number;
@@ -40,8 +34,8 @@ export interface PersonRow {
     accounts: Array<Person & {size: number}>;
     /** How many more accounts the person is using now. */
     moreaccounts: number;
-    /** The names of every account the person is using now. */
-    accountnames: string;
+    /** What the link to every account of the person says. */
+    morelabel: string;
     /** The next end or start of a delegation of the person: kind is empty when none is planned. */
     next: {kind: string; label: string; relative: string; tone: string};
     url: string;
@@ -148,44 +142,63 @@ export interface Permissions {
     canedit: boolean;
 }
 
-/** What every component gets: the texts of the page. */
+/** The icons of Moodle by their id, as the theme draws them. */
+export type IconMap = Record<string, string>;
+
+/** What every component that draws something gets. */
 export interface BaseProps {
-    strings: Strings;
+    icons: IconMap;
+    /** The skeleton the page drew in the place of the component, shown again while it reads its texts. */
+    placeholder?: string;
 }
 
 export interface PeopleListProps extends BaseProps {
-    id: string;
     scope: string;
-    initial?: Page<PersonRow>;
+    initial?: Page<PersonRow> | null;
 }
 
 export interface DelegationListProps extends BaseProps {
-    id: string;
     realuserid: number;
     status: string;
     canbulk: boolean;
     canupdate: boolean;
     canrevoke: boolean;
     canpermissions: boolean;
-    initial?: Page<DelegationRow>;
+    initial?: Page<DelegationRow> | null;
+}
+
+/** One tab of the management page, with what its list starts from. */
+export interface ManageTab {
+    key: string;
+    label: string;
+    url: string;
+    active: boolean;
+    description: string;
+    /** The help icon of the tab, as Moodle draws it, or empty. */
+    helpicon: string;
+    people: Omit<PeopleListProps, 'icons'> | null;
+    delegations: Omit<DelegationListProps, 'icons'> | null;
+}
+
+export interface ManageTabsProps extends BaseProps {
+    label: string;
+    tabs: ManageTab[];
 }
 
 export interface ActivityListProps extends BaseProps {
-    id: string;
     delegationid: number;
     mindate: string;
     maxdate: string;
 }
 
 export interface MyAccountsProps extends BaseProps {
-    id: string;
     initial: Page<AccountRow>;
 }
 
 export interface PermissionEditorProps extends BaseProps {
-    id: string;
     delegationid: number;
     site: boolean;
+    /** Whether the delegated account is a site administrator, whom the lists do not restrict. */
     targetisadmin: boolean;
 }
 
@@ -201,4 +214,15 @@ export interface DelegationActionsProps extends BaseProps {
     activityurl: string;
 }
 
+export interface OverridesBadgeProps {
+    count: number;
+}
+
 export type UserMenuProps = Record<string, never>;
+
+/** A user that a picker of the forms offers. */
+export interface UserOption {
+    id: number;
+    name: string;
+    label?: string;
+}

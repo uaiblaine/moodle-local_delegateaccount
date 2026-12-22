@@ -1,5 +1,5 @@
 {{!
-    This file is part of Moodle - http://moodle.org/
+    This file is part of Moodle - https://moodle.org/
 
     Moodle is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -12,50 +12,67 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
     @template local_delegateaccount/notification/message
 
-    HTML message sent for a delegated account lifecycle action.
+    HTML message sent for a delegated account lifecycle action, laid out like the notifications Moodle sends.
 
-    @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
     @copyright  2026 Didactika.org
-    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Context variables required for this template:
-    * hascustomcontent - Whether an administrator-supplied template replaces the built-in message.
+    * hascustomcontent - Whether an administrator-supplied message replaces the built-in text.
     * customcontent - Administrator-supplied HTML with its placeholders already escaped.
     * greeting - Greeting addressed to the recipient.
-    * heading - What happened to the delegated access.
-    * summary - The change worded for this recipient.
+    * summary - The change worded for this recipient, HTML with escaped names.
+    * detail - What granted access means for this recipient, HTML with escaped names; empty when access is revoked.
     * isgranted - Whether access was granted, which adds the validity period.
     * accessstarts, timestart, accessends, timeend - Validity period labels and dates.
-    * supportmessage - Advice for recipients who did not expect the change.
+    * buttonurl, buttontext - Where the recipient can see the change.
+    * supportmessage - Where to ask about the change.
+    * footer - Which site sent the message, HTML with escaped values.
+    * preferencesurl, preferences - Link to the notification preferences.
 
     Example context (json):
     {
         "hascustomcontent": false,
-        "greeting": "Hello John Doe,",
-        "heading": "Delegated account access has been granted.",
-        "summary": "Jane Doe can now access your account on Example Moodle.",
+        "greeting": "Dear Jane Doe,",
+        "summary": "We would like to inform you that you have been granted delegated access to the account of <strong>John Doe</strong> on Example Moodle.",
+        "detail": "You can access this account from My delegated accounts during the period shown below.",
         "isgranted": true,
         "accessstarts": "Access starts:",
         "timestart": "Friday, 21 August 2026, 10:00 AM",
         "accessends": "Access ends:",
         "timeend": "Never",
-        "supportmessage": "If you did not expect this change, contact your site administrator."
+        "buttonurl": "https://moodle.example/local/delegateaccount/pages/accounts.php",
+        "buttontext": "View my delegated accounts",
+        "supportmessage": "If you have any questions about this change, contact the site administrator.",
+        "footer": "This message was sent to you by <a href=\"https://moodle.example\">Example Moodle</a>.",
+        "preferencesurl": "https://moodle.example/message/notificationpreferences.php",
+        "preferences": "Change your notification preferences"
     }
 }}
+<div style="font-family: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #1d2125;">
 {{#hascustomcontent}}
     {{{customcontent}}}
 {{/hascustomcontent}}
 {{^hascustomcontent}}
     <p>{{greeting}}</p>
-    <p><strong>{{heading}}</strong></p>
-    <p>{{summary}}</p>
+    <p>{{{summary}}}</p>
+    {{#detail}}
+    <p>{{{detail}}}</p>
+    {{/detail}}
     {{#isgranted}}
-    <p><strong>{{accessstarts}}</strong> {{timestart}}<br><strong>{{accessends}}</strong> {{timeend}}</p>
+    <table role="presentation" style="border-collapse: collapse; margin: 0 0 16px;">
+        <tr><td style="padding: 2px 16px 2px 0;"><strong>{{accessstarts}}</strong></td><td style="padding: 2px 0;">{{timestart}}</td></tr>
+        <tr><td style="padding: 2px 16px 2px 0;"><strong>{{accessends}}</strong></td><td style="padding: 2px 0;">{{timeend}}</td></tr>
+    </table>
     {{/isgranted}}
+    <p style="margin: 0 0 16px;"><a href="{{buttonurl}}" style="display: inline-block; padding: 8px 16px; border-radius: 6px; background-color: #0f6cbf; color: #ffffff; text-decoration: none;">{{buttontext}}</a></p>
     <p>{{supportmessage}}</p>
 {{/hascustomcontent}}
+    <hr style="border: 0; border-top: 1px solid #dee2e6; margin: 24px 0 12px;">
+    <p style="font-size: 12px; color: #6a737b; margin: 0;">{{{footer}}}<br><a href="{{preferencesurl}}" style="color: #6a737b;">{{preferences}}</a></p>
+</div>

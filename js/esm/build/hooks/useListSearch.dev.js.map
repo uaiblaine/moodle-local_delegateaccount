@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": ["../../src/hooks/useListSearch.ts"],
+  "sourceRoot": "../../../../../../sources/public/local/delegateaccount/js/esm/build",
+  "sourcesContent": ["/**\n * This file is part of Moodle - https://moodle.org/\n * Moodle is free software under the GNU General Public License, version 3 or later.\n *\n * The search of a list, which answers as one types.\n *\n * @module     local_delegateaccount/hooks/useListSearch\n * @copyright  2026 Didactika.org\n * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later\n */\nimport {useEffect, useState} from 'react';\nimport useDebounced from './useDebounced';\nimport type {ListState} from './useList';\n\n/** Milliseconds without typing before a search runs. */\nconst SEARCH_DELAY = 300;\n\n/**\n * What is typed in the search of a list. The list loads once the person stops typing.\n *\n * @param initial What the address says.\n * @param update Changes the state of the list.\n * @returns What is typed, and how to change it.\n */\nexport default function useListSearch(initial: string, update: (changes: ListState) => void): [string, (search: string) => void] {\n    const [search, setSearch] = useState(initial);\n    const typed = useDebounced(search.trim(), SEARCH_DELAY);\n    useEffect(() => update({search: typed}), [typed, update]);\n    return [search, setSearch];\n}\n"],
+  "mappings": ";;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAUA,SAAQ,WAAW,gBAAe;AAClC,OAAO,kBAAkB;AAIzB,MAAM,eAAe;AASN,SAAR,cAA+B,SAAiB,QAA0E;AAC7H,QAAM,CAAC,QAAQ,SAAS,IAAI,SAAS,OAAO;AAC5C,QAAM,QAAQ,aAAa,OAAO,KAAK,GAAG,YAAY;AACtD,YAAU,MAAM,OAAO,EAAC,QAAQ,MAAK,CAAC,GAAG,CAAC,OAAO,MAAM,CAAC;AACxD,SAAO,CAAC,QAAQ,SAAS;AAC7B;AALwB;",
+  "names": []
+}

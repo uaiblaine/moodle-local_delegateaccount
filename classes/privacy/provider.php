@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount\privacy;
 
@@ -28,10 +28,8 @@ use core_privacy\local\request\writer;
  * Privacy provider for the delegated accounts plugin.
  *
  * @package    local_delegateaccount
- * @author     Miguel Rivas Morantes <miguelrivasmorantes@gmail.com>
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
     \core_privacy\local\metadata\provider,
@@ -51,6 +49,7 @@ class provider implements
             'timecreated' => 'privacy:metadata:local_delegateaccount:timecreated',
             'timestart' => 'privacy:metadata:local_delegateaccount:timestart',
             'timeend' => 'privacy:metadata:local_delegateaccount:timeend',
+            'timelastused' => 'privacy:metadata:local_delegateaccount:timelastused',
             'timemodified' => 'privacy:metadata:local_delegateaccount:timemodified',
             'usermodified' => 'privacy:metadata:local_delegateaccount:usermodified',
             'timerevoked' => 'privacy:metadata:local_delegateaccount:timerevoked',
@@ -221,6 +220,8 @@ class provider implements
                     'timecreated' => transform::datetime((int) $record->timecreated),
                     'timestart' => transform::datetime((int) $record->timestart),
                     'timeend' => (int) $record->timeend > 0 ? transform::datetime((int) $record->timeend) : null,
+                    'timelastused' => (int) $record->timelastused > 0 ?
+                        transform::datetime((int) $record->timelastused) : null,
                     'timemodified' => transform::datetime((int) $record->timemodified),
                     'timerevoked' => (int) $record->timerevoked > 0 ?
                         transform::datetime((int) $record->timerevoked) : null,

@@ -26,7 +26,7 @@ use local_delegateaccount\session_capabilities;
  * @package    local_delegateaccount
  * @category   test
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\get_session_permissions::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\save_session_permissions::class)]

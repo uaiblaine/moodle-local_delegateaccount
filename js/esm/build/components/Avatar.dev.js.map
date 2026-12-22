@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": ["../../src/components/Avatar.tsx"],
+  "sourceRoot": "../../../../../../sources/public/local/delegateaccount/js/esm/build",
+  "sourcesContent": ["/**\n * This file is part of Moodle - https://moodle.org/\n * Moodle is free software under the GNU General Public License, version 3 or later.\n *\n * The picture of a person.\n *\n * @module     local_delegateaccount/components/Avatar\n * @copyright  2026 Didactika.org\n * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later\n */\nimport type {Person} from '../types';\n\n/**\n * The picture of a person or, when there is none, their initials, as Moodle draws them.\n *\n * @param props The picture.\n * @param props.user The person.\n * @param props.size Pixels of each side.\n * @returns The picture.\n */\nexport default function Avatar({user, size = 35}: {user: Person; size?: number}) {\n    return user.hasimage\n        ? <img src={user.imageurl} className=\"userpicture\" width={size} height={size} alt=\"\" />\n        : <span className={`userinitials size-${size}`} aria-hidden=\"true\">{user.initials}</span>;\n}\n"],
+  "mappings": ";;AAsBU;AAtBV;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAoBe,SAAR,OAAwB,EAAC,MAAM,OAAO,GAAE,GAAkC;AAC7E,SAAO,KAAK,WACN,uBAAC,SAAI,KAAK,KAAK,UAAU,WAAU,eAAc,OAAO,MAAM,QAAQ,MAAM,KAAI,MAAhF;AAAA;AAAA;AAAA;AAAA,SAAmF,IACnF,uBAAC,UAAK,WAAW,qBAAqB,IAAI,IAAI,eAAY,QAAQ,eAAK,YAAvE;AAAA;AAAA;AAAA;AAAA,SAAgF;AAC1F;AAJwB;",
+  "names": []
+}

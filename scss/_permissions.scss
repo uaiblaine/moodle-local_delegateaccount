@@ -1,307 +1,144 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// The permission editor and the dialog of many delegations, as overrides of the Bootstrap pieces they are made of (list-group,
-// card, btn-group). Nothing is folded away: the search, the menus of the component and of the permission, and the pager narrow
-// the list instead.
+// The permission editor and the dialog of many delegations, over the list group, the button group and the cards of Bootstrap.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-.local-delegateaccount,
-#{$lda-modal} {
-    // One choice among a few: a group of Bootstrap buttons (btn-group) on a quiet track, each a radio, with the chosen one raised.
-    // A permission keeps the class of its colour (btn-success, btn-warning, btn-danger) and shows it only when chosen, as a tint;
-    // the others are btn-light. The selectors are doubled to weigh more than the rules of Bootstrap for a group of buttons.
-    & .btn-group.btn-group[role="radiogroup"] {
-        flex-wrap: wrap;
-        gap: 0.125rem;
-        padding: 0.1875rem;
-        border-radius: var(--dd-radius-sm);
-        background-color: var(--dd-surface-3);
-
-        & > .btn.btn {
-            flex: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4375rem;
-            min-height: 1.875rem;
-            margin: 0;
-            padding: 0.25rem 0.75rem;
-            border: 0;
-            border-radius: calc(var(--dd-radius-sm) - 2px);
-            background: none;
-            box-shadow: none;
-            color: var(--dd-muted);
-            font-size: 0.8125rem;
-            font-weight: 600;
-            transition: background-color var(--dd-ease), color var(--dd-ease), box-shadow var(--dd-ease);
-
-            &:hover {
-                color: var(--dd-ink);
-            }
-
-            &:focus-visible {
-                outline: 0;
-                box-shadow: 0 0 0 3px var(--dd-ring);
-            }
-
-            &:disabled {
-                cursor: not-allowed;
-                opacity: 0.5;
-            }
-
-            &[aria-checked="true"] {
-                background-color: var(--dd-surface);
-                box-shadow: var(--dd-shadow-sm);
-                color: var(--dd-ink);
-            }
-
-            &:is(.btn-success, .btn-warning, .btn-danger)[aria-checked="true"] {
-                background-color: var(--dd-c-soft-2);
-                color: var(--dd-c-ink);
-            }
-        }
+#{$lda} {
+    // A list of capabilities: the name and the technical name on the left, the permission on the right.
+    & .list-group-item {
+        border-color: var(--dd-hairline);
+        background-color: var(--dd-surface);
+        color: var(--dd-ink);
+        font-size: 0.9375rem;
+        line-height: 1.5;
     }
 
-    // A list of capabilities: the name and the technical name on the left, the permission on the right.
-    & .list-group-flush > .list-group-item,
-    & .list-group:not([role]) > .list-group-item {
+    & [data-capability] {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem 1rem;
-        padding: 0.625rem 1rem;
-        border-color: var(--dd-hairline);
-        background-color: var(--dd-surface);
-        color: var(--dd-ink);
+        padding: 0.75rem 1rem;
         transition: background-color var(--dd-ease);
 
-        & > .d-flex.flex-column {
+        & > .flex-column {
             flex: 1 1 18rem;
             min-width: 0;
-        }
-
-        & .small {
             overflow-wrap: anywhere;
         }
 
-        & .badge {
-            margin-right: 0.25rem;
-            font-size: 0.6875rem;
-        }
-
         &:hover {
-            background-color: color-mix(in srgb, var(--dd-primary) 4%, var(--dd-surface));
+            background-color: color-mix(in srgb, var(--dd-primary) 5%, var(--dd-surface));
         }
     }
 
-    & .list-group:not([role]) {
-        border-radius: var(--dd-radius-lg);
+    // A capability changed and not saved yet.
+    & .list-group-item-primary[data-capability] {
+        background-color: var(--dd-primary-soft);
+        box-shadow: inset 3px 0 0 var(--dd-primary);
+        color: var(--dd-ink);
     }
 
     // The capabilities scroll inside a box of one height, so the page does not jump while one pages, searches or filters.
     & [data-region="capabilities"] {
-        height: 62vh;
-        min-height: 20rem;
-        max-height: 40rem;
+        block-size: var(--dd-table-h);
+        overflow-y: auto;
         overscroll-behavior: contain;
-        border-top: 1px solid var(--dd-hairline);
-        border-bottom: 1px solid var(--dd-hairline);
+        scrollbar-gutter: stable;
 
-        & > [data-region="empty"]:not([hidden]) {
+        & > :is([data-region="empty"], [data-region="error"]):not([hidden]) {
             display: grid;
-            place-items: center;
-            min-height: 100%;
+            min-block-size: 100%;
+            place-content: center;
         }
     }
 
-    // The name of a component above its capabilities: a soft band of the primary colour, with its text in a dark tone of it, that
-    // stands apart from the rows without weighing on the page, kept in sight while the box scrolls.
-    & .list-group-flush:not([role]) > .list-group-item-light,
-    & .list-group-flush:not([role]) > .list-group-item-light:hover {
+    // Narrow screens: the page scrolls, not the box, which is as tall as its rows.
+    @media (max-width: 767.98px) {
+        & [data-region="capabilities"] {
+            block-size: auto;
+        }
+    }
+
+    // Bootstrap raises the chosen button of a group: inside its own layer it stays under the name of the component as the box scrolls.
+    & .list-group-item .btn-group {
+        isolation: isolate;
+    }
+
+    // The name of a component above its capabilities, kept in sight while the box scrolls.
+    & .list-group-item-light {
         position: sticky;
         top: 0;
         z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-        border-radius: 0;
-        gap: 0.5rem;
         padding: 0.5rem 1rem;
-        border-top: 1px solid var(--dd-hairline);
-        border-bottom: 1px solid var(--dd-hairline);
-        background-color: color-mix(in srgb, var(--dd-primary) 8%, var(--dd-surface));
-        color: var(--dd-primary-ink);
+        border-radius: 0;
+        background-color: var(--dd-surface-2);
+        color: var(--dd-muted);
         font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
+        font-weight: 600;
+        letter-spacing: 0.05em;
         text-transform: uppercase;
-
-        &::before {
-            content: "";
-            flex: none;
-            width: 3px;
-            height: 0.875rem;
-            border-radius: 2px;
-            background-color: var(--dd-primary);
-        }
     }
-
-    & .list-group-flush:not([role]) > .list-group-item-light:first-child {
-        border-top: 0;
-    }
-
-    // A capability changed and not saved yet.
-    & .list-group-flush:not([role]) > .list-group-item-primary,
-    & .list-group-flush:not([role]) > .list-group-item-primary:hover {
-        box-shadow: inset 3px 0 0 var(--dd-primary);
-        background-color: var(--dd-primary-soft);
-        color: var(--dd-ink);
-    }
-
-    // What each permission does, above the list.
-    & .row.list-unstyled.small {
-        line-height: 1.45;
-    }
-
-    // The bar of the unsaved changes: it floats at the foot of the window from the first change until they are saved or
-    // discarded, like the bar of a selection, so it is always at hand however long the list is.
-    & [data-region="savebar"].card {
-        position: fixed;
-        flex-direction: row;
-        bottom: 1.5rem;
-        left: 50%;
-        z-index: 1030;
-        display: flex;
-        align-items: center;
-        gap: 1rem 1.5rem;
-        width: max-content;
-        max-width: calc(100vw - 2rem);
-        padding: 0.5rem 0.6rem 0.5rem 1.25rem;
-        border: 1px solid var(--dd-hairline);
-        border-radius: 1rem;
-        background: var(--dd-surface);
-        box-shadow: var(--dd-shadow-lg);
-        transform: translateX(-50%);
-        animation: lda-rise 200ms cubic-bezier(0.2, 0, 0, 1);
-
-        &[hidden] {
-            display: none;
-        }
-    }
-
-
 }
 
-// The dialog of many delegations keeps one size whatever it shows, so nothing jumps while one searches or switches mode.
+// The dialog of many delegations keeps one size whatever it shows, so nothing jumps while one searches or switches mode: the search
+// stays at the top of it and the list takes the room that is left, with a scroll bar of its own.
 #{$lda-modal} {
     & .modal-body:has([data-region="bulk"]) {
+        display: flex;
+        flex-direction: column;
         min-height: 32rem;
     }
 
-    & [data-region="change"],
-    & [data-region="copy"] {
-        margin-top: 1rem;
-
-        & > * + * {
-            margin-top: 1.25rem;
-        }
+    & [data-region="bulk"],
+    & [data-region="copy"]:not([hidden]),
+    & [data-region="copy"] > :first-child {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
     }
 
-    // The lists to choose from sit right under their search, with no box of their own and a fixed height, so the search never
-    // moves while one types and the list narrows.
+    & :is([data-region="change"], [data-region="copy"]) > * + * {
+        margin-top: 1.25rem;
+    }
+
     & .list-group[role="listbox"] {
         height: 12.5rem;
-        padding: 0;
         overflow-y: auto;
-        border: 0;
-        border-radius: 0;
-        background: none;
+        overscroll-behavior: contain;
 
-        & > li {
-            list-style: none;
-        }
-
-        & button {
+        & .list-group-item-action {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
-            width: 100%;
-            padding: 0.5rem 0.625rem;
+            padding: 0.5rem 0.75rem;
             border: 0;
-            border-radius: var(--dd-radius);
-            background: none;
-            color: var(--dd-ink);
+            border-radius: var(--dd-radius-sm);
             text-align: left;
 
-            &:hover,
-            &:focus-visible {
+            &:is(:hover, :focus-visible) {
                 outline: 0;
                 background-color: var(--dd-primary-soft);
+                color: var(--dd-ink);
             }
 
             &[aria-selected="true"] {
                 background-color: var(--dd-primary-soft);
                 box-shadow: inset 3px 0 0 var(--dd-primary);
             }
-
-            & small {
-                color: var(--dd-muted);
-                font-size: 0.8125rem;
-            }
         }
-
-        & .list-group-item {
-            border: 0;
-        }
-    }
-
-    // The dialog keeps the size of its body, the search stays at the top of it and the list takes all the room left under it,
-    // with a scroll bar of its own when it holds more.
-    & .modal-body:has([data-region="bulk"]) {
-        display: flex;
-        flex-direction: column;
-    }
-
-    & [data-region="bulk"] {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-    }
-
-    & [data-region="bulk"] > [data-region="copy"],
-    & [data-region="copy"] > :first-child {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-    }
-
-    // The dialog to copy from has only the search and its list: the size of its body does not depend on how many results there
-    // are, and the list scrolls inside it.
-    & .modal-body:has([data-region="bulk"] > [data-region="copy"]:first-child) {
-        height: 32rem;
-        min-height: 0;
-        max-height: calc(100vh - 10rem);
-    }
-
-    & .modal-body:has([data-region="bulk"] > [data-region="copy"]:first-child) > [data-region="bulk"],
-    & [data-region="bulk"] > [data-region="copy"]:first-child,
-    & [data-region="bulk"] > [data-region="copy"]:first-child > :first-child {
-        flex-basis: 0;
-        min-height: 0;
-    }
-
-    // The search keeps its own height whatever the dialog holds, so it never moves while one types.
-    & [data-region="bulk"] [role="search"] {
-        flex: none;
     }
 
     & [data-region="copy"] .list-group[role="listbox"] {
         flex: 1 1 0;
         height: auto;
         min-height: 12.5rem;
+        max-height: 24rem;
     }
 
     // Options shown as cards: the whole card is the choice, and the focus rings the card, not the small circle.
@@ -321,52 +158,28 @@
         &:has(input:focus-visible) {
             box-shadow: 0 0 0 3px var(--dd-ring);
         }
-
-        & input {
-            flex: none;
-            width: 1rem;
-            height: 1rem;
-            margin: 0.2rem 0 0;
-            accent-color: var(--dd-primary);
-            box-shadow: none;
-
-            &:focus {
-                outline: 0;
-                box-shadow: none;
-            }
-        }
-    }
-
-    & .card {
-        border: 1px solid var(--dd-hairline);
-        border-radius: var(--dd-radius-lg);
-        box-shadow: none;
     }
 }
 
-@media (max-width: 576px) {
-    .local-delegateaccount,
-    #{$lda-modal} {
-        & .list-group-item .btn-group[role="radiogroup"] {
-            width: 100%;
+// On a phone the permission of a capability goes under its name, as wide as the row.
+@media (max-width: 575.98px) {
+    #{$lda} [data-capability] .btn-group,
+    #{$lda-modal} [data-region="bulk"] > .btn-group {
+        width: 100%;
 
-            & > .btn.btn {
-                flex: 1 1 auto;
-                justify-content: center;
-            }
+        & > .btn.btn {
+            flex: 1 1 auto;
+            padding-inline: 0.375rem;
+            white-space: normal;
         }
     }
 
-    // On a phone the bar takes the width of the screen, as the bar of a selection.
-    .local-delegateaccount [data-region="savebar"].card {
-        right: 0.75rem;
-        left: 0.75rem;
-        flex-wrap: wrap;
-        justify-content: center;
-        width: auto;
-        max-width: none;
-        border-radius: var(--dd-radius-lg);
-        transform: none;
-        animation: none;
+    #{$lda-modal} [data-region="changes"] .btn-group > .btn.btn {
+        padding-inline: 0.25rem;
+    }
+
+    #{$lda} [data-region="capabilities"] {
+        block-size: auto;
+        max-block-size: none;
     }
 }

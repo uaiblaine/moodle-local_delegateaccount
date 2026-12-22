@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": ["../../src/hooks/useText.ts"],
+  "sourceRoot": "../../../../../../sources/public/local/delegateaccount/js/esm/build",
+  "sourcesContent": ["/**\n * This file is part of Moodle - https://moodle.org/\n * Moodle is free software under the GNU General Public License, version 3 or later.\n *\n * The texts of the screens.\n *\n * @module     local_delegateaccount/hooks/useText\n * @copyright  2026 Didactika.org\n * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later\n */\nimport {use} from 'react';\nimport {loadTexts} from '../common/strings';\nimport type {Text} from '../common/strings';\n\n/**\n * The function that looks a text up. The first component that asks for it waits, inside Screen, until the texts are\n * read.\n *\n * @returns The function.\n */\nexport default function useText(): Text {\n    return use(loadTexts());\n}\n"],
+  "mappings": ";;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAUA,SAAQ,WAAU;AAClB,SAAQ,iBAAgB;AAST,SAAR,UAAiC;AACpC,SAAO,IAAI,UAAU,CAAC;AAC1B;AAFwB;",
+  "names": []
+}

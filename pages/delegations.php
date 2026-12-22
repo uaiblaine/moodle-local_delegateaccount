@@ -18,9 +18,8 @@
  * The delegations of one authorised user, with what can be done to one or to many of them.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../../config.php');
@@ -49,15 +48,13 @@ $PAGE->navbar->add(deleted_user::name($realuser), $url);
 
 $authorised = empty($realuser->deleted) && manager::can_use_delegated_accounts($realuserid);
 // The list runs its web service for its first rows, which sets up the page, so it comes before the header.
-$list = page::delegation_list($realuserid, 'lda-delegations');
+$list = page::render('DelegationList', page::delegation_list($realuserid));
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/delegations/page', [
     'user' => deleted_user::export($realuser) + ['size' => 50],
     'authorised' => $authorised,
-    'cancreate' => $authorised && permission::has(permission::CREATE),
     'create' => $authorised && permission::has(permission::CREATE) ? page::create_button($realuserid) : '',
-    'realuserid' => $realuserid,
     'list' => $list,
 ]);
 echo $OUTPUT->footer();

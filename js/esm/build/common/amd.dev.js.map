@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": ["../../src/common/amd.ts"],
+  "sourceRoot": "../../../../../../sources/public/local/delegateaccount/js/esm/build",
+  "sourcesContent": ["/**\n * This file is part of Moodle - https://moodle.org/\n * Moodle is free software under the GNU General Public License, version 3 or later.\n *\n * Loads the modules of Moodle that are still AMD.\n *\n * @module     local_delegateaccount/common/amd\n * @copyright  2026 Didactika.org\n * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later\n */\nimport {requireAsync} from '@moodle/lms/core/amd';\n\n/**\n * What an AMD module exports, whichever way it was written: its default export, or all of it when there is none.\n *\n * @param id Name of the module.\n * @returns What it exports.\n */\nexport const loadAmd = async<T>(id: string): Promise<T> => {\n    const module = await requireAsync<T | {default: T}>(id);\n    return typeof module === 'object' && module !== null && 'default' in module ? (module as {default: T}).default : module as T;\n};\n"],
+  "mappings": ";;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAUA,SAAQ,oBAAmB;AAQpB,MAAM,UAAU,8BAAS,OAA2B;AACvD,QAAM,SAAS,MAAM,aAA+B,EAAE;AACtD,SAAO,OAAO,WAAW,YAAY,WAAW,QAAQ,aAAa,SAAU,OAAwB,UAAU;AACrH,GAHuB;",
+  "names": []
+}

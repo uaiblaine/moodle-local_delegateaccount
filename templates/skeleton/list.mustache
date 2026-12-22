@@ -1,0 +1,73 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_delegateaccount/skeleton/list
+
+    A list while the scripts of the page are read: its search and filters, the box of its table with bars in the place of
+    the cells, and its foot. The React component of the list draws itself in its place.
+
+    @copyright  2026 Didactika.org
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Example context (json):
+    {
+        "filters": [{"filter": true}],
+        "columns": [
+            {"col": "name", "name": true, "label": true},
+            {"col": "", "bar": true, "label": true},
+            {"col": "actions", "isactions": true, "actions": [{"action": true}]}
+        ],
+        "rows": [{"row": true}, {"row": true}]
+    }
+}}
+<div class="d-grid gap-3" data-region="skeleton" aria-hidden="true">
+    <div class="table-toolbar">
+        <div class="table-toolbar-start">
+            <span class="placeholder" data-region="search"></span>
+            {{#filters}}<span class="placeholder" data-region="filter"></span>{{/filters}}
+        </div>
+    </div>
+    <div class="card">
+        <div class="table-responsive" data-region="tablewrap">
+            <table class="table">
+                <colgroup>{{#columns}}<col{{#col}} data-column="{{col}}"{{/col}}>{{/columns}}</colgroup>
+                <thead>
+                    <tr>
+                        {{#columns}}
+                            <th{{#select}} class="table-select"{{/select}}{{#isactions}} class="table-actions"{{/isactions}}>{{#label}}<span class="placeholder w-50"></span>{{/label}}</th>
+                        {{/columns}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                        <tr>
+                            {{#columns}}
+                                <td{{#select}} class="table-select"{{/select}}{{#isactions}} class="table-actions"{{/isactions}}>
+                                    {{#name}}<span class="d-flex flex-column"><span class="placeholder w-75"></span><span class="placeholder w-50 small"></span></span>{{/name}}
+                                    {{#bar}}<span class="placeholder w-75"></span>{{/bar}}
+                                    {{#short}}<span class="placeholder w-50"></span>{{/short}}
+                                    {{#actions}}<span class="placeholder"></span>{{/actions}}
+                                </td>
+                            {{/columns}}
+                        </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-foot"><span class="placeholder" data-region="pager"></span></div>
+    </div>
+</div>

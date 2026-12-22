@@ -18,12 +18,16 @@
  * The accounts the current person may open now.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../../config.php');
+
+use local_delegateaccount\local\listing;
+use local_delegateaccount\output\exporter;
+use local_delegateaccount\output\page;
+use local_delegateaccount\permission;
 
 require_login();
 require_capability('local/delegateaccount:use', context_system::instance());
@@ -38,19 +42,15 @@ $PAGE->set_heading($title);
 
 // The first page is drawn here, so the cards are there when the page opens; the script takes over from it. As in
 // get_my_accounts::execute(), no account is offered from inside a Log in as session.
-$realsession = \local_delegateaccount\permission::in_real_session();
-$first = $realsession ? \local_delegateaccount\local\listing::my_accounts((int)$USER->id, '', 0, 12) : ['total' => 0, 'rows' => []];
+$first = permission::in_real_session() ? listing::my_accounts((int)$USER->id, '', 0, 12) : ['total' => 0, 'rows' => []];
 $rows = array_map(
-    fn(\stdClass $row): array => \local_delegateaccount\output\exporter::account_row($row),
+    fn(\stdClass $row): array => exporter::account_row($row),
     $first['rows']
 );
 $total = $first['total'];
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/accounts/page', [
-    'list' => \local_delegateaccount\output\page::render('MyAccounts', [
-        'id' => 'lda-accounts',
-        'initial' => ['total' => $total, 'rows' => $rows],
-    ]),
+    'list' => page::my_accounts(['total' => $total, 'rows' => $rows]),
 ]);
 echo $OUTPUT->footer();

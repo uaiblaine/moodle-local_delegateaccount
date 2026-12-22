@@ -1,0 +1,496 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// Tables and lists: quiet lines, a small header in capitals, columns that do not move, the skeleton of a list that loads and the pager.
+// The box of a list ([data-region="tablewrap"]) has the same height whatever it holds, with its header and its foot in view.
+// @copyright 2026 Didactika.org
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+#{$lda} {
+    & .table {
+        --bs-table-bg: transparent;
+        --bs-table-hover-bg: transparent;
+        --bs-table-active-bg: transparent;
+        --bs-table-hover-color: var(--dd-ink);
+        --bs-table-border-color: var(--dd-hairline);
+        width: 100%;
+        margin-bottom: 0;
+        border-color: var(--dd-hairline);
+        color: var(--dd-ink);
+        font-size: 0.9375rem;
+
+        & :is(th, td) {
+            padding: 0.8125rem 1rem;
+            border-color: var(--dd-hairline);
+            vertical-align: middle;
+        }
+
+        & thead th {
+            border-top: 0;
+            border-bottom: 1px solid var(--dd-hairline);
+            color: var(--dd-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+
+            &[aria-sort] {
+                color: var(--dd-ink);
+            }
+        }
+
+        & tbody tr:first-child > * {
+            border-top-width: 0;
+        }
+
+        // The last row keeps its line, as the box may leave room under it.
+        & tbody tr:last-child > * {
+            border-bottom: 1px solid var(--dd-hairline);
+        }
+
+        & tbody th {
+            font-weight: 600;
+        }
+
+        & tbody tr:is(:hover, .table-active) {
+            background-color: transparent;
+            color: var(--dd-ink);
+        }
+
+        & tbody tr.table-active > * {
+            background-color: var(--dd-primary-soft);
+            box-shadow: none;
+        }
+
+        // The person of a row: the picture, the name and the email, each cut where its column ends.
+        & :is(td, th) > .d-flex:not(.flex-column) {
+            align-items: center;
+            gap: 0.75rem;
+
+            & > :is(.userpicture, .userinitials) {
+                flex: none;
+                margin: 0;
+            }
+
+            & > .flex-column {
+                min-width: 0;
+            }
+        }
+
+        & .text-truncate {
+            max-width: 100%;
+        }
+
+        & .table-select {
+            padding-right: 0;
+
+            & .form-check {
+                min-height: 0;
+                margin: 0;
+                padding-left: 0;
+            }
+
+            & .form-check .form-check-input {
+                position: static;
+                float: none;
+                display: block;
+                margin: 0;
+            }
+        }
+
+        // The buttons of a row sit on the middle of the cell, so every row keeps one height and the icons line up.
+        & .table-actions {
+            line-height: 1;
+            text-align: right;
+            white-space: nowrap;
+
+            & .btn {
+                vertical-align: middle;
+            }
+
+            & .btn + .btn {
+                margin-inline-start: 0.25rem;
+            }
+        }
+    }
+
+    & .table-hover tbody tr:not(.table-active):not([aria-hidden="true"]):hover > * {
+        background-color: color-mix(in srgb, var(--dd-primary) 5%, var(--dd-surface));
+    }
+
+    & .table-responsive {
+        margin: 0;
+        border: 1px solid var(--dd-hairline);
+        border-radius: var(--dd-radius-lg);
+    }
+
+    & .card > .table-responsive {
+        border: 0;
+        border-radius: 0;
+    }
+
+    // The box of a list. Separate borders belong to their cell, so the lines move with the header and the first column that stay in view.
+    & [data-region="tablewrap"] {
+        block-size: var(--dd-table-h);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+        scroll-padding-block-start: 3rem;
+
+        & .table {
+            border-collapse: separate;
+            border-spacing: 0;
+
+            &:has(> colgroup) {
+                min-width: var(--dd-table-min);
+                table-layout: fixed;
+
+                & thead th {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+            }
+        }
+
+        & thead th {
+            position: sticky;
+            inset-block-start: 0;
+            z-index: 1;
+            background-color: var(--dd-surface);
+        }
+
+        & > [data-region="empty"],
+        & > [data-region="error"] {
+            display: grid;
+            min-block-size: 100%;
+            place-content: center;
+            justify-items: center;
+
+            &[hidden] {
+                display: none;
+            }
+        }
+
+        & tbody tr {
+            transition: opacity var(--dd-ease);
+        }
+
+        &[aria-busy="true"] tbody tr:not([aria-hidden="true"]) {
+            opacity: 0.6;
+        }
+    }
+
+    // The columns say what they hold, and take the width of that kind; the ones that say nothing share what is left.
+    & .table col {
+        &[data-column="name"] {
+            width: 28%;
+        }
+
+        &[data-column="select"] {
+            width: 2.75rem;
+        }
+
+        &[data-column="status"] {
+            width: 9rem;
+        }
+
+        &[data-column="date"] {
+            width: 10rem;
+        }
+
+        &[data-column="datetime"] {
+            width: 11.5rem;
+        }
+
+        // Room for the four actions of a row.
+        &[data-column="actions"] {
+            width: 10.5rem;
+        }
+    }
+
+    // The delegations have eight columns: the ones of a fixed kind are as narrow as what they hold, so the two people keep the rest, and a
+    // long header takes two lines.
+    & [data-table="delegations"] {
+        --dd-table-min: 62rem;
+
+        & .table col {
+            &[data-column="status"] {
+                width: 6.75rem;
+            }
+
+            &[data-column="date"] {
+                width: 9rem;
+            }
+
+            &[data-column="lastused"],
+            &[data-column="count"] {
+                width: 7.5rem;
+            }
+
+            &[data-column="actions"] {
+                width: 10rem;
+            }
+        }
+
+        & .table :is(th, td):not(.table-select) {
+            padding-inline: 0.625rem;
+        }
+
+        & .table thead th {
+            white-space: normal;
+        }
+    }
+
+    // A header that sorts has one icon, an arrow that turns: faded while its column is not the one sorted.
+    & .table-sort {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        max-width: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-align: start;
+        text-transform: inherit;
+        white-space: inherit;
+        cursor: pointer;
+
+        &::after {
+            content: "";
+            flex: none;
+            width: 0.4375rem;
+            height: 0.4375rem;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            opacity: 0.35;
+            transform: translateY(-2px) rotate(45deg);
+            transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 150ms;
+        }
+
+        &:hover {
+            color: var(--dd-ink);
+        }
+
+        &:is(:hover, :focus-visible)::after {
+            opacity: 0.8;
+        }
+
+        &:focus-visible {
+            border-radius: 0.25rem;
+            outline: 0;
+            box-shadow: 0 0 0 3px var(--dd-ring);
+        }
+    }
+
+    & th[aria-sort] .table-sort {
+        color: var(--dd-primary-ink);
+
+        &::after {
+            color: var(--dd-primary);
+            opacity: 1;
+        }
+    }
+
+    & th[aria-sort="ascending"] .table-sort::after {
+        transform: translateY(2px) rotate(-135deg);
+    }
+
+    // The foot rises over the last pixel of the list, so its line and the one of the last row read as one.
+    & .table-foot {
+        position: relative;
+        z-index: 2;
+        margin-top: -1px;
+        padding: 0.75rem 1rem;
+        border-top: 1px solid var(--dd-hairline);
+        background-color: var(--dd-surface);
+    }
+
+    & [data-region="pager"] {
+        color: var(--dd-muted);
+        font-size: 0.875rem;
+
+        & label {
+            margin: 0;
+        }
+
+        & .text-nowrap {
+            color: var(--dd-ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        // The arrows are four rounded squares apart, not one block, so no border touches another.
+        & .btn-group {
+            gap: 0.25rem;
+        }
+
+        & .btn-group > .btn.btn.btn.btn {
+            margin: 0;
+            border-color: var(--dd-line);
+            border-radius: var(--dd-radius-icon-sm);
+            font-size: 0.8125rem;
+        }
+    }
+
+    // The skeleton: bars as tall as a line of text, the second one of a name smaller, and rounded squares in the place of the actions.
+    & .placeholder {
+        display: block;
+        height: 0.875rem;
+        min-height: 0;
+        margin-block: calc((1lh - 0.875rem) / 2);
+        border-radius: 0.375rem;
+        background: linear-gradient(90deg, var(--dd-hairline) 0%, var(--dd-surface-3) 50%, var(--dd-hairline) 100%);
+        background-size: 200% 100%;
+        cursor: default;
+        opacity: 1;
+        animation: lda-shimmer 1.4s linear infinite;
+    }
+
+    & .flex-column > .placeholder + .placeholder {
+        height: 0.625rem;
+        margin-block: calc((1lh - 0.625rem) / 2);
+    }
+
+    & .table .table-actions .placeholder {
+        display: inline-block;
+        width: var(--dd-h-sm);
+        height: var(--dd-h-sm);
+        margin-block: 0;
+        border-radius: var(--dd-radius-icon-sm);
+        vertical-align: middle;
+
+        & + .placeholder {
+            margin-inline-start: 0.25rem;
+        }
+    }
+
+    // The skeleton the page draws until the scripts are read: the search and the menus of a toolbar, the pager, and buttons
+    // that look as they will.
+    & [data-region="skeleton"] {
+        & .placeholder:is([data-region="search"], [data-region="filter"]) {
+            width: 22rem;
+            max-width: 100%;
+            height: var(--dd-h);
+            margin-block: 0;
+            border-radius: 999px;
+        }
+
+        & .placeholder[data-region="filter"] {
+            width: 8rem;
+        }
+
+        & .table-foot .placeholder {
+            width: 16rem;
+            max-width: 100%;
+            height: var(--dd-h-sm);
+            margin-block: 0;
+            margin-inline-start: auto;
+            border-radius: var(--dd-radius-icon-sm);
+        }
+
+        & .btn:disabled {
+            opacity: 1;
+        }
+    }
+}
+
+// A table wider than its box scrolls sideways with its first columns in view, so each row keeps its name.
+#{$lda} .table-responsive .table {
+    & :is(th, td):first-child,
+    & :is(th, td).table-select + :is(th, td) {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+        background-color: var(--dd-surface);
+    }
+
+    & :is(th, td).table-select + :is(th, td) {
+        inset-inline-start: 2.75rem;
+    }
+
+    & thead th:first-child,
+    & thead th.table-select + th {
+        z-index: 2;
+    }
+
+    & tbody tr.table-active > :is(th, td) {
+        background-color: var(--dd-primary-soft);
+    }
+}
+
+// Where the table may not fit, a line parts the columns that stay from the ones that scroll.
+@media (max-width: 1199.98px) {
+    #{$lda} .table-responsive .table {
+        & :is(th, td):first-child:not(.table-select),
+        & :is(th, td).table-select + :is(th, td) {
+            box-shadow: inset -1px 0 0 var(--dd-hairline);
+        }
+    }
+}
+
+// Medium screens: the delegations scroll sideways, so their people have room for their names.
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    #{$lda} [data-table="delegations"] {
+        --dd-table-min: 68rem;
+    }
+}
+
+// Narrow screens: the page scrolls, not the table, which is as tall as its rows.
+@media (max-width: 767.98px) {
+    #{$lda} {
+        & [data-region="tablewrap"] {
+            block-size: auto;
+
+            &:has(> :is([data-region="empty"], [data-region="error"]):not([hidden])) {
+                min-block-size: 18rem;
+            }
+        }
+
+        & .table-responsive .table {
+            & :is(th, td) {
+                white-space: nowrap;
+            }
+
+            & :is(th, td):first-child,
+            & :is(th, td).table-select + :is(th, td) {
+                max-width: 12rem;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            & :is(th, td).table-select + :is(th, td) {
+                padding-inline-start: 0.5rem;
+            }
+        }
+
+        // The name takes a fixed part of the table, so the rest of the row always has room to scroll beside it.
+        & [data-region="tablewrap"] .table col[data-column="name"] {
+            width: 12rem;
+        }
+    }
+}
+
+@keyframes lda-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #{$lda} {
+        & .placeholder {
+            animation: none;
+        }
+
+        & [data-region="tablewrap"] tbody tr {
+            transition: none;
+        }
+    }
+}

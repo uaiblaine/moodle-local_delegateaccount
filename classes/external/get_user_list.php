@@ -30,7 +30,7 @@ use local_delegateaccount\permission;
  * @package    local_delegateaccount
  * @category   external
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class get_user_list extends list_service {
     /**
@@ -126,7 +126,7 @@ final class get_user_list extends list_service {
                     'size' => new external_value(PARAM_INT, 'Size of the picture.'),
                 ]), 'First accounts in use now.'),
                 'moreaccounts' => new external_value(PARAM_INT, 'Accounts in use now that are not among the first.'),
-                'accountnames' => new external_value(PARAM_TEXT, 'Names of every account in use now.'),
+                'morelabel' => new external_value(PARAM_TEXT, 'Label of the link to every account of the person.'),
                 'next' => new external_single_structure([
                     'kind' => new external_value(PARAM_ALPHA, 'starts, ends, or empty when nothing is planned.'),
                     'label' => new external_value(PARAM_TEXT, 'What changes and when.'),

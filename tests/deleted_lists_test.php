@@ -119,7 +119,7 @@ final class deleted_lists_test extends \advanced_testcase {
             $this->assertSame($result['total'], $result['counts']['all']);
             $row = array_values(array_filter($result['rows'], fn(\stdClass $row): bool => (int)$row->id === $id))[0];
             $this->assertSame(manager::STATUS_REVOKED, manager::get_delegation_status($row));
-            $exported = exporter::delegation_row($row, 0, 0);
+            $exported = exporter::delegation_row($row, 0);
             $json = json_encode($exported);
             $this->assertStringNotContainsString($this->users[$party]->firstname, $json);
             $this->assertStringNotContainsString($this->users[$party]->email, $json);

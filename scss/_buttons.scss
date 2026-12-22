@@ -1,0 +1,172 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// Buttons: the ones of Bootstrap with the height, the radius and the states of the system, the tonal button and the button that holds
+// only an icon. Some selectors are doubled to weigh more than the rules of Bootstrap and Moodle for a pressed or focused button.
+// @copyright 2026 Didactika.org
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+#{$lda} {
+    & .btn {
+        --dd-ring-c: color-mix(in srgb, var(--dd-c) 38%, transparent);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4375rem;
+        min-height: var(--dd-h);
+        padding: 0.3125rem 1rem;
+        border-radius: var(--dd-radius-btn);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.5;
+        white-space: nowrap;
+        transition: background-color var(--dd-ease), border-color var(--dd-ease), color var(--dd-ease), box-shadow var(--dd-ease);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    & .btn-sm {
+        min-height: var(--dd-h-sm);
+        padding: 0.1875rem 0.75rem;
+        font-size: 0.8125rem;
+    }
+
+    & .btn.btn:focus:not(:focus-visible) {
+        outline: 0;
+        box-shadow: none;
+    }
+
+    & .btn.btn:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 3px var(--dd-ring-c);
+    }
+
+    & .btn.btn:is(:disabled, .disabled) {
+        box-shadow: none;
+        opacity: 0.55;
+    }
+
+    & .btn:disabled {
+        pointer-events: auto;
+        cursor: not-allowed;
+    }
+
+    // Outline and link buttons answer with a tint of their colour instead of filling with it.
+    & .btn.btn[class*="btn-outline-"] {
+        border-color: var(--dd-c);
+        background-color: transparent;
+        color: var(--dd-c-ink);
+
+        &:hover:not(:disabled) {
+            background-color: var(--dd-c-soft);
+            text-decoration: none;
+        }
+    }
+
+    & .btn.btn-link {
+        --dd-c: var(--dd-primary);
+        min-height: 0;
+        padding: 0.25rem 0.75rem;
+        color: var(--dd-c-ink);
+        text-decoration: none;
+
+        &:hover:not(:disabled) {
+            border-color: transparent;
+            background-color: var(--dd-c-soft);
+        }
+
+        // The help icon of Moodle stays as the rest of Moodle draws it.
+        &:is(.help-icon, [data-toggle="popover"], [data-bs-toggle="popover"]):hover {
+            background-color: transparent;
+        }
+    }
+
+    & .btn.btn-tonal {
+        border-color: transparent;
+        background-color: var(--dd-c-soft);
+        box-shadow: none;
+        color: var(--dd-c-ink);
+
+        &:hover:not(:disabled) {
+            background-color: var(--dd-c-soft-2);
+            color: var(--dd-c-ink);
+        }
+
+        // Without its colour, a button that cannot be used is told apart from the ones beside it that can.
+        &:disabled {
+            background-color: var(--dd-surface-3);
+            color: var(--dd-muted);
+        }
+    }
+
+    // A button that holds only an icon is a rounded square; the circle is for people.
+    & .btn.btn-icon {
+        position: relative;
+        flex: none;
+        width: var(--dd-h);
+        height: var(--dd-h);
+        min-height: 0;
+        padding: 0;
+        border-radius: var(--dd-radius-icon);
+        line-height: 1;
+
+        &.btn-sm {
+            width: var(--dd-h-sm);
+            height: var(--dd-h-sm);
+            border-radius: var(--dd-radius-icon-sm);
+        }
+    }
+
+    & .btn.btn-link.btn-icon {
+        color: var(--dd-muted);
+
+        &:hover:not(:disabled) {
+            background-color: var(--dd-surface-3);
+            color: var(--dd-ink);
+        }
+    }
+
+    // A pressed button on a light background deepens its own tint; it never goes dark.
+    & .btn.btn:is([class*="btn-outline-"], .btn-tonal, .btn-link):active:not(:disabled):not(.disabled) {
+        border-color: var(--dd-c);
+        background-color: var(--dd-c-soft-2);
+        box-shadow: none;
+        color: var(--dd-c-ink);
+    }
+
+    & .btn.btn:is(.btn-tonal, .btn-link):active:not(:disabled):not(.disabled) {
+        border-color: transparent;
+    }
+
+    // A group is one piece. The chosen button of a group is the tint of its colour with a heavier label.
+    & .btn-group > .btn.btn.btn {
+        border-radius: 0;
+
+        &:first-of-type {
+            border-top-left-radius: var(--dd-radius-btn);
+            border-bottom-left-radius: var(--dd-radius-btn);
+        }
+
+        &:last-of-type {
+            border-top-right-radius: var(--dd-radius-btn);
+            border-bottom-right-radius: var(--dd-radius-btn);
+        }
+    }
+
+    & .btn.btn[class*="btn-outline-"]:is(.active, [aria-pressed="true"]):not(:disabled),
+    & .btn.btn[class*="btn-outline-"].active:disabled {
+        border-color: var(--dd-c);
+        background-color: var(--dd-c-soft-2);
+        box-shadow: none;
+        color: var(--dd-c-ink);
+        font-weight: 700;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #{$lda} .btn {
+        transition: none;
+    }
+}

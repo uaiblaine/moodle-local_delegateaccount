@@ -19,45 +19,62 @@ namespace local_delegateaccount\output;
 use core\output\react_component_renderable;
 
 /**
- * One React component of the plugin, with what it starts from: the texts of the page, the icons it draws and its own
- * properties. Moodle's core/react_autoinit mounts it from the element the renderer writes.
+ * One React component of the plugin, with its own properties and the icons the components draw. Moodle's core/react_autoinit
+ * mounts it from the element the renderer writes. The components read their texts with core/stringUtils.
+ *
+ * A component may have a placeholder: the skeleton of what it draws. It is written inside the element, so the page shows it
+ * until the scripts are read and React takes its place, and the component shows it again while it reads its texts.
  *
  * @package    local_delegateaccount
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class component implements react_component_renderable, \renderable {
-    /** Icons of Moodle the components draw, by their id. */
-    private const ICONS = ['a/search', 'i/previous', 'i/next', 't/edit', 't/add', 't/delete', 'i/permissions', 'i/log',
-        'i/users', 'i/switch', 'e/cancel', 't/copy', 'i/reload', 'i/filter', 'i/warning', 'i/info'];
-
-    /** Core texts the components use. */
-    private const CORE = [
-        'actions' => 'moodle', 'cancel' => 'moodle', 'savechanges' => 'moodle',
-        'time' => 'moodle', 'filters' => 'moodle', 'clear' => 'moodle', 'status' => 'moodle', 'search' => 'moodle',
-        'noresults' => 'moodle',
-        'riskmanagetrustshort' => 'admin', 'riskconfigshort' => 'admin', 'riskxssshort' => 'admin',
-        'riskpersonalshort' => 'admin', 'riskspamshort' => 'admin', 'riskdatalossshort' => 'admin',
+    /** Icons of Moodle the components draw, by their id. A script cannot ask the theme for an icon, so each comes drawn. */
+    private const ICONS = [
+        'a/search', 'e/cancel', 'i/circleinfo', 'i/log', 'i/next', 'i/permissions', 'i/previous', 'i/reload', 'i/risk_xss',
+        'i/search', 'i/settings', 'i/switch', 'i/users', 'i/warning', 't/add', 't/angles-left', 't/angles-right', 't/copy',
+        't/delete', 't/edit',
     ];
 
-    /** @var array|null Texts and icons, read once for every page. */
-    private static ?array $strings = null;
+    /** @var string[]|null Icons, drawn once for every component of the page. */
+    private static ?array $icons = null;
 
     /**
      * Creates the component.
      *
      * @param string $name Name of the component inside the plugin, for example DelegationList.
      * @param array $props Its own properties.
-     * @param bool $withstrings Whether it gets the texts and icons of the plugin.
+     * @param bool $withicons Whether it draws icons.
+     * @param string $placeholder HTML shown until it is drawn, or empty.
      */
     public function __construct(
         /** @var string Name of the component inside the plugin. */
         private readonly string $name,
         /** @var array Its own properties. */
         private readonly array $props = [],
-        /** @var bool Whether it gets the texts and icons of the plugin. */
-        private readonly bool $withstrings = true,
+        /** @var bool Whether it draws icons. */
+        private readonly bool $withicons = false,
+        /** @var string HTML shown until it is drawn. */
+        private readonly string $placeholder = '',
     ) {
+    }
+
+    /**
+     * Draws the element React mounts the component on, with the placeholder inside it.
+     *
+     * @param \renderer_base $renderer Renderer.
+     * @return string HTML.
+     */
+    public function html(\renderer_base $renderer): string {
+        $html = $renderer->render($this);
+        // Moodle writes the element empty; React empties it again when it draws the component.
+        $end = '></div>';
+        if ($this->placeholder === '' || !str_ends_with($html, $end)) {
+            return $html;
+        }
+
+        return substr($html, 0, -strlen('</div>')) . $this->placeholder . '</div>';
     }
 
     /**
@@ -78,33 +95,23 @@ class component implements react_component_renderable, \renderable {
      */
     #[\Override]
     public function get_react_component_props(\renderer_base $renderer): \stdClass {
-        return (object)($this->withstrings ? $this->props + ['strings' => self::strings($renderer)] : $this->props);
+        return (object)($this->props
+            + ($this->withicons ? ['icons' => self::icons($renderer)] : [])
+            + ($this->placeholder === '' ? [] : ['placeholder' => $this->placeholder]));
     }
 
     /**
-     * Returns every string of the plugin in the current language, with the core strings and icons the components use.
-     *
-     * Placeholders are rewritten for the client: {$a->name} becomes {name} and {$a} becomes {n}; only lower-case
-     * letter names are matched. Core strings are keyed 'core:<identifier>' and icons, as HTML, 'pix:<icon>'.
+     * The icons of the components, as the theme draws them.
      *
      * @param \renderer_base $renderer Renderer that draws the icons.
-     * @return string[] Texts by name.
+     * @return string[] HTML of each icon, by its id.
      */
-    public static function strings(\renderer_base $renderer): array {
-        if (self::$strings === null) {
-            $strings = [];
-            foreach (get_string_manager()->load_component_strings('local_delegateaccount', current_language()) as $name => $value) {
-                $strings[$name] = preg_replace(['/\{\$a->([a-z]+)\}/', '/\{\$a\}/'], ['{$1}', '{n}'], $value);
-            }
-            foreach (self::CORE as $name => $component) {
-                $strings['core:' . $name] = get_string($name, $component);
-            }
-            foreach (self::ICONS as $icon) {
-                $strings['pix:' . $icon] = $renderer->pix_icon($icon, '', 'core');
-            }
-            self::$strings = $strings;
-        }
+    private static function icons(\renderer_base $renderer): array {
+        self::$icons ??= array_combine(
+            self::ICONS,
+            array_map(fn(string $icon): string => $renderer->pix_icon($icon, '', 'core'), self::ICONS)
+        );
 
-        return self::$strings;
+        return self::$icons;
     }
 }

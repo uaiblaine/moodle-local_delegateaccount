@@ -21,7 +21,6 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_delegateaccount\local\listing;
-use local_delegateaccount\manager;
 use local_delegateaccount\output\exporter;
 use local_delegateaccount\permission;
 use local_delegateaccount\session_capabilities;
@@ -32,7 +31,7 @@ use local_delegateaccount\session_capabilities;
  * @package    local_delegateaccount
  * @category   external
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class get_delegation_list extends list_service {
     /**
@@ -43,7 +42,7 @@ final class get_delegation_list extends list_service {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'filters' => self::filters_structure(),
-            'sort' => new external_value(PARAM_ALPHA, 'account, user, start or end.', VALUE_DEFAULT, 'account'),
+            'sort' => new external_value(PARAM_ALPHA, 'account, user, start, end or lastused.', VALUE_DEFAULT, 'account'),
             'direction' => new external_value(PARAM_ALPHA, 'asc or desc.', VALUE_DEFAULT, 'asc'),
             'page' => new external_value(PARAM_INT, 'Zero-based page.', VALUE_DEFAULT, 0),
             'perpage' => new external_value(PARAM_INT, 'Rows per page, from 1 to 100.', VALUE_DEFAULT, 12),
@@ -79,17 +78,12 @@ final class get_delegation_list extends list_service {
             $params['perpage']
         );
         $overrides = session_capabilities::count_overrides(array_map(fn(\stdClass $row): int => (int)$row->id, $result['rows']));
-        $lastaccess = manager::get_last_delegated_accesses($result['rows']);
 
         return [
             'total' => $result['total'],
             'counts' => $result['counts'],
             'rows' => array_map(
-                fn(\stdClass $row): array => exporter::delegation_row(
-                    $row,
-                    $overrides[(int)$row->id] ?? 0,
-                    $lastaccess[(int)$row->id] ?? 0
-                ),
+                fn(\stdClass $row): array => exporter::delegation_row($row, $overrides[(int)$row->id] ?? 0),
                 $result['rows']
             ),
         ];

@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount;
 
@@ -20,10 +20,8 @@ namespace local_delegateaccount;
  * Manager class for handling delegated accounts business logic.
  *
  * @package    local_delegateaccount
- * @author     Miguel Rivas Morantes <miguelrivasmorantes@gmail.com>
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class manager {
     /** Active delegation status. */
@@ -94,7 +92,7 @@ class manager {
                       FROM {user} u
                      WHERE u.deleted = 0 AND u.suspended = 0 AND $authorisedsql
                        AND $searchsql
-                  ORDER BY u.lastname ASC, u.firstname ASC, u.id ASC";
+                  ORDER BY " . self::get_name_order('u') . ', u.id ASC';
             foreach ($DB->get_records_sql($sql, $params + $searchparams, 0, $limit > 0 ? $limit : 500) as $user) {
                 $authorisedusers[(int)$user->id] = fullname($user);
             }
@@ -107,7 +105,7 @@ class manager {
             $context,
             'local/delegateaccount:use',
             $fields,
-            'u.lastname ASC, u.firstname ASC',
+            self::get_name_order('u'),
             '',
             $limitnum
         );
@@ -204,7 +202,7 @@ class manager {
             "SELECT u.id, u.firstname, u.lastname, u.middlename, u.alternatename, u.firstnamephonetic, u.lastnamephonetic
                FROM {user} u
               WHERE $wheresql
-           ORDER BY u.lastname ASC, u.firstname ASC, u.id ASC",
+           ORDER BY " . self::get_name_order('u') . ', u.id ASC',
             $params,
             0,
             max(0, $limit)
@@ -216,6 +214,30 @@ class manager {
         }
 
         return $options;
+    }
+
+    /**
+     * The order of a list of people: by their name as the site shows it, so that the first letters on the screen are in order.
+     *
+     * @param string $alias Alias of the user table.
+     * @param string $direction ASC or DESC.
+     * @param bool $hidedeleted Whether deleted people, whose name core keeps but no list shows, go after the others in both
+     *                          directions and give nothing of their name to the order.
+     * @return string SQL for ORDER BY.
+     */
+    public static function get_name_order(string $alias, string $direction = 'ASC', bool $hidedeleted = false): string {
+        $fields = order_in_string(\core_user\fields::get_name_fields(), \core_user::get_dummy_fullname());
+        $order = array_map(
+            static fn(string $field): string => $hidedeleted
+                ? "CASE WHEN $alias.deleted = 0 THEN $alias.$field ELSE '' END $direction"
+                : "$alias.$field $direction",
+            $fields ?: ['firstname', 'lastname']
+        );
+        if ($hidedeleted) {
+            array_unshift($order, "CASE WHEN $alias.deleted = 0 THEN 0 ELSE 1 END");
+        }
+
+        return implode(', ', $order);
     }
 
     /**
@@ -366,6 +388,25 @@ class manager {
         // Load the permissions of the delegated account now, so that the very first page is already restricted.
         load_all_capabilities();
         session_capabilities::apply();
+        self::record_use();
+    }
+
+    /**
+     * Keeps when the account of the current delegated session was last used, at most once a minute.
+     */
+    public static function record_use(): void {
+        global $DB, $USER;
+
+        $now = time();
+        if (empty($USER->local_delegateaccount_delegated) || $now - ($USER->local_delegateaccount_used ?? 0) < MINSECS) {
+            return;
+        }
+        $delegationid = session_capabilities::get_session_delegation_id();
+        // While an upgrade of the plugin is pending the table may not have the field yet.
+        if ($delegationid > 0 && environment::ready()) {
+            $DB->set_field('local_delegateaccount', 'timelastused', $now, ['id' => $delegationid]);
+            $USER->local_delegateaccount_used = $now;
+        }
     }
 
     /**
@@ -1057,7 +1098,7 @@ class manager {
                    AND da.timestart <= :timestartnow
                    AND (da.timeend = 0 OR da.timeend > :timeendnow)
                    AND $eligiblesql
-              ORDER BY u.lastname, u.firstname, u.id";
+              ORDER BY " . self::get_name_order('u') . ', u.id';
 
         $now = time();
         return $DB->get_records_sql($sql, $params + [
@@ -1115,7 +1156,7 @@ class manager {
                    AND u.suspended = 0
                    AND $authorisedsql
                    AND $eligiblesql
-              ORDER BY u.lastname ASC, u.firstname ASC, u.id ASC";
+              ORDER BY " . self::get_name_order('u') . ', u.id ASC';
 
         $records = $DB->get_records_sql($sql, $delparams + $authorisedparams + $eligibleparams + [
             'timestartnow' => $now,
@@ -1390,80 +1431,6 @@ class manager {
         }
 
         return [implode(' AND ', $where), $params];
-    }
-
-    /**
-     * Returns when an authorised user last acted through a delegation period.
-     *
-     * @param \stdClass $delegation Delegation database record.
-     * @return int Timestamp of the latest logged event, or zero when there is none.
-     */
-    public static function get_last_delegated_access(\stdClass $delegation): int {
-        $reader = self::get_log_reader();
-        if (!$reader) {
-            return 0;
-        }
-
-        [$where, $params] = self::get_delegation_log_selector($delegation);
-        $events = $reader->get_events_select($where, $params, 'timecreated DESC, id DESC', 0, 1);
-        $event = reset($events);
-
-        return $event ? (int)$event->timecreated : 0;
-    }
-
-    /**
-     * Returns when an authorised user last acted through each of several delegation periods, in one query where the log
-     * store lives in the site's database.
-     *
-     * The answer is the one get_last_delegated_access() gives for each delegation (the same slice of the log, see
-     * get_delegation_log_selector()); a log store outside the site's database is read delegation by delegation.
-     *
-     * @param \stdClass[] $delegations Delegation database records.
-     * @return int[] Timestamp of the latest logged event, or zero when there is none, by delegation identifier.
-     */
-    public static function get_last_delegated_accesses(array $delegations): array {
-        global $DB;
-
-        $result = [];
-        foreach ($delegations as $delegation) {
-            $result[(int)$delegation->id] = 0;
-        }
-        $reader = self::get_log_reader();
-        if (!$result || !$reader) {
-            return $result;
-        }
-        if (
-            !($reader instanceof \core\log\sql_internal_table_reader)
-            || $reader->get_internal_log_table_name() !== 'logstore_standard_log'
-        ) {
-            foreach ($delegations as $delegation) {
-                $result[(int)$delegation->id] = self::get_last_delegated_access($delegation);
-            }
-            return $result;
-        }
-
-        [$insql, $params] = $DB->get_in_or_equal(array_keys($result), SQL_PARAMS_NAMED, 'lastaccess');
-        $anonymous = has_capability('moodle/site:viewanonymousevents', \context_system::instance()) ? '' : 'AND l.anonymous = 0';
-        $records = $DB->get_records_sql(
-            "SELECT da.id, MAX(l.timecreated) AS lastaccess
-               FROM {local_delegateaccount} da
-               JOIN {logstore_standard_log} l
-                 ON l.userid = da.delegateduserid
-                AND l.realuserid = da.realuserid
-                AND l.timecreated >= da.timestart
-                AND ((da.timeend = 0 AND da.timerevoked = 0)
-                     OR l.timecreated < CASE WHEN da.timeend > 0 AND (da.timerevoked = 0 OR da.timeend < da.timerevoked)
-                                             THEN da.timeend ELSE da.timerevoked END)
-                $anonymous
-              WHERE da.id $insql
-           GROUP BY da.id",
-            $params
-        );
-        foreach ($records as $record) {
-            $result[(int)$record->id] = (int)$record->lastaccess;
-        }
-
-        return $result;
     }
 
     /**

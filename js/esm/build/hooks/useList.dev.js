@@ -4,9 +4,9 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * A list people work with, as the design system describes it: its state kept in the address (search, filters, sort, page and
- * rows per page), one page loaded at a time from a web service, the skeleton shown only when a load is slow, and a selection
- * that can grow to every row that matches.
+ * A list people work with, as the design system describes it: its state kept in the address (search, filters, sort, page
+ * and rows per page), one page loaded at a time from a web service, the skeleton shown only when a load is slow, and
+ * a selection that can grow to every row that matches.
  *
  * @module     local_delegateaccount/hooks/useList
  * @copyright  2026 Didactika.org
@@ -14,7 +14,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Pending from "@moodle/lms/core/pending";
-import { pageRange, pageSize } from "../engine/paging";
+import { pageRange, pageSize } from "../common/paging";
 const SKELETON_DELAY = 300;
 const readState = /* @__PURE__ */ __name((defaults) => {
   const params = new URL(window.location.href).searchParams;
@@ -33,7 +33,7 @@ const readState = /* @__PURE__ */ __name((defaults) => {
 const writeState = /* @__PURE__ */ __name((state, defaults) => {
   const url = new URL(window.location.href);
   Object.keys(defaults).forEach((key) => {
-    if (state[key] === defaults[key] || state[key] === "") {
+    if (state[key] === defaults[key]) {
       url.searchParams.delete(key);
     } else {
       url.searchParams.set(key, String(state[key]));
@@ -41,7 +41,7 @@ const writeState = /* @__PURE__ */ __name((state, defaults) => {
   });
   window.history.replaceState(window.history.state, "", url);
 }, "writeState");
-const FILTERS = ["search", "status", "datefrom", "dateto", "component", "action"];
+const FILTERS = ["search", "status", "datefrom", "dateto"];
 function useList(defaults, load, initial) {
   const [state, setState] = useState(() => readState(defaults));
   const [page, setPage] = useState(initial ?? null);
@@ -109,32 +109,19 @@ function useList(defaults, load, initial) {
       return { ...before, ...filtered && !("page" in changes) ? { page: 0 } : {}, ...changes };
     });
   }, []);
-  const toggle = useCallback((id, checked) => {
+  const select = useCallback((ids, chosen) => {
     setSelected((before) => {
       const next = new Set(before);
-      if (checked) {
-        next.add(id);
-      } else {
-        next.delete(id);
-      }
+      ids.forEach((id) => chosen ? next.add(id) : next.delete(id));
       return next;
     });
-    if (!checked) {
-      setAll(false);
-    }
-  }, []);
-  const togglePage = useCallback((ids, checked) => {
-    setSelected((before) => {
-      const next = new Set(before);
-      ids.forEach((id) => checked ? next.add(id) : next.delete(id));
-      return next;
-    });
-    setAll(false);
+    setAll((before) => before && chosen);
   }, []);
   const clear = useCallback(() => {
     setSelected(/* @__PURE__ */ new Set());
     setAll(false);
   }, []);
+  const refresh = useCallback(() => setReload((count) => count + 1), []);
   return {
     state,
     update,
@@ -145,24 +132,13 @@ function useList(defaults, load, initial) {
     selected,
     all,
     setAll,
-    toggle,
-    togglePage,
+    select,
     clear,
-    refresh: /* @__PURE__ */ __name(() => setReload((count) => count + 1), "refresh")
+    refresh
   };
 }
 __name(useList, "useList");
-function useDebounced(value, delay) {
-  const [late, setLate] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setLate(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return late;
-}
-__name(useDebounced, "useDebounced");
 export {
-  useDebounced,
-  useList
+  useList as default
 };
 //# sourceMappingURL=useList.dev.js.map

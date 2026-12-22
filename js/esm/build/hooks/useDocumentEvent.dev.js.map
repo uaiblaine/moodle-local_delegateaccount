@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": ["../../src/hooks/useDocumentEvent.ts"],
+  "sourceRoot": "../../../../../../sources/public/local/delegateaccount/js/esm/build",
+  "sourcesContent": ["/**\n * This file is part of Moodle - https://moodle.org/\n * Moodle is free software under the GNU General Public License, version 3 or later.\n *\n * An event of the document, heard while a component is on the page.\n *\n * @module     local_delegateaccount/hooks/useDocumentEvent\n * @copyright  2026 Didactika.org\n * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later\n */\nimport {useEffect, useRef} from 'react';\n\n/**\n * Hear an event of the document.\n *\n * @param name Name of the event.\n * @param listener What to do; it always sees the last state of its component.\n */\nexport default function useDocumentEvent(name: string, listener: (event: Event) => void): void {\n    const latest = useRef(listener);\n    useEffect(() => {\n        latest.current = listener;\n    });\n    useEffect(() => {\n        const hear = (event: Event): void => latest.current(event);\n        document.addEventListener(name, hear);\n        return () => document.removeEventListener(name, hear);\n    }, [name]);\n}\n"],
+  "mappings": ";;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAUA,SAAQ,WAAW,cAAa;AAQjB,SAAR,iBAAkC,MAAc,UAAwC;AAC3F,QAAM,SAAS,OAAO,QAAQ;AAC9B,YAAU,MAAM;AACZ,WAAO,UAAU;AAAA,EACrB,CAAC;AACD,YAAU,MAAM;AACZ,UAAM,OAAO,wBAAC,UAAuB,OAAO,QAAQ,KAAK,GAA5C;AACb,aAAS,iBAAiB,MAAM,IAAI;AACpC,WAAO,MAAM,SAAS,oBAAoB,MAAM,IAAI;AAAA,EACxD,GAAG,CAAC,IAAI,CAAC;AACb;AAVwB;",
+  "names": []
+}

@@ -1,57 +1,98 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// The forms of the plugin (the dialogs that assign and edit, the test of the notification and the settings page), as the design
-// system draws its controls: the fields with the height, the line, the radius and the ring of focus of the system; the
-// checkboxes and radios of a soft line that take the primary colour; the autocomplete with the tags and the menu of the system;
-// the file picker with its area. They are written as overrides of the Bootstrap and Moodle classes the forms already use, under
-// the container of the plugin, so a theme restyles them by restyling Bootstrap and nothing outside the plugin changes.
+// The fields of the screens, of the dialogs and of the settings page: text fields, selects, checks, the autocomplete and the file
+// picker of Moodle, with the height, the line, the radius and the ring of focus of the design system.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-$lda-forms: ".path-local-delegateaccount #region-main .mform, #{$lda-modal} .mform, #{$lda-settings} .mform, #{$lda-settings} #adminsettings";
-
-#{$lda-forms} {
-    // The fields.
-    & :is(.form-control, .form-select, .custom-select):not([type="file"]) {
+#{$lda} {
+    // The fields. The settings of Moodle wrap a select in a block with the class of a select, which is not a field.
+    & :is(.form-control, .form-select:not(div)):not([type="file"]) {
+        height: auto;
         min-height: var(--dd-h);
-        border-color: var(--dd-line);
+        padding: 0.4375rem 0.75rem;
+        border: 1px solid var(--dd-line);
         border-radius: var(--dd-radius-sm);
         background-color: var(--dd-surface);
         box-shadow: none;
         color: var(--dd-ink);
         font-size: 0.9375rem;
-        transition: border-color var(--dd-ease), box-shadow var(--dd-ease);
+        line-height: 1.5;
+        transition: border-color var(--dd-ease), box-shadow var(--dd-ease), background-color var(--dd-ease);
 
         &:hover:not(:disabled):not([readonly]) {
             border-color: var(--dd-line-hover);
         }
 
-        &:focus,
-        &[aria-expanded="true"] {
+        // A field keeps its ring when it is clicked, as it is where the person writes; a select that opens its menu has only the line.
+        &:focus {
             border-color: var(--dd-primary);
             outline: 0;
             box-shadow: 0 0 0 3px var(--dd-ring);
         }
 
+        &.form-select:focus:not(:focus-visible),
+        &[aria-expanded="true"] {
+            border-color: var(--dd-primary);
+            box-shadow: none;
+        }
+
+        &:is(:disabled, [readonly]) {
+            border-color: var(--dd-hairline);
+            background-color: var(--dd-surface-2);
+            color: var(--dd-muted);
+            opacity: 1;
+        }
+
+        &:disabled {
+            pointer-events: auto;
+            cursor: not-allowed;
+        }
+
         &::placeholder {
             color: var(--dd-muted);
+            opacity: 1;
+        }
+
+        &.is-invalid {
+            border-color: var(--dd-danger);
+
+            &:focus {
+                box-shadow: 0 0 0 3px var(--dd-ring-danger);
+            }
         }
     }
 
-    & select:is(.form-select, .custom-select) {
+    & .form-select:not(div):not([type="file"]) {
         padding-right: 2.5rem;
         cursor: pointer;
     }
 
-    & textarea.form-control {
+    & :is(.form-select-sm, .form-control-sm):not([type="file"]) {
+        min-height: var(--dd-h-sm);
+        padding-block: 0.25rem;
+        font-size: 0.8125rem;
+    }
+
+    & :is(.form-label, .col-form-label) {
+        color: var(--dd-ink);
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    & textarea.form-control:not([type="file"]) {
+        min-height: 5rem;
         padding: 0.625rem 0.75rem;
         line-height: 1.5;
     }
 
-    // The sections of a form: the legend is a title, and the sections are apart by a line.
-    & fieldset {
+    // The sections of a form: the legend is a title, and the sections are apart by a line, with room under it before
+    // the next section or the buttons of the form.
+    & :is(.mform, #adminsettings) fieldset {
         padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
         border-bottom: 1px solid var(--dd-hairline);
     }
 
@@ -125,8 +166,8 @@ $lda-forms: ".path-local-delegateaccount #region-main .mform, #{$lda-modal} .mfo
         vertical-align: middle;
     }
 
-    // The label of a checkbox sits beside the box, with the room of the system between them: Bootstrap 5 floats the box in the
-    // padding of its line, and Moodle lays some lines out as a flex row (.form-check.d-flex, as its radio element does).
+    // The label of a checkbox sits beside the box, with the room of the system between them: Bootstrap floats the box in the
+    // padding of its line.
     & .form-check-label {
         color: var(--dd-ink);
         cursor: pointer;
