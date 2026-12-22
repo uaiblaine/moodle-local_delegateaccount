@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount;
 
@@ -20,20 +20,21 @@ namespace local_delegateaccount;
  * Validates the placeholders allowed in a delegated account notification template.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class admin_setting_notificationtemplate extends \admin_setting_confightmleditor {
-    /** @var string[] Template placeholders that may be expanded. */
-    private const PLACEHOLDERS = [
-        'authoriseduser',
-        'delegateduser',
-        'actor',
-        'timestart',
-        'timeend',
-        'sitefullname',
-    ];
+    /**
+     * Returns the saved value, or empty when there is none.
+     *
+     * Empty means the built-in text, so Moodle does not need to ask for a value as it does for new settings. It would show the
+     * fields of every message and language at once, without the menus that choose one.
+     *
+     * @return string
+     */
+    public function get_setting() {
+        return parent::get_setting() ?? '';
+    }
 
     /**
      * Validates that a template contains only the documented placeholders.
@@ -48,7 +49,7 @@ class admin_setting_notificationtemplate extends \admin_setting_confightmleditor
         }
 
         preg_match_all('/\{\$a->([^}]+)\}/', $data, $matches);
-        $unsupported = array_diff($matches[1], self::PLACEHOLDERS);
+        $unsupported = array_diff($matches[1], notification_manager::PLACEHOLDERS);
         if (!empty($unsupported)) {
             return get_string(
                 'error_invalidtemplateplaceholder',

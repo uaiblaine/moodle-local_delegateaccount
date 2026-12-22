@@ -19,10 +19,10 @@ Design: [README](../../../design/use-cases/createDelegations/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `manager::create_delegations` | service | `classes/manager.php:360` | yes |
+| `manager::create_delegations` | service | `classes/manager.php` | yes |
 | `create_delegations::execute` | external | `classes/external/create_delegations.php` | yes |
 | Dialog form | form | `classes/form/assign_dynamic_form.php` | yes |
-| Dialog script | AMD | `amd/src/create.js` | yes |
+| Dialog | React | `js/esm/src/CreateButton.tsx`, `js/esm/src/common/forms.ts` | yes |
 
 ## Tests
 

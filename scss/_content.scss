@@ -1,68 +1,127 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// The content of the pages: overrides of the Bootstrap pieces they use (the link back, the list region, the cards of the
-// accounts, the filters of a report).
+// The layout of the pages and their cards: the stack of a screen, the header of a page, the cards of the details and of the accounts.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
 .local-delegateaccount {
-    // The link back to the page above sits at the start of the column, not across it.
-    & > .btn-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        justify-self: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    min-width: 0;
+
+    // What React draws belongs to the stack, not the element it is mounted in.
+    & > [data-react-component] {
+        display: contents;
+    }
+}
+
+#{$lda} {
+    // A stack is one column as wide as its box: a long name that ends with an ellipsis never makes it wider than the screen.
+    & .d-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    & .card {
+        isolation: isolate;
+        overflow: hidden;
+        border: 1px solid var(--dd-hairline);
+        border-radius: var(--dd-radius-lg);
+        background-color: var(--dd-surface);
+        box-shadow: var(--dd-shadow-sm);
+        color: var(--dd-ink);
+    }
+
+    & .card > .card-body {
+        padding: 1.25rem 1.5rem;
+    }
+
+    & .card-title {
+        margin-bottom: 0.5rem;
+        color: var(--dd-ink);
+        font-size: 1.0625rem;
+        font-weight: 700;
+    }
+
+    & .card-header {
+        padding: 0.875rem 1.5rem;
+        border-color: var(--dd-hairline);
+        background-color: transparent;
+        color: var(--dd-ink);
+        font-size: 0.875rem;
         font-weight: 600;
-        text-decoration: none;
+        line-height: 1.5;
     }
 
-    // A list: what stands above its card keeps 1rem from it.
-    & [data-region="list"] {
-        display: grid;
-        gap: 1rem;
-        min-width: 0;
-    }
-
-    // The cards of the accounts a person may open.
-    & .row > li > .card {
+    // A card that takes to an account: the line and the shadow answer to the pointer, nothing moves.
+    & .card-hover {
         transition: border-color var(--dd-ease), box-shadow var(--dd-ease);
 
         &:hover {
             border-color: var(--dd-line);
-            box-shadow: var(--dd-shadow-sm);
+            box-shadow: var(--dd-shadow-md);
+        }
+    }
+
+    & [data-region="page-header"] {
+        /* stylelint-disable-next-line declaration-no-important */
+        border-color: var(--dd-hairline) !important;
+
+        & h2 {
+            color: var(--dd-ink);
+            font-size: 1.375rem;
+            letter-spacing: -0.015em;
+            line-height: 1.2;
         }
 
-        & .userpicture,
-        & .userinitials {
+        & :is(.userpicture, .userinitials) {
             flex: none;
-            margin: 0 0.875rem 0 0;
+            margin: 0;
         }
     }
 
-    // The filters of a report, in one row; the labels of their fields stand above them, but not the labels of menu options
-    // (.dropdown-item).
-    & [data-region="filters"] {
-        gap: 0.75rem;
-
-        & label:not(.dropdown-item) {
-            display: block;
-            margin-bottom: 0.375rem;
-            font-size: 0.8125rem;
-            font-weight: 600;
-        }
-
-        & .form-control {
-            border-color: var(--dd-line);
-        }
-
-        // The search field gives up its width with its box, so the menus beside it never cover it; it is left out.
-        & .form-control:not([type="search"]) {
-            min-width: 10rem;
-        }
+    & .col-form-label .badge {
+        vertical-align: middle;
     }
-
 }
 
-@media (max-width: 480px) {
+// Grids of cards with a gap, in the place of the row of Bootstrap, whose negative margins go past the column of a narrow page.
+#{$lda} [data-region="cards"],
+#{$lda} [data-region="account-cards"],
+#{$lda} [data-region="legend"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#{$lda} [data-region="legend"] {
+    gap: 0.5rem 1.5rem;
+    line-height: 1.45;
+}
+
+@media (min-width: 576px) {
+    #{$lda} [data-region="account-cards"],
+    #{$lda} [data-region="legend"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 992px) {
+    #{$lda} [data-region="cards"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #{$lda} [data-region="legend"] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1200px) {
+    #{$lda} [data-region="account-cards"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }

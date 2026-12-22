@@ -2,11 +2,11 @@ import{useEffect as d}from"react";/**
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * Turns the native "Delegated accounts" link of the user menu into a submenu of Moodle's user-menu carousel, and keeps the
- * guided tour of delegated accounts open until it is finished.
+ * Turns the native "Delegated accounts" link of the user menu into a submenu of Moodle's user-menu carousel, and
+ * keeps the guided tour of delegated accounts open until it is finished.
  *
- * Mounted by core/react_autoinit from the data-react-component that the page writes before its body; it draws nothing of its
- * own.
+ * Mounted by core/react_autoinit from the data-react-component that the page writes before its body; it draws nothing
+ * of its own.
  *
  * @module     local_delegateaccount/UserMenu
  * @copyright  2026 Didactika.org

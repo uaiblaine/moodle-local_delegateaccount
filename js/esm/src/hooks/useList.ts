@@ -2,9 +2,9 @@
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * A list people work with, as the design system describes it: its state kept in the address (search, filters, sort, page and
- * rows per page), one page loaded at a time from a web service, the skeleton shown only when a load is slow, and a selection
- * that can grow to every row that matches.
+ * A list people work with, as the design system describes it: its state kept in the address (search, filters, sort, page
+ * and rows per page), one page loaded at a time from a web service, the skeleton shown only when a load is slow, and
+ * a selection that can grow to every row that matches.
  *
  * @module     local_delegateaccount/hooks/useList
  * @copyright  2026 Didactika.org
@@ -13,7 +13,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import Pending from '@moodle/lms/core/pending';
 import type {Page} from '../types';
-import {pageRange, pageSize} from '../engine/paging';
+import {pageRange, pageSize} from '../common/paging';
 
 /** Milliseconds a load may take before the skeleton appears, so a fast answer does not flash. */
 const SKELETON_DELAY = 300;
@@ -51,7 +51,7 @@ const readState = (defaults: ListState): ListState => {
 const writeState = (state: ListState, defaults: ListState): void => {
     const url = new URL(window.location.href);
     Object.keys(defaults).forEach((key) => {
-        if (state[key] === defaults[key] || state[key] === '') {
+        if (state[key] === defaults[key]) {
             url.searchParams.delete(key);
         } else {
             url.searchParams.set(key, String(state[key]));
@@ -61,7 +61,7 @@ const writeState = (state: ListState, defaults: ListState): void => {
 };
 
 /** Keys whose change starts the list again from its first page and clears the selection. */
-const FILTERS = ['search', 'status', 'datefrom', 'dateto', 'component', 'action'];
+const FILTERS = ['search', 'status', 'datefrom', 'dateto'];
 
 /**
  * A list.
@@ -71,10 +71,10 @@ const FILTERS = ['search', 'status', 'datefrom', 'dateto', 'component', 'action'
  * @param initial A first page the server already drew, used while the state equals the defaults.
  * @returns The state, the page, how it is loading and the selection.
  */
-export function useList<Row extends {id?: number}>(
+export default function useList<Row extends {id?: number}>(
     defaults: ListState,
     load: (state: ListState) => Promise<Page<Row>>,
-    initial?: Page<Row>,
+    initial?: Page<Row> | null,
 ) {
     const [state, setState] = useState<ListState>(() => readState(defaults));
     const [page, setPage] = useState<Page<Row> | null>(initial ?? null);
@@ -154,39 +154,18 @@ export function useList<Row extends {id?: number}>(
     }, []);
 
     /**
-     * Choose a row, or forget it.
+     * Choose rows, or forget them.
      *
-     * @param id The row.
-     * @param checked Whether it is chosen.
+     * @param ids The rows.
+     * @param chosen Whether they are chosen.
      */
-    const toggle = useCallback((id: number, checked: boolean): void => {
+    const select = useCallback((ids: number[], chosen: boolean): void => {
         setSelected((before) => {
             const next = new Set(before);
-            if (checked) {
-                next.add(id);
-            } else {
-                next.delete(id);
-            }
+            ids.forEach((id) => (chosen ? next.add(id) : next.delete(id)));
             return next;
         });
-        if (!checked) {
-            setAll(false);
-        }
-    }, []);
-
-    /**
-     * Choose every selectable row of the page, or none.
-     *
-     * @param ids The rows of the page that can be chosen.
-     * @param checked Whether they are chosen.
-     */
-    const togglePage = useCallback((ids: number[], checked: boolean): void => {
-        setSelected((before) => {
-            const next = new Set(before);
-            ids.forEach((id) => (checked ? next.add(id) : next.delete(id)));
-            return next;
-        });
-        setAll(false);
+        setAll((before) => before && chosen);
     }, []);
 
     /** Forget the selection. */
@@ -194,6 +173,9 @@ export function useList<Row extends {id?: number}>(
         setSelected(new Set());
         setAll(false);
     }, []);
+
+    /** Load the page again. */
+    const refresh = useCallback((): void => setReload((count) => count + 1), []);
 
     return {
         state,
@@ -205,25 +187,8 @@ export function useList<Row extends {id?: number}>(
         selected,
         all,
         setAll,
-        toggle,
-        togglePage,
+        select,
         clear,
-        refresh: () => setReload((count) => count + 1),
+        refresh,
     };
-}
-
-/**
- * A value that follows another one once it stops changing for a while.
- *
- * @param value The value.
- * @param delay Milliseconds without changes.
- * @returns The value, late.
- */
-export function useDebounced<T>(value: T, delay: number): T {
-    const [late, setLate] = useState(value);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setLate(value), delay);
-        return () => window.clearTimeout(timer);
-    }, [value, delay]);
-    return late;
 }

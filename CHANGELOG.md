@@ -5,6 +5,30 @@ All notable changes to this plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.7-m503+uai.1] - 2026-12-21
+
+Upstream 1.3.6 and 1.3.7 merged into the fork. The upstream sections below say what is new; this one says where the fork differs.
+
+### Security
+
+- Deleting an account while an upgrade of the site is running still revokes its delegations. Upstream waits for the upgrade to end, which would skip the revocation: only a site where the plugin has no tables yet is left alone, and there the deletion goes on.
+- A failure to apply the session permissions of a delegated session still ends the session, also now that they are applied before the hooks of other plugins.
+
+### Changed
+
+- The last use of each account is stored with its delegation (`timelastused`, upstream), which replaces the fork's one query for each page over the logs. It is part of what the Privacy API declares and exports.
+- The upgrade steps of upstream run on this line as 2026122101 to 2026122103, so a site that has 1.3.5-m503+uai.1 (2026121101) runs every one of them.
+- Sorting by name puts deleted people last and says nothing of the name they had, also under the new order, which follows the way the site shows names.
+- The Brazilian Portuguese translation covers the new texts.
+
+### Kept from the fork
+
+- The setting **Let authorised users enter the courses of the account** (`realusercourseaccess`) stays, on by default. Upstream removed it and always lets them in; a site that turned it off keeps it off.
+- An end date before 1970 is refused with the fork's message for an invalid time, which also covers times that are too large (upstream now refuses the first case).
+- Lists keep their 100-row ceiling and the pager offers no **All**.
+- The editor of session permissions keeps the warning about a site administrator's account and shows a Prohibit of the site beside any permission of the delegation, since it wins; the bulk editor reads the capabilities through one of the chosen delegations, so it works without `moodle/site:config`.
+- The user menu's list of delegated accounts is still copied from the page's template.
+
 ## [1.3.5-m503+uai.1] - 2026-12-10
 
 Upstream 1.3.3 to 1.3.5 merged into the fork. Where both lines solved the same problem the stricter one was kept; the upstream features are in, brought to the fork's rules.
@@ -73,6 +97,61 @@ First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOO
 - Brazilian Portuguese translation (`lang/pt_br`), shipped with the plugin.
 - The stylesheet is scoped to the plugin's own classes.
 - Fleet tooling: CI through `uaiblaine/moodle-workflows`, the release workflow that tagged on every version change removed, `COPYING.txt`, a readiness test for the plugins directory, and the comments of the code rewritten to say what the code does not.
+
+## [1.3.7-m503] - 2026-12-17
+
+### Added
+
+- The delegations can be sorted by when they were last used.
+- In the list of authorised users, the number beside the accounts in use opens the delegations of the person.
+
+### Changed
+
+- When an account was last used is kept with its delegation, so it no longer depends on the logs of the site or on how long they are kept. The upgrade takes it from the standard log. A page that stays open without being used does not count as a use.
+- The checkbox and the first column of the lists stay in view while the other columns scroll sideways, also on tablets and small laptops.
+- Each picture of the accounts in use shows the name of its own account, instead of the names of all of them, and rises over the others under the pointer.
+- The page of a person opens with their active delegations, or with all of them when none is active. The **Status** menu shows the rest.
+- The buttons of a row that cannot be used, such as the ones to edit or revoke a delegation that is already revoked, are shown disabled, in grey, instead of disappearing.
+- In the details of a delegation, the name of the authorised user opens their profile, as the name of the delegated account does.
+- The names of the buttons, the pictures and the cut texts are shown in the tooltip of the theme, at once, instead of in the grey box of the browser. A text that is read whole has no tooltip, and neither have the accounts of the user menu.
+- The four arrows of the pager are separate rounded squares, and the menu of the rows per page is as small as they are, as in the other plugins of Didactika.
+- The screens, the dialogs and the settings of the plugin use the components of the Didactika design system: search, filter menus, tables, pager, tabs, permission choices, empty and error states and the bar of the selected rows. Every colour comes from the theme of the site, and every screen works from 360 pixels.
+- Revoking delegations and lifting restrictions are confirmed in the same dialog, which says what happens and shows the error if the action fails.
+- The React components follow the structure of Moodle: one component for each file, the requests in `repository.ts`, the language strings read with `core/stringUtils` and tests with Jest.
+- The texts follow the writing guide of the Didactika design system in English, Spanish, French, Italian and Portuguese, with the words and the form of address of Moodle's own language packs. The notifications in Italian address the person as Moodle does.
+- The documentation describes the current screens, with new screenshots: the messages of each recipient, the session permissions of the site and of each delegation, and what cannot be done from a delegated session.
+- The **Message** and **Language** menus of the Messages tab only choose which subject and message the page shows. They were saved as settings of the site although nothing read them, and Moodle asked for their value on upgrade; now nothing is saved, and the upgrade deletes the values saved before.
+- Moodle no longer lists the empty subjects and messages of every action, recipient and language as new settings on upgrade or when a language is installed. Empty still uses the built-in text.
+
+### Removed
+
+- Language strings that nothing used.
+- The setting **Let authorised users enter the courses of the account** (`realusercourseaccess`). An authorised user always enters the courses the delegated account can enter while the delegated session lasts, also on sites that had turned the setting off. (Upstream only: this fork keeps the setting, see 1.3.7-m503+uai.1.)
+
+### Fixed
+
+- People are sorted by their name as the site shows it, in the lists, the user menu and the menus of the forms. They were sorted by last name under names that start with the first name, so the order looked wrong.
+- The guided tours can always be ended: the last step of the tour of My delegated accounts had no button. That tour also shows its steps about the cards again.
+- Closing the dialog that creates or edits delegations before it finishes loading no longer leaves errors in the browser console, and a double click opens only one dialog.
+- A page no longer stops with an error in a delegated session with session permissions when another plugin checks permissions at the start of the page and developer debugging is on.
+- An end date before 1970 is rejected like any other that is earlier than the start date.
+- The pages of the site load while the files of the plugin are newer than its tables: the user menu waits for the upgrade to finish, and the controls of delegated sessions go on as soon as the plugin is installed.
+- The session permissions of a single delegation are announced in the singular.
+- The **Date** menu of the delegated activity shows the period that was chosen. In a delegation shorter than the period, such as one that started today, it said **Today** whatever the choice.
+- The chosen permission of a row no longer shows over the name of its component while the list of capabilities scrolls, nor a picture under the pointer over the header of its table.
+- The icons that are wider than they are tall, such as the group of people of an empty list, are centred in their box.
+- The tabs and lists, the session permissions, My delegated accounts and the buttons of the plugin show their skeleton from the moment the page opens until they are drawn, instead of an empty space. The session permissions are asked for at once instead of after the texts of the screen.
+
+## [1.3.6-m503] - 2026-12-10
+
+### Changed
+
+- The notification of a granted or revoked delegation identifies the site: it comes from the no-reply address under the full name of the site, and its built-in subject starts with that name, for example "Example University: Delegated account access granted".
+- The built-in message is written in a more formal tone and laid out like the notifications Moodle sends: it links to My delegated accounts (or to the site, for the delegated account), and ends with a link to the notification preferences.
+- The subject and message of each action can be set apart for the authorised user and for the delegated account, in each language. Two menus on the Messages tab choose the one to edit, so the page no longer lists every field at once. Subjects and messages saved before are copied to both recipients on upgrade.
+- Subjects accept the placeholders of the messages, and both accept the new `{$a->recipient}`, `{$a->siteurl}` and `{$a->accountsurl}`.
+- The test notification is sent from a button on the Notifications tab, and its page keeps the administration navigation and breadcrumbs, with a Cancel button that goes back to the settings.
+- The buttons of the settings and forms of the plugin no longer touch the line of the last section above them.
 
 ## [1.3.5-m503] - 2026-12-10
 

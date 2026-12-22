@@ -18,9 +18,8 @@
  * One delegation in depth: its details and history, and the permission overrides of the sessions it opens.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../../config.php');
@@ -28,8 +27,9 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_delegateaccount\local\deleted_user;
 use local_delegateaccount\manager;
-use local_delegateaccount\output\permission_editor;
+use local_delegateaccount\output\component;
 use local_delegateaccount\output\page;
+use local_delegateaccount\output\permission_editor;
 use local_delegateaccount\permission;
 use local_delegateaccount\session_capabilities;
 
@@ -63,7 +63,7 @@ $PAGE->navbar->add($label, $url);
 $status = manager::get_delegation_status($delegation);
 $open = $status !== manager::STATUS_REVOKED;
 $displayend = manager::get_delegation_display_end($delegation);
-$lastaccess = manager::get_last_delegated_access($delegation);
+$lastaccess = (int)$delegation->timelastused;
 $statuslabel = match ($status) {
     manager::STATUS_ACTIVE => get_string('delegation_status_active', 'local_delegateaccount'),
     manager::STATUS_SCHEDULED => get_string('delegation_status_scheduled', 'local_delegateaccount'),
@@ -113,14 +113,12 @@ foreach (['summary' => 'delegation_summary', 'permissions' => 'session_permissio
         ))
             ->out(false),
         'active' => $key === $tab,
-        'count' => $key === 'permissions' ? $overrides : 0,
+        'badge' => $key === 'permissions' ? $OUTPUT->render(new component('OverridesBadge', ['count' => $overrides])) : '',
     ];
 }
 
 $real = deleted_user::export($realuser);
-$real['url'] = empty($realuser->deleted)
-    ? (new moodle_url('/local/delegateaccount/pages/delegations.php', ['realuserid' => $realuserid]))->out(false)
-    : '';
+$real['url'] = empty($realuser->deleted) ? $real['profileurl'] : '';
 $delegated = deleted_user::export($delegateduser);
 $delegated['url'] = empty($delegateduser->deleted) ? $delegated['profileurl'] : '';
 $tones = [
@@ -130,7 +128,6 @@ $tones = [
     manager::STATUS_REVOKED => 'secondary',
 ];
 
-
 // Moodle gives a site administrator every capability: the session permissions and the always-prohibited list do not apply.
 $adminwarning = is_siteadmin((int)$delegation->delegateduserid)
     ? $OUTPUT->notification(
@@ -139,25 +136,17 @@ $adminwarning = is_siteadmin((int)$delegation->delegateduserid)
         false
     )
     : '';
-$editor = $tab === 'permissions' ? $OUTPUT->render(new permission_editor($delegationid)) : '';
-
+$editor = $tab === 'permissions' ? (new permission_editor($delegationid))->html($OUTPUT) : '';
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/delegation/page', [
-    'id' => $delegationid,
-    'realuserid' => $realuserid,
     'label' => $label,
     'statuslabel' => $statuslabel,
     'statustone' => $tones[$status],
     'realuser' => $real,
     'headuser' => $delegated + ['size' => 50],
     'delegateduser' => $delegated,
-    'canupdate' => $open && permission::has(permission::UPDATE),
-    'canrevoke' => $open && permission::has(permission::REVOKE),
-    'activityurl' => permission::has(permission::VIEWACTIVITY)
-        ? (new moodle_url('/local/delegateaccount/pages/activity.php', $params))->out(false)
-        : '',
-    'actions' => \local_delegateaccount\output\page::render('DelegationActions', [
+    'actions' => page::delegation_actions([
         'delegationid' => $delegationid,
         'realuserid' => $realuserid,
         'canupdate' => $open && permission::has(permission::UPDATE),
@@ -188,5 +177,4 @@ echo $OUTPUT->render_from_template('local_delegateaccount/delegation/page', [
     'history' => $history,
     'editor' => $editor,
 ]);
-echo page::tab_scroll();
 echo $OUTPUT->footer();

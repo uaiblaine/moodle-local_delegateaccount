@@ -11,10 +11,10 @@ from the rule.
 
 Plugin context: a Moodle **local** plugin ("Delegate account") that lets chosen people open chosen
 accounts through core's **Log in as**, only while an administrator-created, time-bound delegation is
-active, and re-checks that delegation on every page of the delegated session. It owns two tables,
-`local_delegateaccount` (the delegations: authorised user, delegated account, start, end, revocation
-and who did each) and `local_delegateaccount_caps` (capability overrides applied to delegated
-sessions, global or per delegation), `local_delegateaccount_sess` (the open delegated sessions, ended on
+active, and re-checks that delegation on every page of the delegated session. It owns three tables,
+`local_delegateaccount` (the delegations: authorised user, delegated account, start, end, revocation,
+who did each and the last use), `local_delegateaccount_caps` (capability overrides applied to delegated
+sessions, global or per delegation) and `local_delegateaccount_sess` (the open delegated sessions, ended on
 revocation and on uninstall), one MUC application cache (`overrides`), message providers for the
 notifications, events for every change and 18 external functions. No dependency on
 other plugins. The UI is React (`js/esm/src`, built by core 5.3's `grunt esm`) with SCSS compiled
@@ -34,7 +34,11 @@ line is `MOODLE_503_STABLE`. Sync with `git merge upstream/main` in a worktree
 `docs-notify.yml` and `dependabot.yml`, `lang/pt_br`, and the fork's fixes. The comments were
 audited in own mode: upstream comment hunks conflict on sync, take ours unless upstream changed the
 code under them. Releases are named `<upstream release>+uai.<N>`; `$plugin->version` is date-based
-and above upstream's. The plugin is not on the CAMP registry (forks never are).
+and above upstream's: an upstream upgrade step numbered below our last release would never run on our
+sites, so renumber it above both sides, keep it idempotent and extend `tests/upgrade_test.php`.
+Upstream 1.3.7 removed the setting `realusercourseaccess`; the fork keeps it (owner's decision), and a
+merge drops its check in `session_capabilities::apply_real_user_course_access()` without a conflict.
+CSS is scoped to `local-delegateaccount` where upstream uses `lda`. The plugin is not on the CAMP registry (forks never are).
 
 ## Agent orchestration budget (fleet rule, repeated here on purpose)
 
@@ -85,6 +89,9 @@ mdl purge m503                                                             # aft
 
 `styles.css` is generated: edit `styles.scss` and `scss/`, then run
 `node tools/build-styles.mjs <a 5.3 core checkout with node_modules>` (`--check` compares only).
+From a worktree, `MDL_GRUNT_SRC=<worktree> mdl grunt m503 local/delegateaccount` builds its sources. No
+gate runs the Jest tests of `js/esm/tests`: run `npx jest public/local/delegateaccount` in a 5.3 core
+checkout with the plugin in place.
 
 In a Claude Code cloud session none of `mdl`, the stacks or `~/dev/CLAUDE.md` exist. The cloud
 environment's setup script (`moodle-dev/cloud/setup.sh`) installs `moodle-plugin-ci` and the `mpci`
@@ -99,6 +106,7 @@ matrix, `mdl ci moodle-local_delegateaccount --matrix --behat`, for a tier-3 cha
 classes/manager.php              delegation lifecycle and every access decision
 classes/permission.php           who may manage, create, update, revoke, view
 classes/session_capabilities.php capability overrides of a delegated session
+classes/environment.php          whether the tables exist, and whether the plugin is ready for a request
 classes/hook/                    after_config (per-page re-check), user menu, top-of-body banner
 classes/external/                18 external functions (db/services.php)
 classes/local/listing.php        list queries behind the React tables
@@ -114,6 +122,8 @@ tours/                           user tours imported on install and upgrade (lib
 - Access is decided on the delegation row and `$USER->realuser`, on every page, not only when the
   session starts: a check added to one door must be added to the per-page re-check in
   `classes/hook/after_config.php` too.
+- What protects (revoking on deletion) asks `environment::has_tables()`, never `ready()` or
+  `installed()`: those are false during an upgrade, and the delegation would stay open.
 
 ## When in doubt
 

@@ -2,11 +2,11 @@
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * Turns the native "Delegated accounts" link of the user menu into a submenu of Moodle's user-menu carousel, and keeps the
- * guided tour of delegated accounts open until it is finished.
+ * Turns the native "Delegated accounts" link of the user menu into a submenu of Moodle's user-menu carousel, and
+ * keeps the guided tour of delegated accounts open until it is finished.
  *
- * Mounted by core/react_autoinit from the data-react-component that the page writes before its body; it draws nothing of its
- * own.
+ * Mounted by core/react_autoinit from the data-react-component that the page writes before its body; it draws nothing
+ * of its own.
  *
  * @module     local_delegateaccount/UserMenu
  * @copyright  2026 Didactika.org
@@ -24,23 +24,22 @@ const SOURCE = 'template[data-region="local-delegateaccount-usermenu-source"]';
 /** The submenu, once in the carousel. */
 const PANEL = '#carousel-item-delegatedaccounts';
 
-// Controls the guided tour highlights while it waits for the person to click them. The submenu link is found by the attribute
-// the submenu gives it, because its href is replaced with "#" once the submenu is built.
+// Controls the guided tour highlights while it waits for the person to click them. The submenu link is found by the
+// attribute the submenu gives it, because its href is replaced with "#" once the submenu is built.
 const TOUR_TARGETS = [
     '#user-menu-toggle',
     'a[data-carousel-target-id="carousel-item-delegatedaccounts"]',
     '#user-action-menu',
 ].map((selector) => `${selector}[data-flexitour="highlight"]`).join(', ');
 
-// The only places that stay clickable while the tour runs: the control of the current step, the delegated accounts in the
-// last step, and the buttons of the tour popover.
+// The only places that stay clickable while the tour runs: the control of the current step, the delegated accounts in
+// the last step, and the buttons of the tour popover.
 const TOUR_CLICKABLE = [
     '#user-menu-toggle[data-flexitour="highlight"]',
     'a[data-carousel-target-id="carousel-item-delegatedaccounts"][data-flexitour="highlight"]',
     `#user-action-menu[data-flexitour="highlight"] ${PANEL} .items a:not(${FALLBACK_LINK})`,
     '[data-flexitour="container"] button[data-role]',
 ].join(', ');
-
 
 /**
  * Adds the server-drawn submenu to the user-menu carousel once per page and points the native link at it.

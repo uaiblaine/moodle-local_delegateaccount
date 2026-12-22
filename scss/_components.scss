@@ -1,0 +1,263 @@
+// This file is part of Moodle - https://moodle.org/
+// Moodle is free software under the GNU General Public License, version 3 or later.
+
+// The pieces of a screen: badges, alerts, the icon box of Moodle, empty states, the timeline, the people of a cell and the bar that
+// floats at the foot of the window.
+// @copyright 2026 Didactika.org
+// @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+/* stylelint-disable declaration-no-important */
+#{$lda} {
+    & .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.35em 0.7em;
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.01em;
+        vertical-align: middle;
+
+        &.rounded-pill {
+            padding: 0.35em 0.8em;
+            border-radius: 999px !important;
+        }
+    }
+
+    // Bootstrap paints text-bg-* with !important, so a soft tint has to say it as well.
+    & .badge-soft {
+        background-color: var(--dd-c-soft-2) !important;
+        color: var(--dd-c-ink) !important;
+    }
+
+    & .badge-outline {
+        background-color: transparent !important;
+        box-shadow: inset 0 0 0 1px var(--dd-c);
+        color: var(--dd-c-ink) !important;
+    }
+
+    & .alert {
+        margin-bottom: 0;
+        padding: 1rem 1.25rem;
+        border: 1px solid var(--dd-c-line);
+        border-radius: var(--dd-radius-lg);
+        background-color: var(--dd-c-soft);
+        box-shadow: none;
+        color: var(--dd-c-ink);
+        font-size: 0.9375rem;
+        line-height: 1.55;
+    }
+
+    & .icon-box {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0.5rem;
+        border-radius: 0.75rem;
+        background-color: var(--dd-c-soft-2);
+        color: var(--dd-c-ink) !important;
+        font-size: 1.0625rem;
+        line-height: 1;
+
+        &.p-3 {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 1rem;
+            font-size: 1.375rem;
+        }
+
+        & .icon {
+            color: inherit !important;
+        }
+    }
+
+    // What a list shows when there is nothing in it.
+    & [data-region="empty"] p {
+        max-width: 28rem;
+        font-size: 0.9375rem;
+        line-height: 1.5;
+    }
+
+    // What happened to a delegation, newest first: a dot on a line, what happened and when.
+    & [data-region="timeline"] > li {
+        & > .badge {
+            position: absolute;
+            top: 0.3125rem;
+            left: 0.1875rem;
+            display: block;
+            width: 0.75rem;
+            height: 0.75rem;
+            padding: 0;
+            border-radius: 50%;
+            background-color: var(--dd-surface);
+
+            &[class*="bg-"] {
+                border: 2px solid var(--dd-c);
+                background-color: var(--dd-c) !important;
+            }
+
+            &.border {
+                border-width: 2px !important;
+                border-color: var(--dd-primary) !important;
+            }
+        }
+
+        &:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            top: 1.25rem;
+            bottom: 0.25rem;
+            left: 0.5rem;
+            width: 2px;
+            border-radius: 2px;
+            background-color: var(--dd-hairline);
+        }
+    }
+
+    // The people of a cell, overlapped, each one ringed in the colour of the surface. The one under the pointer rises over the rest,
+    // but not over the header of the table.
+    & [data-region="avatars"] {
+        position: relative;
+        isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+
+        & > * {
+            position: relative;
+            display: flex;
+            flex: none;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px var(--dd-surface);
+            transition: transform var(--dd-ease);
+
+            &:is(:hover, :focus-visible) {
+                z-index: 1;
+                transform: translateY(-0.25rem);
+            }
+
+            // The room it leaves under it still counts as the picture, so it does not shake with the pointer on its lower edge.
+            &:hover::after {
+                content: "";
+                position: absolute;
+                inset: 0 0 -0.25rem;
+            }
+        }
+
+        & > * + * {
+            margin-inline-start: -0.5rem;
+        }
+
+        & > span {
+            cursor: default;
+        }
+
+        & :is(.userinitials, .userpicture) {
+            margin: 0;
+            border-radius: 50%;
+        }
+
+        & > a {
+            text-decoration: none;
+
+            &:is(:hover, :focus-visible) {
+                background-color: var(--dd-primary-soft-2);
+                color: var(--dd-primary-ink);
+            }
+        }
+    }
+
+    // The bar of a selection and the bar of the unsaved changes: a card over the page, centred at the foot of the window.
+    & :is([data-region="floatbar"], [data-region="savebar"]) {
+        position: fixed;
+        bottom: 1.5rem;
+        left: 50%;
+        z-index: 1030;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        width: max-content;
+        max-width: calc(100vw - 2rem);
+        padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+        border-radius: 1rem;
+        box-shadow: var(--dd-shadow-lg);
+        transform: translateX(-50%);
+        animation: lda-rise 200ms cubic-bezier(0.2, 0, 0, 1);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    // The page leaves room at its foot for the bar, so the bar never covers the pager.
+    & [data-region="list"]:has([data-region="floatbar"]:not([hidden])),
+    & [data-region="permission-editor"]:has([data-region="savebar"]:not([hidden])) {
+        padding-bottom: 5.5rem;
+    }
+}
+/* stylelint-enable declaration-no-important */
+
+// On a phone the bar takes the width of the screen, so its actions keep one row or two, never a column.
+@media (max-width: 575.98px) {
+    #{$lda} :is([data-region="floatbar"], [data-region="savebar"]) {
+        right: 0.75rem;
+        left: 0.75rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: auto;
+        max-width: none;
+        padding: 0.5rem 0.625rem;
+        border-radius: var(--dd-radius-lg);
+        transform: none;
+        animation: none;
+    }
+
+    // The count and the cross share the first row, and the actions go under them.
+    #{$lda} [data-region="floatbar"] {
+        & > .text-nowrap {
+            flex: 1 1 auto;
+            padding-inline-start: 0.375rem;
+        }
+
+        & > .d-flex {
+            flex: 1 1 100%;
+            order: 1;
+        }
+    }
+
+    #{$lda} [data-region="list"]:has([data-region="floatbar"]:not([hidden])) {
+        padding-bottom: 9rem;
+    }
+}
+
+@keyframes lda-rise {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 0.75rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #{$lda} :is([data-region="floatbar"], [data-region="savebar"]) {
+        animation: none;
+    }
+
+    #{$lda} [data-region="avatars"] > * {
+        transition: none;
+
+        &:is(:hover, :focus-visible) {
+            transform: none;
+        }
+    }
+}

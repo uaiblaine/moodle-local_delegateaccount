@@ -19,9 +19,9 @@ Design: [README](../../../design/use-cases/editSessionPermissions/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `session_capabilities::update` | service | `classes/session_capabilities.php:171` | yes |
-| `session_capabilities::apply` | service | `classes/session_capabilities.php:309` | yes |
-| Permission editor | AMD | `amd/src/permission_editor.js` | yes |
+| `session_capabilities::update` | service | `classes/session_capabilities.php` | yes |
+| `session_capabilities::apply` | service | `classes/session_capabilities.php` | yes |
+| Permission editor | React | `js/esm/src/PermissionEditor.tsx`, `js/esm/src/common/capabilities.ts` | yes |
 
 ## Tests
 

@@ -19,13 +19,13 @@ Diseño: [README](../../../design/use-cases/editSessionPermissions/README.md)
 
 | Elemento | Tipo | Ubicación | Verificado |
 | --- | --- | --- | --- |
-| `session_capabilities::update` | servicio | `classes/session_capabilities.php:171` | sí |
-| `session_capabilities::apply` | servicio | `classes/session_capabilities.php:309` | sí |
-| Editor de permisos | AMD | `amd/src/permission_editor.js` | sí |
+| `session_capabilities::update` | servicio | `classes/session_capabilities.php` | sí |
+| `session_capabilities::apply` | servicio | `classes/session_capabilities.php` | sí |
+| Editor de permisos | React | `js/esm/src/PermissionEditor.tsx`, `js/esm/src/common/capabilities.ts` | sí |
 
 ## Pruebas
 
 | Prueba | Cubre | Ubicación |
 | --- | --- | --- |
-| Las sobrescrituras se guardan y se aplican | flujo principal, RN-007 | `tests/session_capabilities_test.php` |
+| Las excepciones se guardan y se aplican | flujo principal, RN-007 | `tests/session_capabilities_test.php` |
 | Servicios web | flujo principal, A1 | `tests/external/session_permissions_test.php` |

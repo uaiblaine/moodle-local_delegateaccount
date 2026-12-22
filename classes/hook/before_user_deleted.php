@@ -16,6 +16,7 @@
 
 namespace local_delegateaccount\hook;
 
+use local_delegateaccount\environment;
 use local_delegateaccount\local\user_cleanup;
 
 /**
@@ -39,6 +40,10 @@ final class before_user_deleted {
      * @param \core_user\hook\before_user_deleted $hook Hook dispatched by delete_user().
      */
     public static function execute(\core_user\hook\before_user_deleted $hook): void {
+        // On disk but not installed the plugin has no tables, and what is thrown here would stop core's deletion.
+        if (!environment::has_tables()) {
+            return;
+        }
         try {
             user_cleanup::revoke_user_delegations((int)$hook->user->id);
         } catch (\moodle_exception $exception) {

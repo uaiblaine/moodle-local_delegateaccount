@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount;
 
@@ -20,9 +20,8 @@ namespace local_delegateaccount;
  * Delivers configured notifications without retaining message content in plugin data.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class notification_manager {
     /** Notification sent when a delegation is created. */
@@ -36,6 +35,19 @@ class notification_manager {
 
     /** Recipient whose account is delegated. */
     public const AUDIENCE_TARGET = 'target';
+
+    /** Placeholders that subjects and messages may use. */
+    public const PLACEHOLDERS = [
+        'recipient',
+        'authoriseduser',
+        'delegateduser',
+        'actor',
+        'timestart',
+        'timeend',
+        'sitefullname',
+        'siteurl',
+        'accountsurl',
+    ];
 
     /**
      * Sends notifications for one delegation when the configured policy permits it.
@@ -193,17 +205,20 @@ class notification_manager {
         $message = new \core\message\message();
         $message->component = 'local_delegateaccount';
         $message->name = 'delegationnotification';
-        $message->userfrom = \core_user::get_noreply_user();
+        $message->userfrom = self::get_sender();
         $message->userto = $recipient;
-        $message->subject = self::get_subject($action, $language);
+        $message->subject = self::get_subject(
+            $action,
+            $language,
+            $audience,
+            self::get_placeholders($delegation, $authoriseduser, $delegateduser, $actor, $recipient, $language)
+        );
         $message->fullmessage = $messagebody;
         $message->fullmessageformat = FORMAT_PLAIN;
-        $message->fullmessagehtml = format_text($messagehtml, FORMAT_HTML, [
-            'context' => \context_system::instance(),
-        ]);
+        $message->fullmessagehtml = $messagehtml;
         $message->smallmessage = shorten_text($messagebody, 255);
         $message->notification = 1;
-        if ($action === self::ACTION_CREATED && $audience === self::AUDIENCE_AUTHORISED) {
+        if ($audience === self::AUDIENCE_AUTHORISED) {
             $message->contexturl = (new \moodle_url('/local/delegateaccount/pages/accounts.php'))->out(false);
             $message->contexturlname = get_string_manager()->get_string(
                 'my_delegated_accounts',
@@ -275,11 +290,79 @@ class notification_manager {
     }
 
     /**
+     * Returns the values of the placeholders that subjects and messages may use.
+     *
+     * The values are plain text: messages escape them, subjects use them as they are.
+     *
+     * @param \stdClass $delegation Delegation database record.
+     * @param \stdClass $authoriseduser Authorised user record.
+     * @param \stdClass $delegateduser Target account record.
+     * @param \stdClass|null $actor User who performed the action, if known.
+     * @param \stdClass $recipient Notification recipient.
+     * @param string $language Recipient language.
+     * @return string[] Values indexed by placeholder name.
+     */
+    private static function get_placeholders(
+        \stdClass $delegation,
+        \stdClass $authoriseduser,
+        \stdClass $delegateduser,
+        ?\stdClass $actor,
+        \stdClass $recipient,
+        string $language
+    ): array {
+        global $CFG, $SITE;
+
+        $previouslanguage = force_current_language($language);
+        try {
+            $timestart = userdate((int)$delegation->timestart, '', $recipient->timezone ?? 99);
+            $timeend = (int)$delegation->timeend === 0
+                ? get_string_manager()->get_string('never', 'moodle', null, $language)
+                : userdate((int)$delegation->timeend, '', $recipient->timezone ?? 99);
+        } finally {
+            force_current_language($previouslanguage);
+        }
+
+        return [
+            'recipient' => fullname($recipient),
+            'authoriseduser' => fullname($authoriseduser),
+            'delegateduser' => fullname($delegateduser),
+            'actor' => $actor ? fullname($actor) : '',
+            'timestart' => $timestart,
+            'timeend' => $timeend,
+            'sitefullname' => format_string($SITE->fullname, true, ['context' => \context_system::instance(), 'escape' => false]),
+            'siteurl' => $CFG->wwwroot,
+            'accountsurl' => (new \moodle_url('/local/delegateaccount/pages/accounts.php'))->out(false),
+        ];
+    }
+
+    /**
+     * Returns the user that notifications come from: the no-reply address, named after the site.
+     *
+     * The name is what mail programs show as the sender, so recipients see the site rather than "No reply".
+     *
+     * @return \stdClass Sender user record.
+     */
+    private static function get_sender(): \stdClass {
+        global $SITE;
+
+        $sender = clone \core_user::get_noreply_user();
+        foreach (\core_user\fields::get_name_fields() as $field) {
+            $sender->$field = '';
+        }
+        $sender->firstname = format_string($SITE->fullname, true, [
+            'context' => \context_system::instance(),
+            'escape' => false,
+        ]);
+
+        return $sender;
+    }
+
+    /**
      * Renders one recipient's notification through its Mustache template.
      *
      * The built-in message is worded for the recipient: the authorised user is told which
      * account they can use, and the target account is told who can use it. A message configured
-     * for the action in the recipient's language replaces the built-in message.
+     * for the action, the recipient and their language replaces the built-in text, inside the same frame.
      *
      * @param string $action Lifecycle action.
      * @param string $language Recipient language.
@@ -301,66 +384,75 @@ class notification_manager {
         ?\stdClass $actor,
         \stdClass $recipient
     ): string {
-        global $OUTPUT, $SITE;
+        global $OUTPUT;
 
         $stringmanager = get_string_manager();
-        $names = (object)[
-            'authoriseduser' => fullname($authoriseduser),
-            'delegateduser' => fullname($delegateduser),
-            // Plain text, escaped once by each sink: Mustache for the built-in message, s() for an administrator's one.
-            'sitefullname' => format_string($SITE->fullname, true, ['context' => \context_system::instance(), 'escape' => false]),
+        $values = self::get_placeholders($delegation, $authoriseduser, $delegateduser, $actor, $recipient, $language);
+        $escaped = array_map('s', $values);
+        $string = static fn(string $identifier, $a = null): string =>
+            $stringmanager->get_string($identifier, 'local_delegateaccount', $a, $language);
+        $isauthorised = $audience === self::AUDIENCE_AUTHORISED;
+        $isgranted = $action === self::ACTION_CREATED;
+
+        $context = [
+            'footer' => $string('notificationfooter', (object)[
+                'siteurl' => $escaped['siteurl'],
+                'sitefullname' => $escaped['sitefullname'],
+            ]),
+            'preferencesurl' => (new \moodle_url('/message/notificationpreferences.php'))->out(false),
+            'preferences' => $string('notificationpreferences'),
         ];
-        $timestart = userdate((int)$delegation->timestart, '', $recipient->timezone);
-        $timeend = (int)$delegation->timeend === 0
-            ? $stringmanager->get_string('never', 'moodle', null, $language)
-            : userdate((int)$delegation->timeend, '', $recipient->timezone);
 
         $customcontent = (string)get_config(
             'local_delegateaccount',
-            'notificationtemplate_' . self::get_setting_action($action) . '_' . $language
+            self::get_setting_name('notificationtemplate', $action, $audience, $language)
         );
         if (trim($customcontent) !== '') {
-            return $OUTPUT->render_from_template('local_delegateaccount/notification/message', [
+            return $OUTPUT->render_from_template('local_delegateaccount/notification/message', $context + [
                 'hascustomcontent' => true,
-                'customcontent' => self::replace_placeholders($customcontent, [
-                    'authoriseduser' => s($names->authoriseduser),
-                    'delegateduser' => s($names->delegateduser),
-                    'actor' => $actor ? s(fullname($actor)) : '',
-                    'timestart' => s($timestart),
-                    'timeend' => s($timeend),
-                    'sitefullname' => s($names->sitefullname),
+                'customcontent' => format_text(self::replace_placeholders($customcontent, $escaped), FORMAT_HTML, [
+                    'context' => \context_system::instance(),
                 ]),
             ]);
         }
 
-        $isgranted = $action === self::ACTION_CREATED;
-        $string = static fn(string $identifier, $a = null): string =>
-            $stringmanager->get_string($identifier, 'local_delegateaccount', $a, $language);
+        $names = (object)$escaped;
+        $names->authoriseduser = \html_writer::tag('strong', $escaped['authoriseduser']);
+        $names->delegateduser = \html_writer::tag('strong', $escaped['delegateduser']);
+        $names->siteurl = \html_writer::link($values['siteurl'], s(preg_replace('#^https?://#', '', $values['siteurl'])));
 
-        return $OUTPUT->render_from_template('local_delegateaccount/notification/message', [
+        return $OUTPUT->render_from_template('local_delegateaccount/notification/message', $context + [
             'hascustomcontent' => false,
-            'greeting' => $string('notificationgreeting', fullname($recipient)),
-            'heading' => $string($isgranted ? 'notificationaccessgranted' : 'notificationaccessrevoked'),
-            'summary' => match ([$isgranted, $audience === self::AUDIENCE_TARGET]) {
-                [true, false] => $string('notification_granted_authorised', $names),
-                [true, true] => $string('notification_granted_target', $names),
-                [false, false] => $string('notification_revoked_authorised', $names),
-                [false, true] => $string('notification_revoked_target', $names),
+            'greeting' => $string('notificationgreeting', $values['recipient']),
+            'summary' => match ([$isgranted, $isauthorised]) {
+                [true, true] => $string('notification_granted_authorised', $names),
+                [true, false] => $string('notification_granted_target', $names),
+                [false, true] => $string('notification_revoked_authorised', $names),
+                [false, false] => $string('notification_revoked_target', $names),
+            },
+            'detail' => match ([$isgranted, $isauthorised]) {
+                [true, true] => $string('notification_granted_authorised_detail', $names),
+                [true, false] => $string('notification_granted_target_detail', $names),
+                default => '',
             },
             'isgranted' => $isgranted,
             'accessstarts' => $string('notificationaccessstarts'),
-            'timestart' => $timestart,
+            'timestart' => $values['timestart'],
             'accessends' => $string('notificationaccessends'),
-            'timeend' => $timeend,
+            'timeend' => $values['timeend'],
+            'buttonurl' => $isauthorised ? $values['accountsurl'] : $values['siteurl'],
+            'buttontext' => $isauthorised
+                ? $string('notificationviewaccounts')
+                : $string('notificationgotosite', $values['sitefullname']),
             'supportmessage' => $string('notificationsupportmessage'),
         ]);
     }
 
     /**
-     * Replaces the supported variables in administrator-supplied notification content.
+     * Replaces the supported placeholders in an administrator-supplied subject or message.
      *
-     * @param string $content Trusted administrator-supplied HTML content.
-     * @param array $values Escaped replacement values indexed by placeholder name.
+     * @param string $content Trusted administrator-supplied content.
+     * @param string[] $values Replacement values indexed by placeholder name, escaped where the content is HTML.
      * @return string Content with placeholders replaced.
      */
     private static function replace_placeholders(string $content, array $values): string {
@@ -376,26 +468,45 @@ class notification_manager {
     /**
      * Returns the notification subject in the recipient language.
      *
-     * A subject configured for the action in the recipient's language replaces the built-in subject.
+     * A subject configured for the action, the recipient and their language replaces the built-in subject.
+     * Both may use the placeholders of the messages.
      *
      * @param string $action Lifecycle action.
      * @param string $language Recipient language.
+     * @param string $audience Whether the recipient is the authorised user or the delegated account.
+     * @param string[] $values Plain-text placeholder values.
      * @return string Notification subject.
      */
-    private static function get_subject(string $action, string $language): string {
-        $settingaction = self::get_setting_action($action);
-        $subject = trim((string)get_config('local_delegateaccount', 'notificationsubject_' . $settingaction . '_' . $language));
-        if ($subject !== '') {
-            // A subject is plain text in every sink (mail header, notification list), each of which escapes it itself.
-            return format_string($subject, true, ['context' => \context_system::instance(), 'escape' => false]);
+    private static function get_subject(string $action, string $language, string $audience, array $values): string {
+        $subject = trim((string)get_config(
+            'local_delegateaccount',
+            self::get_setting_name('notificationsubject', $action, $audience, $language)
+        ));
+        if ($subject === '') {
+            $subject = get_string_manager()->get_string(
+                self::get_setting_action($action) === 'granted' ? 'notification_subject_granted' : 'notification_subject_revoked',
+                'local_delegateaccount',
+                null,
+                $language
+            );
         }
 
-        return get_string_manager()->get_string(
-            $settingaction === 'granted' ? 'notification_subject_granted' : 'notification_subject_revoked',
-            'local_delegateaccount',
-            null,
-            $language
-        );
+        // A subject is plain text in every sink (mail header, notification list), each of which escapes it itself, so the values
+        // go in as they are; line breaks are removed.
+        return trim(preg_replace('/\s+/u', ' ', self::replace_placeholders($subject, $values)));
+    }
+
+    /**
+     * Returns the name of the setting that holds a subject or message.
+     *
+     * @param string $type Either 'notificationsubject' or 'notificationtemplate'.
+     * @param string $action Lifecycle action.
+     * @param string $audience Recipient of the message.
+     * @param string $language Language code.
+     * @return string Setting name.
+     */
+    public static function get_setting_name(string $type, string $action, string $audience, string $language): string {
+        return $type . '_' . self::get_setting_action($action) . '_' . $audience . '_' . $language;
     }
 
     /**
@@ -424,6 +535,6 @@ class notification_manager {
      * @return string Either 'granted' or 'revoked'.
      */
     private static function get_setting_action(string $action): string {
-        return $action === self::ACTION_CREATED ? 'granted' : 'revoked';
+        return ($action === self::ACTION_CREATED || $action === 'granted') ? 'granted' : 'revoked';
     }
 }

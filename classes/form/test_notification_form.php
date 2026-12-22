@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount\form;
 
@@ -27,7 +27,7 @@ use local_delegateaccount\notification_manager;
  *
  * @package    local_delegateaccount
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class test_notification_form extends \moodleform {
     /**
@@ -41,10 +41,10 @@ final class test_notification_form extends \moodleform {
         $mform->setDefault('language', current_language());
 
         $mform->addElement('select', 'action', get_string('testnotification_action', 'local_delegateaccount'), [
-            notification_manager::ACTION_CREATED => get_string('notification_subject_granted', 'local_delegateaccount'),
-            notification_manager::ACTION_REVOKED => get_string('notification_subject_revoked', 'local_delegateaccount'),
+            notification_manager::ACTION_CREATED => get_string('testnotification_action_granted', 'local_delegateaccount'),
+            notification_manager::ACTION_REVOKED => get_string('testnotification_action_revoked', 'local_delegateaccount'),
         ]);
 
-        $this->add_action_buttons(false, get_string('testnotification', 'local_delegateaccount'));
+        $this->add_action_buttons(true, get_string('testnotification', 'local_delegateaccount'));
     }
 }

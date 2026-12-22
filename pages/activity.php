@@ -18,9 +18,8 @@
  * What was done through one delegation, read from the site's log store.
  *
  * @package    local_delegateaccount
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../../config.php');
@@ -28,6 +27,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_delegateaccount\local\deleted_user;
 use local_delegateaccount\manager;
+use local_delegateaccount\output\page;
 use local_delegateaccount\permission;
 
 admin_externalpage_setup('local_delegateaccount_manage');
@@ -58,7 +58,6 @@ $PAGE->navbar->add(
 );
 $PAGE->navbar->add(get_string('view_delegated_activity', 'local_delegateaccount'), $url);
 
-
 // The date fields only offer the days of the delegation.
 $accessend = manager::get_delegation_access_end($delegation);
 $timezone = core_date::get_user_timezone_object();
@@ -66,16 +65,13 @@ $day = fn(int $time): string => (new DateTimeImmutable('@' . $time))->setTimezon
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/activity/page', [
-    'id' => 'lda-activity',
-    'config' => json_encode(['delegationid' => $delegationid]),
     'subtitle' => get_string('activity_subtitle', 'local_delegateaccount', $names),
     'period' => get_string('activity_period', 'local_delegateaccount', (object)[
         'timestart' => userdate((int)$delegation->timestart),
         'timeend' => $accessend > 0 ? userdate($accessend) : get_string('delegation_no_end', 'local_delegateaccount'),
     ]),
     'delegateduser' => deleted_user::export($delegateduser) + ['size' => 50],
-    'list' => \local_delegateaccount\output\page::render('ActivityList', [
-        'id' => 'lda-activity',
+    'list' => page::activity_list([
         'delegationid' => $delegationid,
         'mindate' => $day((int)$delegation->timestart),
         'maxdate' => $day($accessend > 0 ? min($accessend, time()) : time()),

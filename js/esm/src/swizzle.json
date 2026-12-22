@@ -3,7 +3,35 @@
     "eject": "risky",
     "wrap": "risky"
   },
-  "BulkPermissions": {
+  "components/Avatar": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/BulkChanges": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/BulkPermissions": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/CapabilityRow": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/ChoiceList": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/ComponentMenu": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/ConfirmDialog": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/CopyDialog": {
     "eject": "risky",
     "wrap": "risky"
   },
@@ -11,11 +39,91 @@
     "eject": "risky",
     "wrap": "risky"
   },
-  "components/FilterGroup": {
+  "components/DelegationsTable": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/Dialog": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/Empty": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/FilterMenu": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/FloatBar": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/Icon": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/ListBox": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/OptionList": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/Pager": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/PeopleTable": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/PermissionMenu": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/PermissionOptions": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/Person": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/RevokeDialog": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/Screen": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/SearchBox": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/SelectMenu": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/SortHeader": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/SourcePicker": {
     "eject": "risky",
     "wrap": "risky"
   },
   "components/StatusMenu": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/Toolbar": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "components/WeakenDialog": {
     "eject": "risky",
     "wrap": "risky"
   },
@@ -31,7 +139,19 @@
     "eject": "risky",
     "wrap": "risky"
   },
+  "ManageTabs": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "MessageChooser": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
   "MyAccounts": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "OverridesBadge": {
     "eject": "risky",
     "wrap": "risky"
   },
@@ -40,10 +160,6 @@
     "wrap": "risky"
   },
   "PermissionEditor": {
-    "eject": "risky",
-    "wrap": "risky"
-  },
-  "TabScroll": {
     "eject": "risky",
     "wrap": "risky"
   },

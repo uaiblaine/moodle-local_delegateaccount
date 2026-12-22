@@ -32,7 +32,7 @@ use local_delegateaccount\session_capabilities;
  * @package    local_delegateaccount
  * @category   external
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 abstract class list_service extends delegation_service {
     /** Capability that lets a person change the permission overrides of delegated sessions. */
@@ -47,7 +47,7 @@ abstract class list_service extends delegation_service {
         return new external_single_structure([
             'id' => new external_value(PARAM_INT, 'User identifier.'),
             'fullname' => new external_value(PARAM_TEXT, 'Full name.'),
-            'email' => new external_value(PARAM_RAW, 'Email address, when it may be shown.'),
+            'email' => new external_value(PARAM_TEXT, 'Email address, when it may be shown.'),
             'hasimage' => new external_value(PARAM_BOOL, 'Whether the person has a picture.'),
             'imageurl' => new external_value(PARAM_URL, 'Address of the picture, or empty.'),
             'initials' => new external_value(PARAM_TEXT, 'Initials shown when there is no picture.'),

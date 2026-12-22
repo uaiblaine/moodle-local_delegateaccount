@@ -1,5 +1,5 @@
 {{!
-    This file is part of Moodle - http://moodle.org/
+    This file is part of Moodle - https://moodle.org/
 
     Moodle is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -12,23 +12,30 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
     @template local_delegateaccount/delegation/page
 
     One delegation in depth: who may open which account, its status and actions, and its sections as tabs: the summary,
-    with its details and its history, and the session permissions.
+    with its details and its history, and the session permissions. The React components DelegationActions, OverridesBadge
+    and PermissionEditor of local_delegateaccount draw the actions, the number in the tab and the permissions.
 
     @copyright  2026 Didactika.org
-    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
     Example context (json):
     {
-        "id": 3,
         "label": "Jane Doe as John Smith",
         "statuslabel": "Active",
         "statustone": "success",
+        "headuser": {
+            "fullname": "John Smith",
+            "email": "john@example.com",
+            "hasimage": false,
+            "initials": "JS",
+            "size": 50
+        },
         "realuser": {
             "fullname": "Jane Doe",
             "email": "jane@example.com",
@@ -41,21 +48,19 @@
             "hasimage": false,
             "initials": "JS"
         },
-        "canupdate": true,
-        "canrevoke": true,
-        "activityurl": "https://moodle.example/local/delegateaccount/pages/activity.php?realuserid=7&delegationid=3",
-        "realuserid": 7,
+        "actions": "<button type=\"button\" class=\"btn btn-outline-danger\">Revoke delegation</button>",
         "tabs": [
             {
                 "label": "Summary",
                 "url": "https://moodle.example/x",
-                "active": true
+                "active": true,
+                "badge": ""
             },
             {
                 "label": "Session permissions",
                 "url": "https://moodle.example/y",
                 "active": false,
-                "count": 2
+                "badge": "<span class=\"badge rounded-pill text-bg-secondary\">2</span>"
             }
         ],
         "summary": true,
@@ -73,18 +78,17 @@
             }
         ],
         "adminwarning": "",
-        "editor": "",
-        "actions": "<div></div>"
+        "editor": ""
     }
 }}
-<div class="local-delegateaccount" data-region="delegation" data-id="{{id}}" data-realuserid="{{realuserid}}">
-    <header class="d-grid gap-3 pb-3 border-bottom">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+<div class="local-delegateaccount" data-region="delegation">
+    <header data-region="page-header" class="d-flex flex-column gap-3 pb-3 border-bottom">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
                 {{#headuser}}{{> local_delegateaccount/shared/avatar }}{{/headuser}}
                 <div>
-                    <p class="h5 fw-bold mb-0">{{label}}</p>
-                    <p class="text-muted mb-0"><span class="badge text-bg-{{statustone}}">{{statuslabel}}</span></p>
+                    <h2 class="h3 fw-bold mb-0">{{label}}</h2>
+                    <p class="text-muted mb-0"><span class="badge badge-soft rounded-pill text-bg-{{statustone}}">{{statuslabel}}</span></p>
                 </div>
             </div>
             {{{actions}}}
@@ -94,49 +98,47 @@
         <ul class="nav nav-tabs">
             {{#tabs}}
                 <li class="nav-item">
-                    <a class="nav-link{{#active}} active{{/active}}" href="{{url}}"{{#active}} aria-current="page"{{/active}}>{{label}}{{#count}} <span class="badge text-bg-primary">{{count}}</span>{{/count}}</a>
+                    <a class="nav-link{{#active}} active{{/active}}" href="{{url}}"{{#active}} aria-current="page"{{/active}}><span>{{label}}</span>{{#badge}} {{{badge}}}{{/badge}}</a>
                 </li>
             {{/tabs}}
         </ul>
     </nav>
     {{#summary}}
         {{{adminwarning}}}
-        <div class="row" data-region="cards">
-            <div class="col-lg-6">
-            <section class="card h-100"><div class="card-body">
-                <h2 class="card-title">{{#str}}details{{/str}}</h2>
-                <dl class="row mx-0 mb-0">
-                    {{#realuser}}
-                        <dt class="col-sm-4 fw-normal text-muted px-0 py-2 mb-0 border-bottom">{{#str}}authoriseduser, local_delegateaccount{{/str}}</dt>
-                        <dd class="col-sm-8 px-0 py-2 mb-0 border-bottom">{{> local_delegateaccount/shared/person }}</dd>
-                    {{/realuser}}
-                    {{#delegateduser}}
-                        <dt class="col-sm-4 fw-normal text-muted px-0 py-2 mb-0 border-bottom">{{#str}}delegateduser, local_delegateaccount{{/str}}</dt>
-                        <dd class="col-sm-8 px-0 py-2 mb-0 border-bottom">{{> local_delegateaccount/shared/person }}</dd>
-                    {{/delegateduser}}
-                    {{#details}}
-                        <dt class="col-sm-4 fw-normal text-muted px-0 py-2 mb-0 border-bottom">{{label}}</dt>
-                        <dd class="col-sm-8 px-0 py-2 mb-0 border-bottom">{{value}}</dd>
-                    {{/details}}
-                </dl>
-            </div></section>
-            </div>
-            <div class="col-lg-6">
-            <section class="card h-100"><div class="card-body">
-                <h2 class="card-title">{{#str}}delegation_history, local_delegateaccount{{/str}}</h2>
-                <ol class="list-unstyled d-grid gap-3 mb-0">
-                    {{#history}}
-                        <li class="d-flex gap-2">
-                            <span class="{{#tone}}text-{{tone}}{{/tone}}{{^tone}}text-primary{{/tone}}" aria-hidden="true">&#9679;</span>
-                            <span class="d-flex flex-column">
-                                <span class="fw-bold">{{title}}</span>
-                                <span class="small text-muted">{{meta}}</span>
-                            </span>
-                        </li>
-                    {{/history}}
-                </ol>
-            </div></section>
-            </div>
+        <div data-region="cards">
+            <section class="card">
+                <h3 class="card-header mb-0">{{#str}}details{{/str}}</h3>
+                <div class="card-body">
+                    <dl class="row mx-0 mb-0">
+                        {{#realuser}}
+                            <dt class="col-sm-4 px-0 py-2 mb-0 border-bottom text-muted">{{#str}}authoriseduser, local_delegateaccount{{/str}}</dt>
+                            <dd class="col-sm-8 px-0 py-2 mb-0 border-bottom">{{> local_delegateaccount/shared/person }}</dd>
+                        {{/realuser}}
+                        {{#delegateduser}}
+                            <dt class="col-sm-4 px-0 py-2 mb-0 border-bottom text-muted">{{#str}}delegateduser, local_delegateaccount{{/str}}</dt>
+                            <dd class="col-sm-8 px-0 py-2 mb-0 border-bottom">{{> local_delegateaccount/shared/person }}</dd>
+                        {{/delegateduser}}
+                        {{#details}}
+                            <dt class="col-sm-4 px-0 py-2 mb-0 border-bottom text-muted">{{label}}</dt>
+                            <dd class="col-sm-8 px-0 py-2 mb-0 border-bottom">{{value}}</dd>
+                        {{/details}}
+                    </dl>
+                </div>
+            </section>
+            <section class="card">
+                <h3 class="card-header mb-0">{{#str}}delegation_history, local_delegateaccount{{/str}}</h3>
+                <div class="card-body">
+                    <ol data-region="timeline" class="list-unstyled mb-0 p-0">
+                        {{#history}}
+                            <li class="position-relative ps-4 pb-3">
+                                <span class="badge rounded-pill {{#tone}}bg-{{tone}}{{/tone}}{{^tone}}border border-primary{{/tone}}" aria-hidden="true"></span>
+                                <div class="fw-semibold">{{title}}</div>
+                                <div class="small text-muted">{{meta}}</div>
+                            </li>
+                        {{/history}}
+                    </ol>
+                </div>
+            </section>
         </div>
     {{/summary}}
     {{{editor}}}

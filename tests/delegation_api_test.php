@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount;
 
@@ -41,9 +41,8 @@ use local_delegateaccount\external\update_session_permissions;
  *
  * @package    local_delegateaccount
  * @category   test
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\create_delegation::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\external\create_delegations::class)]
@@ -276,6 +275,35 @@ final class delegation_api_test extends \advanced_testcase {
         $this->assertGreaterThan(0, (int)$DB->get_field('local_delegateaccount', 'timerevoked', [
             'id' => $delegationid,
         ]));
+    }
+
+    /**
+     * The list of people names the first three accounts in use, and links to all of them when there are more.
+     */
+    public function test_user_list_links_to_every_account(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('notificationpolicy', manager::NOTIFICATION_NEVER, 'local_delegateaccount');
+        $generator = $this->getDataGenerator();
+        $authoriseduser = $generator->create_user(['firstname' => 'Jane', 'lastname' => 'Doe']);
+        $this->grant_capability($authoriseduser, 'local/delegateaccount:use');
+        $targets = [];
+        for ($i = 0; $i < 5; $i++) {
+            $targets[] = (int)$generator->create_user()->id;
+        }
+        create_delegations::execute([(int)$authoriseduser->id], $targets, time() - HOURSECS, 0, manager::NOTIFICATION_NEVER);
+
+        $result = external_api::clean_returnvalue(
+            get_user_list::execute_returns(),
+            get_user_list::execute('authorised', 'Jane')
+        );
+
+        $this->assertCount(1, $result['rows']);
+        $row = $result['rows'][0];
+        $this->assertCount(3, $row['accounts']);
+        $this->assertSame(2, $row['moreaccounts']);
+        $this->assertSame(get_string('current_accounts_viewall', 'local_delegateaccount', 'Jane Doe'), $row['morelabel']);
+        $this->assertStringEndsWith('/pages/delegations.php?realuserid=' . $authoriseduser->id, $row['url']);
     }
 
     /**

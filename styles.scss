@@ -1,38 +1,32 @@
 // This file is part of Moodle - https://moodle.org/
 // Moodle is free software under the GNU General Public License, version 3 or later.
 
-// The screens of Delegate account, drawn with the Didactika design system (https://moodle-design.didactika.org/).
+// The screens of Delegate account, drawn with the Didactika design system (https://moodle-design.didactika.org/): a thin layer over
+// the classes of Bootstrap and Moodle that reads every colour from the theme.
 // styles.css is generated from this file: run node tools/build-styles.mjs /path/to/moodle after a change.
 // @copyright 2026 Didactika.org
 // @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-// Every rule is written once for the pages of the plugin, its dialogs and its settings page, so Sass joins long lines of
-// selectors in styles.css; their length says nothing about how the rules read, so the generated file does not count it.
+// The generated selectors are long because of the scope; their length says nothing about how the rules read.
 /* stylelint-disable max-line-length */
 
-// The dialogs of the plugin: Moodle puts them at the end of the page, outside the screen, so they are reached by the classes
-// Moodle gives the body of the pages of the plugin and of its settings.
-$lda-modal: ".path-local-delegateaccount .modal, .path-admin-local-delegateaccount .modal, #page-admin-setting-local_delegateaccount_settings .modal";
-// The settings page of the plugin, whose tabs Moodle draws.
-$lda-settings: "#page-admin-setting-local_delegateaccount_settings #region-main";
+// The pages of the plugin and its settings page, by the classes and the id Moodle gives the body.
+$lda-pages: ".path-local-delegateaccount, .path-admin-local-delegateaccount, #page-admin-setting-local_delegateaccount_settings";
+// Where the layer applies: the screens of the plugin, the content of its pages and the dialogs they open, which Moodle puts at the
+// end of the body. The whole scope weighs as much as one class, so a theme can still change what it draws.
+$lda: ":is(.local-delegateaccount, :where(#{$lda-pages}) :is([role=\"main\"], .modal))";
+// The dialogs alone.
+$lda-modal: ":where(#{$lda-pages}) .modal";
 
-@import 'scss/tabs';
 @import 'scss/tokens';
-@import 'scss/chrome';
-@import 'scss/feedback';
-@import 'scss/content';
-@import 'scss/permissions';
-@import 'scss/menus';
-@import 'scss/moodle';
-@import 'scss/states';
+@import 'scss/base';
+@import 'scss/buttons';
 @import 'scss/forms';
-
-.local-delegateaccount,
-#{$lda-modal} {
-    @include dd-states;
-}
-
-#{$lda-settings} {
-    @include dd-tabs;
-    @include dd-states;
-}
+@import 'scss/filters';
+@import 'scss/tabs';
+@import 'scss/tables';
+@import 'scss/content';
+@import 'scss/components';
+@import 'scss/dialogs';
+@import 'scss/permissions';
+@import 'scss/moodle';

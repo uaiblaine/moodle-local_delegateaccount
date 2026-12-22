@@ -5,197 +5,146 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * The accounts a person may open now, as cards, searched as they type. The first page comes with the page, so a guided tour
- * finds the cards from the start.
- *
- * Mounted by core/react_autoinit from the data-react-component that the page writes.
+ * The accounts a person may open now, as cards, searched as they type.
  *
  * @module     local_delegateaccount/MyAccounts
  * @copyright  2026 Didactika.org
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { useEffect, useState } from "react";
-import { Avatar, Empty, Icon, ListBody, Pager, SearchBox } from "./components/ui";
-import { useList, useDebounced } from "./hooks/useList";
-import { useText } from "./engine/text";
-import { DEFAULT_PAGE_SIZE } from "./engine/paging";
-import { getMyAccounts } from "./services/api";
-function MyAccounts({ strings, id, initial }) {
-  const text = useText(strings);
+import { DEFAULT_PAGE_SIZE } from "./common/paging";
+import Icon from "./components/Icon";
+import ListBox from "./components/ListBox";
+import Pager from "./components/Pager";
+import Person from "./components/Person";
+import Screen from "./components/Screen";
+import { CardBars, skeletonRows } from "./components/Skeleton";
+import Toolbar from "./components/Toolbar";
+import useList from "./hooks/useList";
+import useListSearch from "./hooks/useListSearch";
+import useText from "./hooks/useText";
+import { getMyAccounts } from "./repository";
+const DEFAULTS = { search: "", page: 0, perpage: DEFAULT_PAGE_SIZE };
+function Accounts({ initial }) {
+  const text = useText();
   const list = useList(
-    { search: "", page: 0, perpage: DEFAULT_PAGE_SIZE },
+    DEFAULTS,
     (state2) => getMyAccounts(String(state2.search), { page: Number(state2.page), perpage: Number(state2.perpage) }),
     initial
   );
-  const { state, page } = list;
-  const [search, setSearch] = useState(String(state.search));
-  const typed = useDebounced(search.trim(), 300);
-  useEffect(() => {
-    list.update({ search: typed });
-  }, [typed]);
-  return /* @__PURE__ */ jsxDEV("section", { id, className: "d-grid gap-3", children: [
-    /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center justify-content-between gap-3 px-3 py-2 border-bottom px-0 border-0", children: /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 flex-grow-1", children: /* @__PURE__ */ jsxDEV(SearchBox, { strings, value: search, onChange: setSearch, label: text("search_accounts") }, void 0, false, {
+  const { state, page, update } = list;
+  const [search, setSearch] = useListSearch(String(state.search), update);
+  const filtered = state.search !== "";
+  const reset = /* @__PURE__ */ __name(() => {
+    setSearch("");
+    update({ search: "" });
+  }, "reset");
+  const loading = list.skeleton || !page;
+  return /* @__PURE__ */ jsxDEV("section", { "data-region": "list", className: "d-grid gap-3", children: [
+    /* @__PURE__ */ jsxDEV(Toolbar, { search, onSearch: setSearch, label: text("search_accounts"), filtered, onClear: reset }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-      lineNumber: 45,
-      columnNumber: 17
-    }, this) }, void 0, false, {
-      fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-      lineNumber: 44,
-      columnNumber: 13
-    }, this) }, void 0, false, {
-      fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-      lineNumber: 43,
+      lineNumber: 51,
       columnNumber: 9
     }, this),
     /* @__PURE__ */ jsxDEV(
-      ListBody,
+      ListBox,
       {
+        region: "cardwrap",
+        surface: "card",
+        busy: list.busy,
         error: list.error,
         onRetry: list.refresh,
-        text,
-        isEmpty: Boolean(page && page.total === 0),
-        empty: /* @__PURE__ */ jsxDEV("div", { className: "card", children: /* @__PURE__ */ jsxDEV(
-          Empty,
-          {
-            filtered: Boolean(state.search),
-            icon: "i/switch",
-            text,
-            strings,
-            title: text("empty_mine_title"),
-            message: text("empty_mine_text"),
-            onClear: () => setSearch("")
-          },
-          void 0,
-          false,
-          {
+        isEmpty: !loading && page.total === 0,
+        onClear: filtered ? reset : void 0,
+        empty: { icon: "i/switch", title: text("empty_mine_title"), message: text("empty_mine_text") },
+        children: /* @__PURE__ */ jsxDEV("ul", { "data-region": "account-cards", children: [
+          loading && skeletonRows(Number(state.perpage)).map((index) => /* @__PURE__ */ jsxDEV("li", { "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV(CardBars, {}, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-            lineNumber: 49,
-            columnNumber: 42
-          },
-          this
-        ) }, void 0, false, {
-          fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-          lineNumber: 49,
-          columnNumber: 20
-        }, this),
-        children: /* @__PURE__ */ jsxDEV("ul", { className: "row list-unstyled mb-0", "data-region": "account-cards", "aria-busy": list.busy || void 0, children: (page?.rows ?? []).map((row) => /* @__PURE__ */ jsxDEV("li", { className: "col-sm-6 col-xl-4", children: /* @__PURE__ */ jsxDEV("div", { className: "card h-100", children: /* @__PURE__ */ jsxDEV("div", { className: "card-body d-flex flex-column", children: [
-          /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center mb-3", children: [
-            /* @__PURE__ */ jsxDEV(Avatar, { user: row.user, size: 50 }, void 0, false, {
+            lineNumber: 57,
+            columnNumber: 21
+          }, this) }, index, false, {
+            fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
+            lineNumber: 56,
+            columnNumber: 80
+          }, this)),
+          !loading && page.rows.map((row) => /* @__PURE__ */ jsxDEV("li", { children: /* @__PURE__ */ jsxDEV("div", { className: "card card-hover h-100", children: /* @__PURE__ */ jsxDEV("div", { className: "card-body d-flex flex-column gap-3", children: [
+            /* @__PURE__ */ jsxDEV(Person, { user: row.user, size: 50 }, void 0, false, {
               fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-              lineNumber: 56,
-              columnNumber: 33
+              lineNumber: 61,
+              columnNumber: 25
             }, this),
-            /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-column overflow-hidden", children: [
-              /* @__PURE__ */ jsxDEV("p", { className: "card-title mb-0 text-truncate", title: row.user.fullname, children: row.user.fullname }, void 0, false, {
+            /* @__PURE__ */ jsxDEV("span", { className: "d-flex flex-column", children: [
+              /* @__PURE__ */ jsxDEV("span", { className: "small text-muted", children: text("delegation_end") }, void 0, false, {
                 fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-                lineNumber: 58,
-                columnNumber: 37
+                lineNumber: 63,
+                columnNumber: 29
               }, this),
-              /* @__PURE__ */ jsxDEV("span", { className: "small text-muted text-truncate", title: row.user.email, children: row.user.email }, void 0, false, {
-                fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-                lineNumber: 59,
-                columnNumber: 37
-              }, this)
+              row.end
             ] }, void 0, true, {
               fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-              lineNumber: 57,
-              columnNumber: 33
+              lineNumber: 62,
+              columnNumber: 25
+            }, this),
+            /* @__PURE__ */ jsxDEV("a", { className: "btn btn-outline-primary mt-auto align-self-start", href: row.loginurl, title: row.loginlabel, children: [
+              /* @__PURE__ */ jsxDEV(Icon, { name: "i/switch" }, void 0, false, {
+                fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
+                lineNumber: 66,
+                columnNumber: 29
+              }, this),
+              " ",
+              text("open_account")
+            ] }, void 0, true, {
+              fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
+              lineNumber: 65,
+              columnNumber: 25
             }, this)
           ] }, void 0, true, {
             fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-            lineNumber: 55,
-            columnNumber: 29
-          }, this),
-          /* @__PURE__ */ jsxDEV("span", { className: "d-flex flex-column mb-3", children: [
-            /* @__PURE__ */ jsxDEV("small", { className: "text-muted", children: text("delegation_end") }, void 0, false, {
-              fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-              lineNumber: 63,
-              columnNumber: 33
-            }, this),
-            row.end
-          ] }, void 0, true, {
+            lineNumber: 60,
+            columnNumber: 60
+          }, this) }, void 0, false, {
             fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-            lineNumber: 62,
-            columnNumber: 29
-          }, this),
-          /* @__PURE__ */ jsxDEV(
-            "a",
-            {
-              className: "btn btn-outline-primary mt-auto align-self-start",
-              href: row.loginurl,
-              title: row.loginlabel,
-              children: [
-                /* @__PURE__ */ jsxDEV(Icon, { name: "i/switch", strings }, void 0, false, {
-                  fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-                  lineNumber: 67,
-                  columnNumber: 33
-                }, this),
-                " ",
-                text("open_account")
-              ]
-            },
-            void 0,
-            true,
-            {
-              fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-              lineNumber: 65,
-              columnNumber: 29
-            },
-            this
-          )
+            lineNumber: 60,
+            columnNumber: 21
+          }, this) }, row.delegationid, false, {
+            fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
+            lineNumber: 59,
+            columnNumber: 53
+          }, this))
         ] }, void 0, true, {
           fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-          lineNumber: 54,
-          columnNumber: 53
-        }, this) }, void 0, false, {
-          fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-          lineNumber: 54,
-          columnNumber: 25
-        }, this) }, row.delegationid, false, {
-          fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-          lineNumber: 53,
-          columnNumber: 54
-        }, this)) }, void 0, false, {
-          fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-          lineNumber: 52,
-          columnNumber: 17
+          lineNumber: 55,
+          columnNumber: 13
         }, this)
       },
       void 0,
       false,
       {
         fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-        lineNumber: 48,
+        lineNumber: 52,
         columnNumber: 9
       },
       this
     ),
-    page && page.total > Number(state.perpage) && /* @__PURE__ */ jsxDEV("div", { className: "card", children: /* @__PURE__ */ jsxDEV(
-      Pager,
-      {
-        page: Number(state.page),
-        perpage: Number(state.perpage),
-        total: page.total,
-        onChange: list.update,
-        text,
-        strings
-      },
-      void 0,
-      false,
-      {
-        fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-        lineNumber: 74,
-        columnNumber: 13
-      },
-      this
-    ) }, void 0, false, {
+    /* @__PURE__ */ jsxDEV(Pager, { page: Number(state.page), perpage: Number(state.perpage), total: page?.total ?? 0, onChange: update }, void 0, false, {
       fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-      lineNumber: 73,
-      columnNumber: 56
+      lineNumber: 72,
+      columnNumber: 9
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
-    lineNumber: 42,
+    lineNumber: 50,
+    columnNumber: 12
+  }, this);
+}
+__name(Accounts, "Accounts");
+function MyAccounts({ icons, placeholder, initial }) {
+  return /* @__PURE__ */ jsxDEV(Screen, { icons, placeholder, children: /* @__PURE__ */ jsxDEV(Accounts, { initial }, void 0, false, {
+    fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
+    lineNumber: 83,
+    columnNumber: 60
+  }, this) }, void 0, false, {
+    fileName: "public/local/delegateaccount/js/esm/src/MyAccounts.tsx",
+    lineNumber: 83,
     columnNumber: 12
   }, this);
 }

@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": ["../../src/hooks/useDebounced.ts"],
+  "sourceRoot": "../../../../../../sources/public/local/delegateaccount/js/esm/build",
+  "sourcesContent": ["/**\n * This file is part of Moodle - https://moodle.org/\n * Moodle is free software under the GNU General Public License, version 3 or later.\n *\n * A value that follows another one once it stops changing.\n *\n * @module     local_delegateaccount/hooks/useDebounced\n * @copyright  2026 Didactika.org\n * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later\n */\nimport {useEffect, useState} from 'react';\n\n/**\n * A value that follows another one once it stops changing for a while.\n *\n * @param value The value.\n * @param delay Milliseconds without changes.\n * @returns The value, late.\n */\nexport default function useDebounced<T>(value: T, delay: number): T {\n    const [late, setLate] = useState(value);\n    useEffect(() => {\n        const timer = window.setTimeout(() => setLate(value), delay);\n        return () => window.clearTimeout(timer);\n    }, [value, delay]);\n    return late;\n}\n"],
+  "mappings": ";;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAUA,SAAQ,WAAW,gBAAe;AASnB,SAAR,aAAiC,OAAU,OAAkB;AAChE,QAAM,CAAC,MAAM,OAAO,IAAI,SAAS,KAAK;AACtC,YAAU,MAAM;AACZ,UAAM,QAAQ,OAAO,WAAW,MAAM,QAAQ,KAAK,GAAG,KAAK;AAC3D,WAAO,MAAM,OAAO,aAAa,KAAK;AAAA,EAC1C,GAAG,CAAC,OAAO,KAAK,CAAC;AACjB,SAAO;AACX;AAPwB;",
+  "names": []
+}

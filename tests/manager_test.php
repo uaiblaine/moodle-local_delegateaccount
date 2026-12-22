@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_delegateaccount;
 
@@ -21,10 +21,8 @@ namespace local_delegateaccount;
  *
  * @package    local_delegateaccount
  * @category   test
- * @author     Miguel Rivas Morantes <miguelrivasmorantes@gmail.com>
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\manager::class)]
 final class manager_test extends \advanced_testcase {
@@ -474,6 +472,23 @@ final class manager_test extends \advanced_testcase {
         $this->assertArrayNotHasKey((int)$authoriseduser->id, $options);
         $this->assertArrayNotHasKey((int)$existingtarget->id, $options);
         $this->assertArrayHasKey((int)$availabletarget->id, $options);
+    }
+
+    /**
+     * The end date must be later than the start date; one before 1970, whose timestamp is negative, is not a time at all.
+     */
+    public function test_end_date_is_later_than_the_start_date(): void {
+        $this->resetAfterTest();
+        $start = time();
+        $error = get_string('error_invalidperiod', 'local_delegateaccount');
+
+        $this->assertNull(manager::get_period_error($start, $start + 1));
+        $this->assertSame($error, manager::get_period_error($start, $start));
+        $this->assertSame($error, manager::get_period_error($start, $start - DAYSECS));
+        $this->assertSame(
+            get_string('error_invalidtime', 'local_delegateaccount'),
+            manager::get_period_error($start, -DAYSECS)
+        );
     }
 
     /**

@@ -5,10 +5,8 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * This file is part of Moodle - https://moodle.org/
  * Moodle is free software under the GNU General Public License, version 3 or later.
  *
- * The actions of the page of one delegation: open its activity, change its period and revoke it. The page is drawn again
- * afterwards, so its details and its history say what changed.
- *
- * Mounted by core/react_autoinit from the data-react-component that the page writes.
+ * The actions of the page of one delegation: see its activity, change its period and revoke it. The page is drawn
+ * again afterwards, so its details and its history say what changed.
  *
  * @module     local_delegateaccount/DelegationActions
  * @copyright  2026 Didactika.org
@@ -16,90 +14,105 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  */
 import { useState } from "react";
 import Pending from "@moodle/lms/core/pending";
-import { ConfirmDialog, Icon } from "./components/ui";
-import { useText } from "./engine/text";
-import { openForm } from "./engine/moodle";
-import { revokeDelegations } from "./services/api";
+import { openPeriod } from "./common/delegations";
+import Icon from "./components/Icon";
+import RevokeDialog from "./components/RevokeDialog";
+import Screen from "./components/Screen";
+import useText from "./hooks/useText";
 const reload = /* @__PURE__ */ __name(() => {
-  new Pending("local_delegateaccount/delegation:reload");
+  const pending = new Pending("local_delegateaccount/DelegationActions:reload");
   window.location.reload();
+  return pending;
 }, "reload");
-function DelegationActions(props) {
-  const { strings, delegationid, realuserid, canupdate, canrevoke, activityurl } = props;
-  const text = useText(strings);
+function Actions({ delegationid, realuserid, canupdate, canrevoke, activityurl }) {
+  const text = useText();
   const [revoking, setRevoking] = useState(false);
   return /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-wrap align-items-center gap-2", children: [
     activityurl && /* @__PURE__ */ jsxDEV("a", { className: "btn btn-outline-secondary", href: activityurl, children: [
-      /* @__PURE__ */ jsxDEV(Icon, { name: "i/log", strings }, void 0, false, {
+      /* @__PURE__ */ jsxDEV(Icon, { name: "i/log" }, void 0, false, {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-        lineNumber: 42,
+        lineNumber: 43,
         columnNumber: 13
       }, this),
       " ",
       text("view_delegated_activity")
     ] }, void 0, true, {
       fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-      lineNumber: 41,
+      lineNumber: 42,
       columnNumber: 25
     }, this),
-    canupdate && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-secondary", onClick: (event) => void openForm(
-      "local_delegateaccount\\form\\bulk_edit_dynamic_form",
-      { realuserid, delegationids: String(delegationid) },
-      text("edit_period"),
-      event.currentTarget,
-      reload
-    ), children: [
-      /* @__PURE__ */ jsxDEV(Icon, { name: "t/edit", strings }, void 0, false, {
-        fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-        lineNumber: 51,
-        columnNumber: 13
-      }, this),
-      " ",
-      text("edit_period")
-    ] }, void 0, true, {
-      fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-      lineNumber: 44,
-      columnNumber: 23
-    }, this),
-    canrevoke && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-danger", onClick: () => setRevoking(true), children: [
-      /* @__PURE__ */ jsxDEV(Icon, { name: "t/delete", strings }, void 0, false, {
-        fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-        lineNumber: 54,
-        columnNumber: 13
-      }, this),
-      " ",
-      text("revoke")
-    ] }, void 0, true, {
-      fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-      lineNumber: 53,
-      columnNumber: 23
-    }, this),
-    revoking && /* @__PURE__ */ jsxDEV(
-      ConfirmDialog,
+    canupdate && /* @__PURE__ */ jsxDEV(
+      "button",
       {
-        text,
-        strings,
-        onClose: () => setRevoking(false),
-        title: text("revoke_confirm_title_one"),
-        message: text("revoke_confirm_text"),
-        button: text("revoke_confirm_button_one"),
-        onConfirm: async () => {
-          await revokeDelegations([delegationid]);
-          reload();
-        }
+        type: "button",
+        className: "btn btn-outline-secondary",
+        "data-action": "edit",
+        onClick: (event) => void openPeriod(realuserid, [delegationid], event.currentTarget, text, reload),
+        children: [
+          /* @__PURE__ */ jsxDEV(Icon, { name: "t/edit" }, void 0, false, {
+            fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
+            lineNumber: 47,
+            columnNumber: 13
+          }, this),
+          " ",
+          text("edit_period")
+        ]
       },
       void 0,
-      false,
+      true,
       {
         fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-        lineNumber: 56,
-        columnNumber: 22
+        lineNumber: 45,
+        columnNumber: 23
       },
       this
-    )
+    ),
+    canrevoke && /* @__PURE__ */ jsxDEV(
+      "button",
+      {
+        type: "button",
+        className: "btn btn-outline-danger",
+        "data-action": "revoke",
+        onClick: () => setRevoking(true),
+        children: [
+          /* @__PURE__ */ jsxDEV(Icon, { name: "t/delete" }, void 0, false, {
+            fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
+            lineNumber: 51,
+            columnNumber: 13
+          }, this),
+          " ",
+          text("revoke")
+        ]
+      },
+      void 0,
+      true,
+      {
+        fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
+        lineNumber: 49,
+        columnNumber: 23
+      },
+      this
+    ),
+    revoking && /* @__PURE__ */ jsxDEV(RevokeDialog, { ids: [delegationid], onClose: () => setRevoking(false), onRevoked: () => void reload() }, void 0, false, {
+      fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
+      lineNumber: 53,
+      columnNumber: 22
+    }, this)
   ] }, void 0, true, {
     fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
-    lineNumber: 40,
+    lineNumber: 41,
+    columnNumber: 12
+  }, this);
+}
+__name(Actions, "Actions");
+function DelegationActions({ icons, placeholder, ...actions }) {
+  return /* @__PURE__ */ jsxDEV(Screen, { icons, placeholder, children: /* @__PURE__ */ jsxDEV(Actions, { ...actions }, void 0, false, {
+    fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
+    lineNumber: 64,
+    columnNumber: 60
+  }, this) }, void 0, false, {
+    fileName: "public/local/delegateaccount/js/esm/src/DelegationActions.tsx",
+    lineNumber: 64,
     columnNumber: 12
   }, this);
 }

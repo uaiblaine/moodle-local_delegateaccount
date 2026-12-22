@@ -25,7 +25,7 @@ use local_delegateaccount\manager;
  *
  * @package    local_delegateaccount
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class listing {
     /** Statuses a delegation can be filtered by. */
@@ -101,14 +101,14 @@ final class listing {
         // Sorting by a hidden field would tell its order, so email sorts only for a viewer who sees it.
         $emailvisible = in_array('email', identity::visible_fields(\context_system::instance()), true);
         $order = match ($sort) {
-            'email' => $emailvisible ? 'u.email' : 'u.lastname %1$s, u.firstname',
+            'email' => $emailvisible ? 'u.email' : null,
             'active', 'accounts' => 'activecount',
             'scheduled' => 'scheduledcount',
             'next' => 'nexttime',
-            default => 'u.lastname %1$s, u.firstname',
+            default => null,
         };
         $direction = $direction === 'desc' ? 'DESC' : 'ASC';
-        $order = sprintf($order, $direction) . " $direction, u.id ASC";
+        $order = ($order === null ? manager::get_name_order('u', $direction) : "$order $direction") . ', u.id ASC';
         $fields = 'u.' . implode(', u.', self::USER_FIELDS);
         $rows = $DB->get_records_sql(
             "SELECT $fields,
@@ -149,7 +149,7 @@ final class listing {
                    JOIN {user} du ON du.id = da.delegateduserid
                   WHERE da.realuserid $insql AND da.activekey = 0 AND da.timestart <= :accountsfrom
                     AND (da.timeend = 0 OR da.timeend > :accountsto) AND $eligiblesql
-               ORDER BY du.lastname, du.firstname, da.id",
+               ORDER BY " . manager::get_name_order('du') . ', da.id',
                 $inparams + ['accountsfrom' => $now, 'accountsto' => $now] + $eligibleparams
             );
             foreach ($accounts as $account) {
@@ -164,7 +164,7 @@ final class listing {
      * One page of delegations, of one authorised user or of everyone.
      *
      * @param array $filters realuserid (0 for everyone), status ('' for any) and search.
-     * @param string $sort account, user, start or end.
+     * @param string $sort account, user, start, end or lastused.
      * @param string $direction asc or desc.
      * @param int $page Zero-based page.
      * @param int $perpage Rows per page, 0 for all.
@@ -187,14 +187,12 @@ final class listing {
         $direction = $direction === 'desc' ? 'DESC' : 'ASC';
         // A deleted person is shown as "Deleted user" while core keeps their name: a name sort reads nothing of one. Deleted
         // people group after the live ones in both directions, in no order among themselves but the final tiebreak.
-        $name = fn(string $alias, string $dir): string =>
-            "CASE WHEN $alias.deleted = 0 THEN 0 ELSE 1 END, " .
-            "CASE WHEN $alias.deleted = 0 THEN $alias.lastname ELSE '' END $dir, " .
-            "CASE WHEN $alias.deleted = 0 THEN $alias.firstname ELSE '' END $dir";
+        $name = fn(string $alias, string $dir): string => manager::get_name_order($alias, $dir, true);
         $order = match ($sort) {
             'user' => $name('u1', $direction) . ', ' . $name('u2', 'ASC'),
             'start' => "da.timestart $direction",
             'end' => "CASE WHEN da.timeend = 0 THEN 1 ELSE 0 END $direction, da.timeend $direction",
+            'lastused' => "da.timelastused $direction",
             default => $name('u2', $direction) . ', ' . $name('u1', 'ASC'),
         };
         $userfields = [];
@@ -288,7 +286,7 @@ final class listing {
             "SELECT da.id, da.delegateduserid, da.timestart, da.timeend, $fields, u.id AS userid
                FROM $from
               WHERE $where
-           ORDER BY u.lastname, u.firstname, u.id",
+           ORDER BY " . manager::get_name_order('u') . ', u.id',
             $params,
             $page * $perpage,
             $perpage
@@ -318,6 +316,27 @@ final class listing {
         }
 
         return $user;
+    }
+
+    /**
+     * The status the list of delegations opens with: the active ones, or every status for a person who has none active, whose
+     * list would look empty.
+     *
+     * @param int $realuserid The authorised user, or zero for everyone.
+     * @return string A status of self::STATUSES, or '' for any.
+     */
+    public static function initial_status(int $realuserid): string {
+        global $DB;
+
+        if ($realuserid === 0) {
+            return manager::STATUS_ACTIVE;
+        }
+        [$from, $where, $params] = self::delegation_sql([
+            'realuserid' => $realuserid,
+            'status' => manager::STATUS_ACTIVE,
+        ], time());
+
+        return $DB->record_exists_sql("SELECT da.id FROM $from WHERE $where", $params) ? manager::STATUS_ACTIVE : '';
     }
 
     /**

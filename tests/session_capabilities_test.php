@@ -22,7 +22,7 @@ namespace local_delegateaccount;
  * @package    local_delegateaccount
  * @category   test
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_delegateaccount\session_capabilities::class)]
 final class session_capabilities_test extends \advanced_testcase {

@@ -21,10 +21,8 @@
  * it (Notifications), what they are told (Messages) and what a delegated session may do (Session permissions).
  *
  * @package    local_delegateaccount
- * @author     Miguel Rivas Morantes <miguelrivasmorantes@gmail.com>
- * @author     Hector Arrechea <hectorlazaroarrechea@gmail.com>
  * @copyright  2026 Didactika.org
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
@@ -56,7 +54,6 @@ if ($hassiteconfig && \local_delegateaccount\permission::in_real_session()) {
         get_string('settings_sessioncapabilities', 'local_delegateaccount')
     );
     $hideifnever = [];
-    $hideifnorevocation = [];
 
     if ($ADMIN->fulltree) {
         // Delegations: the limits every delegation keeps.
@@ -153,9 +150,11 @@ if ($hassiteconfig && \local_delegateaccount\permission::in_real_session()) {
         $notifications->add(new admin_setting_description(
             'local_delegateaccount/testnotification',
             get_string('testnotification', 'local_delegateaccount'),
-            get_string('testnotification_desc', 'local_delegateaccount', (new moodle_url(
-                '/local/delegateaccount/pages/testnotification.php'
-            ))->out())
+            html_writer::tag('p', get_string('testnotification_desc', 'local_delegateaccount')) . html_writer::link(
+                new moodle_url('/local/delegateaccount/pages/testnotification.php'),
+                get_string('testnotification', 'local_delegateaccount'),
+                ['class' => 'btn btn-secondary']
+            )
         ));
         $hideifnever = [
             'local_delegateaccount/notificationrecipients',
@@ -163,7 +162,9 @@ if ($hassiteconfig && \local_delegateaccount\permission::in_real_session()) {
             'local_delegateaccount/testnotification',
         ];
 
-        // Messages: one subject and message per action for each installed language. Empty fields use the built-in text.
+        // Messages: a subject and a message for each action, recipient and installed language. Two menus, which are not
+        // saved, choose which of them the page shows, so that it does not list them all at once. Empty fields use the built-in
+        // text.
         $messages->add(new admin_setting_heading(
             'local_delegateaccount/messagesheading',
             get_string('settings_messages', 'local_delegateaccount'),
@@ -171,34 +172,75 @@ if ($hassiteconfig && \local_delegateaccount\permission::in_real_session()) {
         ));
         $languages = get_string_manager()->get_list_of_translations();
         $languages['en'] = $languages['en'] ?? 'English';
+        $languages = array_filter(
+            $languages,
+            static fn(string $code): bool => (bool)preg_match('/^[a-z0-9_]+$/', $code),
+            ARRAY_FILTER_USE_KEY
+        );
         ksort($languages);
-        foreach ($languages as $languagecode => $languagename) {
-            if (!preg_match('/^[a-z0-9_]+$/', $languagecode)) {
-                continue;
-            }
+        // Each key is an action and an audience, the two parts of the names of the settings below.
+        $variants = [
+            'granted_authorised' => get_string('messagevariant_granted_authorised', 'local_delegateaccount'),
+            'granted_target' => get_string('messagevariant_granted_target', 'local_delegateaccount'),
+            'revoked_authorised' => get_string('messagevariant_revoked_authorised', 'local_delegateaccount'),
+            'revoked_target' => get_string('messagevariant_revoked_target', 'local_delegateaccount'),
+        ];
+        $messages->add(new \local_delegateaccount\admin_setting_messagechooser(
+            'local_delegateaccount/messagevariant',
+            get_string('messagevariant', 'local_delegateaccount'),
+            get_string('messagevariant_desc', 'local_delegateaccount'),
+            'granted_authorised',
+            $variants
+        ));
+        $messages->add(new \local_delegateaccount\admin_setting_messagechooser(
+            'local_delegateaccount/messagelanguage',
+            get_string('messagelanguage', 'local_delegateaccount'),
+            get_string('messagelanguage_desc', 'local_delegateaccount'),
+            isset($languages[$CFG->lang]) ? $CFG->lang : 'en',
+            $languages
+        ));
+        $messages->add(new admin_setting_description(
+            'local_delegateaccount/messageplaceholders',
+            get_string('messageplaceholders', 'local_delegateaccount'),
+            get_string('messageplaceholders_desc', 'local_delegateaccount')
+        ));
+        $hideifnever[] = 'local_delegateaccount/messagevariant';
+        $hideifnever[] = 'local_delegateaccount/messagelanguage';
+        $hideifnever[] = 'local_delegateaccount/messageplaceholders';
 
-            foreach (['granted', 'revoked'] as $action) {
-                $subject = 'local_delegateaccount/notificationsubject_' . $action . '_' . $languagecode;
-                $template = 'local_delegateaccount/notificationtemplate_' . $action . '_' . $languagecode;
-                $messages->add(new admin_setting_configtext(
+        foreach ($languages as $languagecode => $languagename) {
+            foreach ($variants as $variant => $variantname) {
+                [$action, $audience] = explode('_', $variant, 2);
+                $names = (object)['message' => $variantname, 'language' => $languagename];
+                $subject = 'local_delegateaccount/' . \local_delegateaccount\notification_manager::get_setting_name(
+                    'notificationsubject',
+                    $action,
+                    $audience,
+                    $languagecode
+                );
+                $template = 'local_delegateaccount/' . \local_delegateaccount\notification_manager::get_setting_name(
+                    'notificationtemplate',
+                    $action,
+                    $audience,
+                    $languagecode
+                );
+                $messages->add(new \local_delegateaccount\admin_setting_notificationsubject(
                     $subject,
-                    get_string('notificationsubject_' . $action, 'local_delegateaccount', $languagename),
-                    get_string('notificationsubject_desc', 'local_delegateaccount'),
-                    '',
-                    PARAM_TEXT,
-                    80
+                    get_string('notificationsubject', 'local_delegateaccount', $names),
+                    get_string('notificationsubject_desc', 'local_delegateaccount', s(get_string_manager()->get_string(
+                        $action === 'granted' ? 'notification_subject_granted' : 'notification_subject_revoked',
+                        'local_delegateaccount',
+                        null,
+                        $languagecode
+                    ))),
+                    ''
                 ));
                 $messages->add(new \local_delegateaccount\admin_setting_notificationtemplate(
                     $template,
-                    get_string('notificationtemplate_' . $action, 'local_delegateaccount', $languagename),
+                    get_string('notificationtemplate', 'local_delegateaccount', $names),
                     get_string('notificationtemplate_desc', 'local_delegateaccount'),
                     ''
                 ));
-
-                array_push($hideifnever, $subject, $template);
-                if ($action === 'revoked') {
-                    array_push($hideifnorevocation, $subject, $template);
-                }
             }
         }
 
@@ -222,11 +264,18 @@ if ($hassiteconfig && \local_delegateaccount\permission::in_real_session()) {
             \local_delegateaccount\manager::NOTIFICATION_NEVER
         );
     }
-    foreach ($hideifnorevocation as $name) {
-        $settings->hide_if($name, 'local_delegateaccount/notifyonrevocation', 'notchecked');
-    }
 
     $ADMIN->add('localplugins', $settings);
+
+    // The test of the notifications is reached from the settings, not from the menu, but belongs to the same place in the
+    // administration so that its navigation and breadcrumbs are those of the settings.
+    $ADMIN->add('localplugins', new admin_externalpage(
+        'local_delegateaccount_testnotification',
+        get_string('testnotification', 'local_delegateaccount'),
+        new moodle_url('/local/delegateaccount/pages/testnotification.php'),
+        'moodle/site:config',
+        true
+    ));
 }
 
 // Moodle reads this file before the plugin is installed, when its capabilities do not exist yet.

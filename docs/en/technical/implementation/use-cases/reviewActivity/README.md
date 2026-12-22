@@ -19,9 +19,9 @@ Design: [README](../../../design/use-cases/reviewActivity/README.md)
 
 | Element | Kind | Location | Verified |
 | --- | --- | --- | --- |
-| `manager::get_delegation_activity_page` | service | `classes/manager.php:961` | yes |
+| `manager::get_delegation_activity_page` | service | `classes/manager.php` | yes |
 | Activity page | page | `pages/activity.php` | yes |
-| Activity screen | AMD | `amd/src/activity.js` | yes |
+| Activity screen | React | `js/esm/src/ActivityList.tsx`, `js/esm/src/common/period.ts` | yes |
 
 ## Tests
 
