@@ -126,7 +126,7 @@ First release of the fork (`uaiblaine/moodle-local_delegateaccount`, branch `MOO
 ### Removed
 
 - Language strings that nothing used.
-- The setting **Let authorised users enter the courses of the account** (`realusercourseaccess`). An authorised user always enters the courses the delegated account can enter while the delegated session lasts, also on sites that had turned the setting off.
+- The setting **Let authorised users enter the courses of the account** (`realusercourseaccess`). An authorised user always enters the courses the delegated account can enter while the delegated session lasts, also on sites that had turned the setting off. (Upstream only: this fork keeps the setting, see 1.3.7-m503+uai.1.)
 
 ### Fixed
 
