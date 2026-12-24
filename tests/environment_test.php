@@ -121,6 +121,8 @@ final class environment_test extends \advanced_testcase {
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('situation_provider')]
     public function test_deleting_a_user_revokes_wherever_there_are_tables(string $situation): void {
+        // The observer is external: core holds it back while a transaction is open, the test's own on PostgreSQL included.
+        $this->preventResetByRollback();
         $this->resetAfterTest();
         $this->setAdminUser();
         $target = $this->getDataGenerator()->create_user();
