@@ -191,8 +191,8 @@ final class own_enrolment_test extends \advanced_testcase {
 
     /**
      * The settings that let the real person in later, outside the session, are held back in the account's courses: self
-     * enrolment, cohort sync, guest access and a published LTI tool. So is the editing of enrolments, whose bulk form writes
-     * without telling the plugin first. Enrolling and unenrolling people is not.
+     * enrolment, cohort sync, guest access and a published LTI tool. So are adding a method of any kind, and the editing of
+     * enrolments, whose bulk form writes without telling the plugin first. Enrolling and unenrolling people is not.
      */
     public function test_settings_that_let_the_person_in_later_are_prohibited(): void {
         $prohibited = [
@@ -202,6 +202,7 @@ final class own_enrolment_test extends \advanced_testcase {
             'enrol/manual:manage',
             'enrol/self:config',
             'enrol/self:manage',
+            'moodle/course:enrolconfig',
         ];
         $same = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
         $context = \context_course::instance($this->course->id);
@@ -261,9 +262,10 @@ final class own_enrolment_test extends \advanced_testcase {
      * Queues the restore of a backup of the course with its people into a new course, as backup/restore.php does, and runs it.
      *
      * @param \stored_file $file The backup.
+     * @param bool $methods Whether to ask for the enrolment methods of the backup always, as the form offers.
      * @return \context_course The course restored.
      */
-    private function restore_in_background(\stored_file $file): \context_course {
+    private function restore_in_background(\stored_file $file, bool $methods = false): \context_course {
         global $DB, $USER;
 
         $directory = \restore_controller::get_tempdir_name($this->course->id, $USER->id);
@@ -278,6 +280,11 @@ final class own_enrolment_test extends \advanced_testcase {
             $USER->id,
             \backup::TARGET_NEW_COURSE
         );
+        $setting = $controller->get_plan()->get_setting('enrolments');
+        // The form does not let a locked setting be changed.
+        if ($methods && $setting->get_status() === \base_setting::NOT_LOCKED) {
+            $setting->set_value(\backup::ENROL_ALWAYS);
+        }
         // The session gives no roles, so core warns that it cannot map the ones of the backup, and goes on.
         $controller->execute_precheck();
         $this->assertArrayNotHasKey('errors', $controller->get_precheck_results());
@@ -296,13 +303,13 @@ final class own_enrolment_test extends \advanced_testcase {
     }
 
     /**
-     * A restore queued from the session runs in cron, where nothing tells that it was a delegated session: it restores the
-     * course without its people, so the real person is not enrolled in it.
+     * Backs the course up with its people.
+     *
+     * @return \stored_file The backup.
      */
-    public function test_a_restore_queued_from_the_session_enrols_nobody(): void {
+    private function back_up(): \stored_file {
         global $USER;
 
-        $this->prepare_manager_account();
         $backup = new \backup_controller(
             \backup::TYPE_1COURSE,
             $this->course->id,
@@ -315,6 +322,17 @@ final class own_enrolment_test extends \advanced_testcase {
         $file = $backup->get_results()['backup_destination'];
         $backup->destroy();
 
+        return $file;
+    }
+
+    /**
+     * A restore queued from the session runs in cron, where nothing tells that it was a delegated session: it restores the
+     * course without its people, so the real person is not enrolled in it.
+     */
+    public function test_a_restore_queued_from_the_session_enrols_nobody(): void {
+        $this->prepare_manager_account();
+        $file = $this->back_up();
+
         $this->open_session();
         $context = $this->restore_in_background($file);
         $this->assertFalse(is_enrolled($context, $this->real));
@@ -323,6 +341,141 @@ final class own_enrolment_test extends \advanced_testcase {
         // Control: the same restore from the account's own session brings the people of the backup.
         $this->setUser($this->target);
         $context = $this->restore_in_background($file);
+        $this->assertTrue(is_enrolled($context, $this->real));
+        $this->assertTrue(is_enrolled($context, $this->other));
+    }
+
+    /**
+     * Whether a course has the open self enrolment method that the backup of the test holds.
+     *
+     * @param \context_course $context Course.
+     * @return bool
+     */
+    private function has_open_door(\context_course $context): bool {
+        global $DB;
+
+        return $DB->record_exists('enrol', [
+            'courseid' => $context->instanceid,
+            'enrol' => 'self',
+            'name' => 'Open door',
+            'status' => ENROL_INSTANCE_ENABLED,
+        ]);
+    }
+
+    /**
+     * A restore writes the enrolment methods of the backup without asking for the capability to configure each one, so the
+     * session cannot ask for them: a self enrolment method would let the real person in after the delegation.
+     */
+    public function test_a_restore_from_the_session_brings_no_enrolment_method(): void {
+        $this->prepare_manager_account();
+        enrol_get_plugin('self')->add_instance($this->course, ['name' => 'Open door', 'status' => ENROL_INSTANCE_ENABLED]);
+        $file = $this->back_up();
+
+        $this->open_session();
+        $this->assertFalse($this->has_open_door($this->restore_in_background($file, true)));
+
+        // Control: the account's own session restores the method.
+        $this->setUser($this->target);
+        $this->assertTrue($this->has_open_door($this->restore_in_background($file, true)));
+    }
+
+    /**
+     * Restores a deleted course from the recycle bin of its category, as admin/tool/recyclebin/index.php does.
+     *
+     * The course had an activity, somebody else as a student, and the real person as a teacher with a second role that lets
+     * them in without an enrolment.
+     *
+     * @param \stdClass $user Whose session restores it; the authorised user's is the delegated one.
+     * @param string $shortname Short name of the course.
+     * @return \context_course The course restored.
+     */
+    private function restore_from_bin(\stdClass $user, string $shortname): \context_course {
+        global $DB;
+
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['shortname' => $shortname, 'category' => $this->course->category]);
+        $generator->create_module('page', ['course' => $course->id, 'name' => 'Reading']);
+        $generator->enrol_user($this->real->id, $course->id, 'editingteacher');
+        $generator->enrol_user($this->other->id, $course->id, 'student');
+        $generator->role_assign('manager', $this->real->id, \context_course::instance($course->id));
+        delete_course($course, false);
+
+        if ($user === $this->real) {
+            $this->open_session();
+        } else {
+            $this->setUser($user);
+        }
+        $bin = new \tool_recyclebin\category_bin($this->course->category);
+        $this->assertTrue($bin->can_restore());
+        $items = $bin->get_items();
+        $this->assertCount(1, $items);
+        $bin->restore_item(reset($items));
+        $this->assertCount(0, $bin->get_items());
+
+        $courseid = $DB->get_field('course', 'id', ['shortname' => $shortname], MUST_EXIST);
+        // The steps that follow the enrolments ran too.
+        $this->assertTrue($DB->record_exists('page', ['course' => $courseid, 'name' => 'Reading']));
+        $context = \context_course::instance($courseid);
+        $this->assertTrue(is_enrolled($context, $this->other));
+        $this->assertCount(1, get_user_roles($context, $this->other->id, false));
+
+        return $context;
+    }
+
+    /**
+     * The recycle bin restores a course at once and in the name of an administrator, so no capability holds its people back.
+     * The course comes back whole from the session, but for the enrolment and the roles of the real person.
+     */
+    public function test_a_course_restored_from_the_recycle_bin_is_whole_without_the_real_person(): void {
+        set_config('categorybinenable', 1, 'tool_recyclebin');
+        $this->prepare_manager_account();
+
+        $context = $this->restore_from_bin($this->real, 'binsession');
+        $this->assertFalse(is_enrolled($context, $this->real));
+        $this->assertCount(0, get_user_roles($context, $this->real->id, false));
+
+        // Control: from the account's own session the same person comes back with both roles.
+        $context = $this->restore_from_bin($this->target, 'binown');
+        $this->assertTrue(is_enrolled($context, $this->real));
+        $this->assertCount(2, get_user_roles($context, $this->real->id, false));
+    }
+
+    /**
+     * Core enrols the people with a role in the category while it creates a course there. The course is created whole, and the
+     * real person, who is one of them, is not enrolled by the session.
+     */
+    public function test_a_course_created_in_a_synchronised_category_is_whole_without_the_real_person(): void {
+        $this->prepare_manager_account();
+        $generator = $this->getDataGenerator();
+        $category = $generator->create_category();
+        $roleid = $generator->create_role();
+        assign_capability('enrol/category:synchronised', CAP_ALLOW, $roleid, \context_system::instance()->id);
+        foreach ([$this->real, $this->other] as $user) {
+            role_assign($roleid, $user->id, \context_coursecat::instance($category->id)->id);
+        }
+        \core\plugininfo\enrol::enable_plugin('category', 1);
+        $create = function (string $shortname) use ($category): \context_course {
+            // The tags are written after the enrolments.
+            $course = create_course((object)[
+                'category' => $category->id,
+                'fullname' => $shortname,
+                'shortname' => $shortname,
+                'tags' => ['afterwards'],
+            ]);
+            $this->assertCount(1, \core_tag_tag::get_item_tags('core', 'course', $course->id));
+
+            return \context_course::instance($course->id);
+        };
+
+        $this->open_session();
+        $context = $create('syncsession');
+        $this->assertFalse(is_enrolled($context, $this->real));
+        $this->assertTrue(is_enrolled($context, $this->other));
+
+        // Control: the account's own session enrols both.
+        $this->setUser($this->target);
+        $context = $create('syncown');
         $this->assertTrue(is_enrolled($context, $this->real));
         $this->assertTrue(is_enrolled($context, $this->other));
     }

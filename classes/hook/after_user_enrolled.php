@@ -22,7 +22,8 @@ use local_delegateaccount\session_capabilities;
  * Refuses the enrolment of the person behind a delegated session, once it has been taken back.
  *
  * Core offers no hook before it writes an enrolment. {@see \local_delegateaccount\observer::user_enrolled()} has already
- * removed the row; what is thrown here stops the caller before it assigns a role and tells the person why.
+ * removed the row; what is thrown here stops the caller before it assigns a role and tells the person why. An operation of
+ * core that enrols people on its way is not stopped, since it would be left half done.
  *
  * @package    local_delegateaccount
  * @copyright  2026 Anderson Blaine
@@ -34,11 +35,19 @@ final class after_user_enrolled {
      *
      * Core dispatches the hook also when the person was already enrolled and nothing changed: that enrolment stays.
      *
+     * Nothing is thrown inside a restore (the recycle bin runs one at once, as an administrator) nor for the category method,
+     * whose enrolments core writes while it creates, moves or restores a course: the course would stay without its later steps.
+     * The row is gone all the same, and {@see \local_delegateaccount\observer::role_assigned()} takes back the roles a restore
+     * goes on to assign.
+     *
      * @param \core_enrol\hook\after_user_enrolled $hook Hook dispatched by enrol_plugin::enrol_user().
      */
     public static function execute(\core_enrol\hook\after_user_enrolled $hook): void {
         global $DB;
 
+        if (session_capabilities::is_restoring() || $hook->enrolinstance->enrol === 'category') {
+            return;
+        }
         $enrolment = $hook->userenrolmentinstance;
         if (
             session_capabilities::is_real_person((int)$enrolment->userid)

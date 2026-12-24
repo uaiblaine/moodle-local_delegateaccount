@@ -76,7 +76,9 @@ final class session_capabilities {
      * {@see require_not_real_person()}. Editing enrolments is listed (enrol/manual:manage, enrol/self:manage) because core's
      * bulk form writes them without the hook that refusal needs. Restoring people is listed (moodle/restore:userinfo) because a
      * restore runs in cron, where nothing tells that a delegated session queued it, and would enrol the real person; the copy
-     * of a course keeps enrolments only for who holds moodle/restore:createuser.
+     * of a course keeps enrolments only for who holds moodle/restore:createuser. Configuring enrolment methods as a whole is
+     * listed (moodle/course:enrolconfig) because a restore writes the methods of a backup asking for that capability alone,
+     * not for the one of each method.
      * Core refuses some of these under "Log in as" on its own pages (the password page, linked logins); they are listed too,
      * so the rule does not depend on every route remembering it. Keys that core gives without a capability (the calendar
      * export and RSS tokens) cannot be held back here.
@@ -100,6 +102,7 @@ final class session_capabilities {
         'local/delegateaccount:viewactivity',
         'moodle/api:createtoken',
         'moodle/cohort:assign',
+        'moodle/course:enrolconfig',
         'moodle/restore:createuser',
         'moodle/restore:userinfo',
         'moodle/role:assign',
@@ -491,6 +494,15 @@ final class session_capabilities {
         if (self::is_real_person($userid)) {
             throw new \moodle_exception('error_ownenrolment', 'local_delegateaccount');
         }
+    }
+
+    /**
+     * Whether core is restoring a backup in this request.
+     *
+     * @return bool
+     */
+    public static function is_restoring(): bool {
+        return class_exists('restore_controller', false) && \restore_controller::is_executing();
     }
 
     /**

@@ -39,6 +39,24 @@ final class observer {
     }
 
     /**
+     * Takes back a role that a restore just gave to the person behind a delegated session.
+     *
+     * A restore from the recycle bin runs in the session with the permissions of an administrator and is not stopped by
+     * {@see \local_delegateaccount\hook\after_user_enrolled}, so it assigns the roles of the backup after the enrolment was
+     * taken back; some let a person into the course without one. Outside a restore the session cannot assign roles
+     * (moodle/role:assign is prohibited).
+     *
+     * @param \core\event\role_assigned $event Event triggered by role_assign(), only for a new assignment.
+     */
+    public static function role_assigned(\core\event\role_assigned $event): void {
+        $userid = (int)$event->relateduserid;
+        if (!session_capabilities::is_restoring() || !session_capabilities::is_real_person($userid)) {
+            return;
+        }
+        role_unassign($event->objectid, $userid, $event->contextid, $event->other['component'], $event->other['itemid']);
+    }
+
+    /**
      * Takes back an enrolment the person behind a delegated session was just given.
      *
      * Core has no hook before it writes an enrolment, and dispatches after_user_enrolled for one that was already there too,

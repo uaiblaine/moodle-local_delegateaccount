@@ -126,6 +126,9 @@ tours/                           user tours imported on install and upgrade (lib
   `session_capabilities::ALWAYS_PROHIBITED`; enrolling stays the account's ordinary work, and only the real person is
   refused (`require_not_real_person()`, asked by the enrolment hooks and `observer::user_enrolled()`). A task the session
   queues runs without its mark, so those do nothing there: what core defers (a restore, a course copy) is held by a capability.
+- The enrolment hook throws only at a request that asks for the enrolment. Inside an operation of core that enrols on its way (a
+  restore from the recycle bin, the category sync of a created or moved course) a throw leaves half a course: the observers take
+  the row and the role back and the operation goes on.
 - `timestart` and `timeend` are overwritten by an edit. What the delegation did is bounded by
   `manager::get_activity_period()`, and every writer of the dates calls `keep_past_period()` first.
 - "Can be edited or revoked" is `manager::is_open()`, never the status: a renewed delegation is expired and closed.
