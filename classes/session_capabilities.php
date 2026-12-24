@@ -74,7 +74,9 @@ final class session_capabilities {
      * delegation and let them in, or keep their rights, once it is revoked or expired, so an Allow cannot lift them.
      * Enrolling people is the account's ordinary work and is not listed: only the real person is refused, by
      * {@see require_not_real_person()}. Editing enrolments is listed (enrol/manual:manage, enrol/self:manage) because core's
-     * bulk form writes them without the hook that refusal needs.
+     * bulk form writes them without the hook that refusal needs. Restoring people is listed (moodle/restore:userinfo) because a
+     * restore runs in cron, where nothing tells that a delegated session queued it, and would enrol the real person; the copy
+     * of a course keeps enrolments only for who holds moodle/restore:createuser.
      * Core refuses some of these under "Log in as" on its own pages (the password page, linked logins); they are listed too,
      * so the rule does not depend on every route remembering it. Keys that core gives without a capability (the calendar
      * export and RSS tokens) cannot be held back here.
@@ -99,6 +101,7 @@ final class session_capabilities {
         'moodle/api:createtoken',
         'moodle/cohort:assign',
         'moodle/restore:createuser',
+        'moodle/restore:userinfo',
         'moodle/role:assign',
         'moodle/role:manage',
         'moodle/role:override',

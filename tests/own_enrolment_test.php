@@ -216,4 +216,170 @@ final class own_enrolment_test extends \advanced_testcase {
             $this->assertTrue(has_capability($capability, $context), $capability);
         }
     }
+
+    /**
+     * Gives the account a role that restores and copies courses with their people, and enrols the real person and somebody
+     * else in the course.
+     */
+    private function prepare_manager_account(): void {
+        global $CFG;
+
+        require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
+        require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
+        $this->getDataGenerator()->role_assign('manager', $this->target->id);
+        foreach ([$this->real, $this->other] as $user) {
+            $this->getDataGenerator()->enrol_user($user->id, $this->course->id, 'student');
+        }
+    }
+
+    /**
+     * Leaves the current session as another process sees it: core's helper that runs the tasks keeps a current user who is
+     * the one of the task, with the mark of the delegated session, and accesslib keeps the access data of the session.
+     */
+    private function leave_session(): void {
+        $this->setUser(null);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertFalse(session_capabilities::is_delegated_session());
+    }
+
+    /**
+     * Runs the queued tasks of one class as cron does: with the account that queued them, outside its session.
+     *
+     * @param string $class Class of the tasks.
+     */
+    private function run_queued(string $class): void {
+        $this->leave_session();
+        ob_start();
+        try {
+            $this->runAdhocTasks($class);
+        } finally {
+            ob_end_clean();
+        }
+    }
+
+    /**
+     * Queues the restore of a backup of the course with its people into a new course, as backup/restore.php does, and runs it.
+     *
+     * @param \stored_file $file The backup.
+     * @return \context_course The course restored.
+     */
+    private function restore_in_background(\stored_file $file): \context_course {
+        global $DB, $USER;
+
+        $directory = \restore_controller::get_tempdir_name($this->course->id, $USER->id);
+        $file->extract_to_pathname(get_file_packer('application/vnd.moodle.backup'), make_backup_temp_directory($directory));
+        [$fullname, $shortname] = \restore_dbops::calculate_course_names(0, 'Restored', 'restored');
+        $courseid = \restore_dbops::create_new_course($fullname, $shortname, $this->course->category);
+        $controller = new \restore_controller(
+            $directory,
+            $courseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_ASYNC,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
+        // The session gives no roles, so core warns that it cannot map the ones of the backup, and goes on.
+        $controller->execute_precheck();
+        $this->assertArrayNotHasKey('errors', $controller->get_precheck_results());
+        $restoreid = $controller->get_restoreid();
+        $controller->destroy();
+        $task = new \core\task\asynchronous_restore_task();
+        $task->set_userid($USER->id);
+        $task->set_custom_data(['backupid' => $restoreid]);
+        \core\task\manager::queue_adhoc_task($task);
+
+        $this->run_queued(\core\task\asynchronous_restore_task::class);
+
+        $status = $DB->get_field('backup_controllers', 'status', ['backupid' => $restoreid], MUST_EXIST);
+        $this->assertEquals(\backup::STATUS_FINISHED_OK, $status);
+        return \context_course::instance($courseid);
+    }
+
+    /**
+     * A restore queued from the session runs in cron, where nothing tells that it was a delegated session: it restores the
+     * course without its people, so the real person is not enrolled in it.
+     */
+    public function test_a_restore_queued_from_the_session_enrols_nobody(): void {
+        global $USER;
+
+        $this->prepare_manager_account();
+        $backup = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $this->course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id
+        );
+        $backup->execute_plan();
+        $file = $backup->get_results()['backup_destination'];
+        $backup->destroy();
+
+        $this->open_session();
+        $context = $this->restore_in_background($file);
+        $this->assertFalse(is_enrolled($context, $this->real));
+        $this->assertFalse(is_enrolled($context, $this->other));
+
+        // Control: the same restore from the account's own session brings the people of the backup.
+        $this->setUser($this->target);
+        $context = $this->restore_in_background($file);
+        $this->assertTrue(is_enrolled($context, $this->real));
+        $this->assertTrue(is_enrolled($context, $this->other));
+    }
+
+    /**
+     * Posts the form that copies the course with the enrolments of its students, and runs the copy.
+     *
+     * @param string $shortname Short name of the copy.
+     * @return \context_course The copy.
+     */
+    private function copy_in_background(string $shortname): \context_course {
+        global $DB;
+
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
+        $_POST['sesskey'] = sesskey();
+        $form = http_build_query([
+            'courseid' => $this->course->id,
+            'returnto' => '',
+            'returnurl' => '',
+            'sesskey' => sesskey(),
+            '_qf__core_backup_output_copy_form' => 1,
+            'fullname' => $shortname,
+            'shortname' => $shortname,
+            'category' => $this->course->category,
+            'visible' => 1,
+            'startdate' => ['day' => 5, 'month' => 5, 'year' => 2026, 'hour' => 0, 'minute' => 0],
+            'idnumber' => '',
+            'userdata' => 0,
+            'role_' . $roleid => $roleid,
+        ]);
+        $answer = \core_external\external_api::call_external_function(
+            'core_backup_submit_copy_form',
+            ['jsonformdata' => json_encode($form)]
+        );
+        $this->assertFalse($answer['error'], json_encode($answer));
+
+        $this->run_queued(\core\task\asynchronous_copy_task::class);
+
+        return \context_course::instance($DB->get_field('course', 'id', ['shortname' => $shortname], MUST_EXIST));
+    }
+
+    /**
+     * The copy of a course runs in cron too. Core offers to keep its enrolments only to who may create users in a restore,
+     * which the session may not, so the role posted anyway is ignored and nobody is enrolled in the copy.
+     */
+    public function test_a_copy_queued_from_the_session_enrols_nobody(): void {
+        $this->prepare_manager_account();
+
+        $this->open_session();
+        $context = $this->copy_in_background('copysession');
+        $this->assertFalse(is_enrolled($context, $this->real));
+        $this->assertFalse(is_enrolled($context, $this->other));
+
+        // Control: the same copy from the account's own session keeps the enrolments.
+        $this->setUser($this->target);
+        $context = $this->copy_in_background('copyown');
+        $this->assertTrue(is_enrolled($context, $this->real));
+        $this->assertTrue(is_enrolled($context, $this->other));
+    }
 }
