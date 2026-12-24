@@ -50,6 +50,8 @@ class provider implements
             'timestart' => 'privacy:metadata:local_delegateaccount:timestart',
             'timeend' => 'privacy:metadata:local_delegateaccount:timeend',
             'timelastused' => 'privacy:metadata:local_delegateaccount:timelastused',
+            'paststart' => 'privacy:metadata:local_delegateaccount:paststart',
+            'pastend' => 'privacy:metadata:local_delegateaccount:pastend',
             'timemodified' => 'privacy:metadata:local_delegateaccount:timemodified',
             'usermodified' => 'privacy:metadata:local_delegateaccount:usermodified',
             'timerevoked' => 'privacy:metadata:local_delegateaccount:timerevoked',
@@ -222,6 +224,8 @@ class provider implements
                     'timeend' => (int) $record->timeend > 0 ? transform::datetime((int) $record->timeend) : null,
                     'timelastused' => (int) $record->timelastused > 0 ?
                         transform::datetime((int) $record->timelastused) : null,
+                    'paststart' => (int) $record->paststart > 0 ? transform::datetime((int) $record->paststart) : null,
+                    'pastend' => (int) $record->pastend > 0 ? transform::datetime((int) $record->pastend) : null,
                     'timemodified' => transform::datetime((int) $record->timemodified),
                     'timerevoked' => (int) $record->timerevoked > 0 ?
                         transform::datetime((int) $record->timerevoked) : null,

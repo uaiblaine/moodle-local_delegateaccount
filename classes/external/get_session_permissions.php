@@ -20,6 +20,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_delegateaccount\manager;
 use local_delegateaccount\permission;
 use local_delegateaccount\session_capabilities;
 
@@ -79,7 +80,7 @@ final class get_session_permissions extends list_service {
                 MUST_EXIST
             );
             // A revoked delegation keeps its overrides as they were: it is read, never edited.
-            $open = (int)$delegation->activekey === 0 && (int)$delegation->timerevoked === 0;
+            $open = manager::is_open($delegation);
         }
 
         $capabilities = [];

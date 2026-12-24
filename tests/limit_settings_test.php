@@ -98,4 +98,31 @@ final class limit_settings_test extends \advanced_testcase {
         set_config('maximumdurationdays', -3, 'local_delegateaccount');
         $this->assertNull(manager::get_period_error($now, $now + 2 * DAYSECS));
     }
+
+    /**
+     * The maximum duration is counted in days as the calendar has them, and never in fewer than 24 hours each: the change of
+     * the clocks makes the allowed days an hour longer in autumn and does not make them shorter in spring.
+     */
+    public function test_the_maximum_duration_crosses_the_change_of_the_clocks(): void {
+        $this->resetAfterTest();
+        $this->setUser($this->getDataGenerator()->create_user(['timezone' => 'Europe/Madrid']));
+        set_config('allowopenended', 0, 'local_delegateaccount');
+        set_config('maximumdurationdays', 30, 'local_delegateaccount');
+        $time = fn(string $date): int => (new \DateTimeImmutable($date, new \DateTimeZone('Europe/Madrid')))->getTimestamp();
+
+        $autumn = $time('2026-10-01 10:00');
+        $end = $time('2026-10-31 10:00');
+        $this->assertSame(30 * DAYSECS + HOURSECS, $end - $autumn);
+        $this->assertNull(manager::get_period_error($autumn, $end));
+        $this->assertNotNull(manager::get_period_error($autumn, $end + MINSECS));
+
+        $spring = $time('2027-03-15 10:00');
+        $this->assertSame(30 * DAYSECS - HOURSECS, $time('2027-04-14 10:00') - $spring);
+        $this->assertNull(manager::get_period_error($spring, $spring + 30 * DAYSECS));
+        $this->assertNotNull(manager::get_period_error($spring, $spring + 30 * DAYSECS + MINSECS));
+
+        // A maximum longer than any time a delegation can hold is no limit, and no error.
+        set_config('maximumdurationdays', PHP_INT_MAX, 'local_delegateaccount');
+        $this->assertNull(manager::get_period_error($autumn, manager::MAX_TIME));
+    }
 }

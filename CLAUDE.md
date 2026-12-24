@@ -13,7 +13,7 @@ Plugin context: a Moodle **local** plugin ("Delegate account") that lets chosen 
 accounts through core's **Log in as**, only while an administrator-created, time-bound delegation is
 active, and re-checks that delegation on every page of the delegated session. It owns three tables,
 `local_delegateaccount` (the delegations: authorised user, delegated account, start, end, revocation,
-who did each and the last use), `local_delegateaccount_caps` (capability overrides applied to delegated
+who did each, the last use and, once edited, the span of the earlier periods), `local_delegateaccount_caps` (capability overrides applied to delegated
 sessions, global or per delegation) and `local_delegateaccount_sess` (the open delegated sessions, ended on
 revocation and on uninstall), one MUC application cache (`overrides`), message providers for the
 notifications, events for every change and 18 external functions. No dependency on
@@ -122,6 +122,12 @@ tours/                           user tours imported on install and upgrade (lib
 - Access is decided on the delegation row and `$USER->realuser`, on every page, not only when the
   session starts: a check added to one door must be added to the per-page re-check in
   `classes/hook/after_config.php` too.
+- A delegated session keeps nothing for the person after it: a capability whose effect lasts goes to
+  `session_capabilities::ALWAYS_PROHIBITED`; enrolling stays the account's ordinary work, and only the real person is
+  refused (`require_not_real_person()`, asked by the enrolment hooks and `observer::user_enrolled()`).
+- `timestart` and `timeend` are overwritten by an edit. What the delegation did is bounded by
+  `manager::get_activity_period()`, and every writer of the dates calls `keep_past_period()` first.
+- "Can be edited or revoked" is `manager::is_open()`, never the status: a renewed delegation is expired and closed.
 - What protects (revoking on deletion) asks `environment::has_tables()`, never `ready()` or
   `installed()`: those are false during an upgrade, and the delegation would stay open.
 

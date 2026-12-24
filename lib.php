@@ -195,3 +195,14 @@ function local_delegateaccount_override_webservice_execution($function, $params)
 
     return false;
 }
+
+/**
+ * Applies the overrides of a delegated session again once core has let the account into a course.
+ *
+ * Inside require_login() core may give the account the guest role of a course with guest access: it writes the role into the
+ * access data of the session with no event, so a Prevent, which is set on each role the account has, would miss it until the
+ * next request. Core calls this at the end of require_login(), and so for validate_context() of a course or an activity too.
+ */
+function local_delegateaccount_after_require_login() {
+    \local_delegateaccount\session_capabilities::refresh();
+}

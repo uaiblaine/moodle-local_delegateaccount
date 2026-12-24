@@ -393,4 +393,47 @@ final class listing_test extends \advanced_testcase {
         $hidden = $order();
         $this->assertLessThan(array_search($bruno, $hidden), array_search($alice, $hidden));
     }
+
+    /**
+     * An expired delegation that was renewed is history: its row offers no action, and its page neither. One that nobody
+     * renewed is still current, so its period can be edited and it can be revoked.
+     */
+    public function test_a_renewed_delegation_offers_no_action(): void {
+        global $CFG, $DB, $OUTPUT, $PAGE, $SITE;
+
+        $real = (int)$this->authorised[0]->id;
+        $target = (int)$this->accounts[2]->id;
+        $id = $this->delegations[manager::STATUS_EXPIRED];
+        $row = function () use ($id, $real): array {
+            $_POST['sesskey'] = sesskey();
+            $response = \core_external\external_api::call_external_function('local_delegateaccount_get_delegation_list', [
+                'filters' => ['realuserid' => $real, 'status' => manager::STATUS_EXPIRED, 'search' => ''],
+            ]);
+            $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
+            return array_column($response['data']['rows'], null, 'id')[$id];
+        };
+        $actions = fn(array $row): array => array_intersect_key($row, array_flip(['canupdate', 'canrevoke', 'selectable']));
+
+        // Control: expired and not renewed.
+        $this->assertSame(['canupdate' => true, 'canrevoke' => true, 'selectable' => true], $actions($row()));
+
+        manager::create_delegations([$real], [$target], ['notificationmode' => 'never']);
+        $this->assertNotSame($id, manager::get_current_delegation_id($real, $target));
+        $renewed = $row();
+        $this->assertSame(manager::STATUS_EXPIRED, $renewed['status']);
+        $this->assertSame(['canupdate' => false, 'canrevoke' => false, 'selectable' => false], $actions($renewed));
+
+        $_GET = ['realuserid' => $real, 'delegationid' => $id];
+        ob_start();
+        try {
+            (static function () use ($CFG, $DB, $OUTPUT, $PAGE, $SITE): void {
+                require($CFG->dirroot . '/local/delegateaccount/pages/delegation.php');
+            })();
+        } finally {
+            $html = html_entity_decode(ob_get_clean(), ENT_QUOTES);
+            $_GET = [];
+        }
+        $this->assertStringContainsString('"canupdate":false', $html);
+        $this->assertStringContainsString('"canrevoke":false', $html);
+    }
 }

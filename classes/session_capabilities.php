@@ -65,18 +65,29 @@ final class session_capabilities {
      *
      * Each one sets or reveals a way to log in, or gives rights that outlive the session: a password, the email address a
      * password reset is sent to, the authentication method, a second factor, a linked login, a web service or API token, a new
-     * account, accounts uploaded with known passwords or created by a restore, cohort membership or a meta link that enrols
-     * the real account in courses, policies accepted on behalf of a person (the real one included), a role given or redefined
-     * (the person's own real account among the ones it reaches), the site's configuration (this plugin's settings included),
-     * another Log in as, and this plugin's own management. What the person did with them would outlive the delegation and
-     * let them in, or keep their rights, once it is revoked or expired, so an Allow cannot lift them.
+     * account, accounts uploaded with known passwords or created by a restore, the address the notifications of a person are
+     * mailed to, cohort membership or a meta link that enrols the real account in courses, the enrolment methods that let it
+     * in later (self enrolment, cohort sync, guest access, a published LTI tool), policies accepted on behalf of a person (the
+     * real one included), a request to delete personal data filed in the name of the account's owner, a role given or
+     * redefined (the person's own real account among the ones it reaches), the site's configuration (this plugin's settings
+     * included), another Log in as, and this plugin's own management. What the person did with them would outlive the
+     * delegation and let them in, or keep their rights, once it is revoked or expired, so an Allow cannot lift them.
+     * Enrolling people is the account's ordinary work and is not listed: only the real person is refused, by
+     * {@see require_not_real_person()}. Editing enrolments is listed (enrol/manual:manage, enrol/self:manage) because core's
+     * bulk form writes them without the hook that refusal needs.
      * Core refuses some of these under "Log in as" on its own pages (the password page, linked logins); they are listed too,
      * so the rule does not depend on every route remembering it. Keys that core gives without a capability (the calendar
      * export and RSS tokens) cannot be held back here.
      */
     public const ALWAYS_PROHIBITED = [
         'auth/oauth2:managelinkedlogins',
+        'enrol/cohort:config',
+        'enrol/guest:config',
+        'enrol/lti:config',
+        'enrol/manual:manage',
         'enrol/meta:config',
+        'enrol/self:config',
+        'enrol/self:manage',
         'local/delegateaccount:create',
         'local/delegateaccount:manage',
         'local/delegateaccount:managepermissions',
@@ -97,6 +108,8 @@ final class session_capabilities {
         'moodle/site:uploadusers',
         'moodle/user:changeownpassword',
         'moodle/user:create',
+        'moodle/user:editmessageprofile',
+        'moodle/user:editownmessageprofile',
         'moodle/user:editownprofile',
         'moodle/user:editprofile',
         'moodle/user:loginas',
@@ -104,6 +117,9 @@ final class session_capabilities {
         'moodle/webservice:createmobiletoken',
         'moodle/webservice:createtoken',
         'moodle/webservice:managealltokens',
+        'tool/dataprivacy:makedatadeletionrequestsforchildren',
+        'tool/dataprivacy:requestdelete',
+        'tool/dataprivacy:requestdeleteforotheruser',
         'tool/mfa:mfaaccess',
         'tool/policy:acceptbehalf',
     ];
@@ -449,6 +465,29 @@ final class session_capabilities {
         global $USER;
 
         return !empty($USER->local_delegateaccount_delegated) && \core\session\manager::is_loggedinas();
+    }
+
+    /**
+     * Whether a user is the person behind the current delegated session. Outside one, nobody is.
+     *
+     * @param int $userid User identifier.
+     * @return bool
+     */
+    public static function is_real_person(int $userid): bool {
+        return self::is_delegated_session() && $userid === (int)\core\session\manager::get_realuser()->id;
+    }
+
+    /**
+     * Refuses to give the person behind the current delegated session an enrolment, new or changed: it would let them into the
+     * course from their own account after the delegation ends.
+     *
+     * @param int $userid User whose enrolment is written.
+     * @throws \moodle_exception error_ownenrolment when the user is that person.
+     */
+    public static function require_not_real_person(int $userid): void {
+        if (self::is_real_person($userid)) {
+            throw new \moodle_exception('error_ownenrolment', 'local_delegateaccount');
+        }
     }
 
     /**

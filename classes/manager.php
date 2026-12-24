@@ -591,29 +591,8 @@ class manager {
         $locks = self::lock_people(array_merge($realuserids, $delegateduserids));
         try {
             self::validate_users($realuserids, $delegateduserids);
-            // A current delegation that has expired is kept as history and renewed: a new one takes its place, with its
-            // overrides (session_capabilities::carry_over()). Any other current delegation is left as it is.
-            $expired = self::get_expired_delegation_ids($realuserids, $delegateduserids, $now);
-            $existingmap = array_diff_key(self::get_current_delegation_ids($realuserids, $delegateduserids), $expired);
-
-            $candidates = [];
-            $newcounts = [];
-            foreach ($realuserids as $realid) {
-                foreach ($delegateduserids as $delid) {
-                    if ($realid === $delid || isset($existingmap[$realid . ':' . $delid])) {
-                        continue;
-                    }
-
-                    $candidates[] = (object) [
-                        'realuserid' => $realid,
-                        'delegateduserid' => $delid,
-                        'renews' => $expired[$realid . ':' . $delid] ?? 0,
-                    ];
-                    $newcounts[$realid] = ($newcounts[$realid] ?? 0) + 1;
-                }
-            }
-
-            self::validate_delegation_limit($newcounts);
+            $candidates = self::get_new_pairs($realuserids, $delegateduserids, $now);
+            self::validate_delegation_limit(array_count_values(array_column($candidates, 'realuserid')));
 
             $transaction = $DB->start_delegated_transaction();
             $renewed = [];
@@ -665,6 +644,59 @@ class manager {
         }
 
         return array_map(fn(\stdClass $delegation): int => (int)$delegation->id, $createddelegations);
+    }
+
+    /**
+     * The delegations a request would create: every pair but a person with themselves and the ones already in force.
+     *
+     * A current delegation that has expired is kept as history and renewed: a new one takes its place, with its overrides
+     * (session_capabilities::carry_over()). Any other current delegation is left as it is.
+     *
+     * @param int[] $realuserids Authorised user identifiers, without duplicates.
+     * @param int[] $delegateduserids Target account identifiers, without duplicates.
+     * @param int $now Current time.
+     * @return \stdClass[] realuserid, delegateduserid and renews: the expired delegation the new one replaces, or zero.
+     */
+    private static function get_new_pairs(array $realuserids, array $delegateduserids, int $now): array {
+        $expired = self::get_expired_delegation_ids($realuserids, $delegateduserids, $now);
+        $existingmap = array_diff_key(self::get_current_delegation_ids($realuserids, $delegateduserids), $expired);
+
+        $pairs = [];
+        foreach ($realuserids as $realid) {
+            foreach ($delegateduserids as $delid) {
+                if ($realid === $delid || isset($existingmap[$realid . ':' . $delid])) {
+                    continue;
+                }
+
+                $pairs[] = (object) [
+                    'realuserid' => $realid,
+                    'delegateduserid' => $delid,
+                    'renews' => $expired[$realid . ':' . $delid] ?? 0,
+                ];
+            }
+        }
+
+        return $pairs;
+    }
+
+    /**
+     * Why the limit of accounts per person refuses a request to create delegations, or null.
+     *
+     * Counts the delegations create_delegation_pairs() would create, which checks again under its locks. The caller bounds
+     * the number of pairs first, with get_bulk_operation_error().
+     *
+     * @param array $realuserids Authorised user identifiers.
+     * @param array $delegateduserids Target account identifiers.
+     * @return string|null Localised error, or null when the request fits.
+     */
+    public static function get_creation_limit_error(array $realuserids, array $delegateduserids): ?string {
+        $pairs = self::get_new_pairs(
+            array_values(array_unique(array_map('intval', $realuserids))),
+            array_values(array_unique(array_map('intval', $delegateduserids))),
+            time()
+        );
+
+        return self::get_delegation_limit_error(array_count_values(array_column($pairs, 'realuserid')));
     }
 
     /**
@@ -919,6 +951,7 @@ class manager {
             }
             self::validate_update([$record], $timeend);
 
+            self::keep_past_period($record, time());
             $record->timestart = $timestart;
             $record->timeend = $timeend;
             $record->notificationmode = $notificationmode;
@@ -990,6 +1023,7 @@ class manager {
             $transaction = $DB->start_delegated_transaction();
             $notinuse = [];
             foreach ($records as $record) {
+                self::keep_past_period($record, $now);
                 $record->timestart = $timestart;
                 $record->timeend = $timeend;
                 $record->notificationmode = $notificationmode;
@@ -1011,6 +1045,38 @@ class manager {
         }
 
         return count($records);
+    }
+
+    /**
+     * Keeps, in a record whose period is about to change, when the account could be opened under the periods it has had.
+     *
+     * The dates are overwritten, and the activity report still has to find what was done under the old ones. A period that has
+     * not begun let nobody in, so it leaves nothing behind.
+     *
+     * @param \stdClass $record Delegation record read under the lock, with the dates it has now.
+     * @param int $now Time of the change.
+     */
+    private static function keep_past_period(\stdClass $record, int $now): void {
+        $timestart = (int)$record->timestart;
+        if ($timestart >= $now) {
+            return;
+        }
+        $timeend = (int)$record->timeend;
+        $paststart = (int)$record->paststart;
+        $record->paststart = $paststart > 0 ? min($paststart, $timestart) : $timestart;
+        $record->pastend = max((int)$record->pastend, $timeend > 0 ? min($timeend, $now) : $now);
+    }
+
+    /**
+     * Whether a delegation is still the one in force between its two people, so that it can be edited and revoked.
+     *
+     * One that expired is, until it is created again: the new delegation takes its place and it stays, as history, expired.
+     *
+     * @param \stdClass $delegation Delegation database record.
+     * @return bool
+     */
+    public static function is_open(\stdClass $delegation): bool {
+        return (int)$delegation->activekey === 0 && (int)$delegation->timerevoked === 0;
     }
 
     /**
@@ -1045,7 +1111,7 @@ class manager {
      *
      * A configured end date and a later logical revocation can both exist on a
      * historical record. The earlier positive timestamp is the true access
-     * boundary used by activity reports.
+     * boundary of the current period; activity reports read get_activity_period().
      *
      * @param \stdClass $delegation Delegation database record.
      * @return int Effective end timestamp, or zero for continuing access.
@@ -1057,6 +1123,24 @@ class manager {
         ]);
 
         return empty($ends) ? 0 : min($ends);
+    }
+
+    /**
+     * Returns the period an activity report covers: the current one, widened to the ones the delegation had before an edit.
+     *
+     * @param \stdClass $delegation Delegation database record.
+     * @return int[] Start, and effective end or zero for continuing access.
+     */
+    public static function get_activity_period(\stdClass $delegation): array {
+        $timestart = (int)$delegation->timestart;
+        $timeend = self::get_delegation_access_end($delegation);
+        $paststart = (int)$delegation->paststart;
+        if ($paststart > 0) {
+            $timestart = min($timestart, $paststart);
+            $timeend = $timeend > 0 ? max($timeend, (int)$delegation->pastend) : 0;
+        }
+
+        return [$timestart, $timeend];
     }
 
     /**
@@ -1403,7 +1487,7 @@ class manager {
     }
 
     /**
-     * Builds the log selector for everything done through one delegation period.
+     * Builds the log selector for everything done through one delegation, whatever periods it has had.
      *
      * Anonymous events are left out unless the current user may view them, as in Moodle's log report.
      *
@@ -1411,6 +1495,7 @@ class manager {
      * @return array The selector and its named parameters.
      */
     public static function get_delegation_log_selector(\stdClass $delegation): array {
+        [$timestart, $accessend] = self::get_activity_period($delegation);
         $where = [
             'userid = :delegateduserid',
             'realuserid = :realuserid',
@@ -1419,9 +1504,8 @@ class manager {
         $params = [
             'delegateduserid' => (int)$delegation->delegateduserid,
             'realuserid' => (int)$delegation->realuserid,
-            'delegationstart' => (int)$delegation->timestart,
+            'delegationstart' => $timestart,
         ];
-        $accessend = self::get_delegation_access_end($delegation);
         if ($accessend > 0) {
             $where[] = 'timecreated < :delegationend';
             $params['delegationend'] = $accessend;
@@ -1434,7 +1518,7 @@ class manager {
     }
 
     /**
-     * Returns one stable page of activity attributed to a delegation period.
+     * Returns one stable page of activity attributed to a delegation.
      *
      * @param int $delegationid Delegation identifier.
      * @param int $page Zero-based page number.
@@ -1533,11 +1617,29 @@ class manager {
         $maximumdurationdays = self::get_config_bool('allowopenended', true)
             ? 0
             : self::get_config_int('maximumdurationdays', 0);
-        if ($maximumdurationdays > 0 && $timeend > $timestart + ($maximumdurationdays * DAYSECS)) {
+        if ($maximumdurationdays > 0 && $timeend > self::get_latest_end($timestart, $maximumdurationdays)) {
             return ['error_maximumduration', $maximumdurationdays];
         }
 
         return null;
+    }
+
+    /**
+     * The latest end of a period of some days: the same time of day that many days later for the current user, or that many
+     * times 24 hours, whichever is later. They differ by the hour the clocks change, and each is what somebody means by days.
+     *
+     * @param int $timestart Unix timestamp when access starts.
+     * @param int $days Maximum number of days.
+     * @return int Unix timestamp.
+     */
+    private static function get_latest_end(int $timestart, int $days): int {
+        // No end is later than MAX_TIME, so more days than fit before it change nothing but the size of the numbers.
+        $days = min($days, intdiv(self::MAX_TIME, DAYSECS) + 1);
+        $calendar = (new \DateTimeImmutable('@' . $timestart))
+            ->setTimezone(\core_date::get_user_timezone_object())
+            ->modify("+{$days} days");
+
+        return max($timestart + $days * DAYSECS, $calendar->getTimestamp());
     }
 
     /**

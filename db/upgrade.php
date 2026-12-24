@@ -276,5 +276,22 @@ function xmldb_local_delegateaccount_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122103, 'local', 'delegateaccount');
     }
 
+    if ($oldversion < 2026122401) {
+        // The periods a delegation had before it was edited, which its activity report still covers. The dates an edit
+        // replaced until now are not known.
+        $table = new xmldb_table('local_delegateaccount');
+        $fields = [
+            new xmldb_field('paststart', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'timelastused'),
+            new xmldb_field('pastend', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'paststart'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026122401, 'local', 'delegateaccount');
+    }
+
     return true;
 }
