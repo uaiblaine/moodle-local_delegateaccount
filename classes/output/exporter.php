@@ -157,7 +157,7 @@ final class exporter {
         $real = deleted_user::export($realperson);
         $delegated = deleted_user::export(listing::user_from_row($row, 'delegated'));
         $status = manager::get_delegation_status($row);
-        $open = $status !== manager::STATUS_REVOKED;
+        $open = manager::is_open($row);
         $end = manager::get_delegation_display_end($row);
         $lastaccess = (int)$row->timelastused;
         $params = ['realuserid' => (int)$row->realuserid, 'delegationid' => (int)$row->id];
@@ -261,7 +261,7 @@ final class exporter {
             'time' => userdate((int)$event->timecreated, get_string('strftimedatetimeaccurate', 'core_langconfig')),
             'eventname' => $restored ? $restored->get_name() : (string)$event->eventname,
             'eventurl' => $url ? $url->out(false) : '',
-            'description' => $restored ? $restored->get_description() : '',
+            'description' => $restored ? self::event_description($restored) : '',
             'component' => $componentname,
             'contextname' => $context['name'],
             'contexturl' => $context['url'],
@@ -269,6 +269,23 @@ final class exporter {
             'ip' => (string)($event->ip ?? ''),
             'origin' => (string)($event->origin ?? ''),
         ];
+    }
+
+    /**
+     * The description of an event, as plain text: whole, a `<` in it included, and escaped by whoever prints it.
+     *
+     * Core writes descriptions as text, with what people typed in them, but the antivirus events format theirs as HTML.
+     *
+     * @param \core\event\base $event Event.
+     * @return string The description.
+     */
+    private static function event_description(\core\event\base $event): string {
+        $description = (string)$event->get_description();
+
+        // The wrapper format_text() puts around the plain text it formats.
+        return str_starts_with($description, '<div class="text_to_html">')
+            ? trim(html_to_text($description, 0, false))
+            : $description;
     }
 
     /**
@@ -292,7 +309,7 @@ final class exporter {
      * @param string $text The text.
      * @return string The text, with multi-language spans resolved and any tag taken out.
      */
-    private static function text(string $text): string {
+    public static function text(string $text): string {
         return format_string($text, true, ['context' => \context_system::instance(), 'escape' => false]);
     }
 

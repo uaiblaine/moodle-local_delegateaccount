@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/delegateaccount/db" VERSION="2026122103" COMMENT="XMLDB file for local_delegateaccount"
+<XMLDB PATH="local/delegateaccount/db" VERSION="2026122401" COMMENT="XMLDB file for local_delegateaccount"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -21,6 +21,8 @@
                 <FIELD NAME="notificationmode" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="always" SEQUENCE="false" COMMENT="Always or never: whether affected users are notified"/>
                 <FIELD NAME="timenotified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Timestamp when notification processing completed"/>
                 <FIELD NAME="timelastused" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Timestamp when the account was last used through the delegation, or zero for never"/>
+                <FIELD NAME="paststart" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Earliest start of the periods the delegation had before it was edited, or zero for none"/>
+                <FIELD NAME="pastend" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="When the last of those periods stopped letting the account be opened, or zero for none"/>
             </FIELDS>
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id" COMMENT="Primary key for local_delegateaccount"/>

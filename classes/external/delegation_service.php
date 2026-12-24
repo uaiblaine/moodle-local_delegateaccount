@@ -22,6 +22,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_delegateaccount\manager;
+use local_delegateaccount\output\exporter;
 use local_delegateaccount\permission;
 
 /**
@@ -166,9 +167,9 @@ abstract class delegation_service extends external_api {
             'delegations' => array_map(static fn(\stdClass $delegation): array => [
                 'id' => (int)$delegation->id,
                 'realuserid' => (int)$delegation->realuserid,
-                'realuserfullname' => $delegation->realuserfullname,
+                'realuserfullname' => exporter::text($delegation->realuserfullname),
                 'delegateduserid' => (int)$delegation->delegateduserid,
-                'delegateduserfullname' => $delegation->delegateduserfullname,
+                'delegateduserfullname' => exporter::text($delegation->delegateduserfullname),
                 'status' => $delegation->status,
                 'timestart' => (int)$delegation->timestart,
                 'timeend' => (int)$delegation->timeend,

@@ -61,7 +61,7 @@ $PAGE->navbar->add(deleted_user::name($realuser), new moodle_url('/local/delegat
 $PAGE->navbar->add($label, $url);
 
 $status = manager::get_delegation_status($delegation);
-$open = $status !== manager::STATUS_REVOKED;
+$open = manager::is_open($delegation);
 $displayend = manager::get_delegation_display_end($delegation);
 $lastaccess = (int)$delegation->timelastused;
 $statuslabel = match ($status) {

@@ -40,6 +40,17 @@ $callbacks = [
         'callback' => [\local_delegateaccount\hook\before_top_of_body::class, 'execute'],
     ],
     [
+        'hook' => \core_enrol\hook\after_user_enrolled::class,
+        'callback' => [\local_delegateaccount\hook\after_user_enrolled::class, 'execute'],
+        // Before the other plugins, so that none of them acts on an enrolment that was taken back.
+        'priority' => 1000,
+    ],
+    [
+        'hook' => \core_enrol\hook\before_user_enrolment_updated::class,
+        'callback' => [\local_delegateaccount\hook\before_user_enrolment_updated::class, 'execute'],
+        'priority' => 1000,
+    ],
+    [
         'hook' => \core_user\hook\before_user_deleted::class,
         'callback' => [\local_delegateaccount\hook\before_user_deleted::class, 'execute'],
     ],

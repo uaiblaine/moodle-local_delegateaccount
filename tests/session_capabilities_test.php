@@ -462,6 +462,124 @@ final class session_capabilities_test extends \advanced_testcase {
     }
 
     /**
+     * The address the notifications of the account go to is not changed from the session: they would keep going there after
+     * the delegation. The owner of the account changes it.
+     */
+    public function test_the_notification_address_of_the_account_is_not_changed(): void {
+        global $CFG;
+
+        [$target] = $this->open_session();
+        $CFG->messagingallowemailoverride = 1;
+        $change = function () use ($target): array {
+            $_POST['sesskey'] = sesskey();
+            return \core_external\external_api::call_external_function('core_message_message_processor_config_form', [
+                'userid' => (int)$target->id,
+                'name' => 'email',
+                'formvalues' => [['name' => 'email_email', 'value' => 'outside@example.com']],
+            ]);
+        };
+        $address = fn(): ?string => get_user_preferences('message_processor_email_email', null, (int)$target->id);
+
+        $response = $change();
+        $this->assertTrue($response['error']);
+        $this->assertSame('nopermissions', $response['exception']->errorcode);
+        $this->assertNull($address());
+
+        // Control: the account's own session.
+        $this->setUser($target);
+        accesslib_clear_all_caches_for_unit_testing();
+        $response = $change();
+        $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
+        $this->assertSame('outside@example.com', $address());
+    }
+
+    /**
+     * Nor is the address of another person's notifications, where the account may edit it, as a manager's may.
+     */
+    public function test_the_notification_address_of_another_person_is_not_changed(): void {
+        global $CFG;
+
+        [$target] = $this->open_session();
+        $CFG->messagingallowemailoverride = 1;
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('moodle/user:editmessageprofile', CAP_ALLOW, $roleid, \context_system::instance()->id);
+        role_assign($roleid, $target->id, \context_system::instance()->id);
+        $other = $this->getDataGenerator()->create_user();
+        $change = function () use ($other): array {
+            $_POST['sesskey'] = sesskey();
+            return \core_external\external_api::call_external_function('core_message_message_processor_config_form', [
+                'userid' => (int)$other->id,
+                'name' => 'email',
+                'formvalues' => [['name' => 'email_email', 'value' => 'outside@example.com']],
+            ]);
+        };
+        $address = fn(): ?string => get_user_preferences('message_processor_email_email', null, (int)$other->id);
+
+        $response = $change();
+        $this->assertTrue($response['error']);
+        $this->assertSame('nopermissions', $response['exception']->errorcode);
+        $this->assertNull($address());
+
+        // Control: the account's own session.
+        $this->setUser($target);
+        accesslib_clear_all_caches_for_unit_testing();
+        $response = $change();
+        $this->assertFalse($response['error'], json_encode($response['exception'] ?? null));
+        $this->assertSame('outside@example.com', $address());
+    }
+
+    /**
+     * A session files no request to delete personal data in the name of the account's owner, about them, a child of theirs or
+     * anyone else; the owner does.
+     */
+    public function test_no_deletion_of_personal_data_is_requested_in_the_name_of_the_owner(): void {
+        [$target] = $this->open_session();
+        $this->assertFalse(\tool_dataprivacy\api::can_create_data_deletion_request_for_self());
+        // The two a role gives: about anyone else, and about a child.
+        $system = \context_system::instance();
+        $roleid = $this->getDataGenerator()->create_role();
+        $same = $this->getDataGenerator()->create_user();
+        foreach (['requestdeleteforotheruser', 'makedatadeletionrequestsforchildren'] as $name) {
+            assign_capability('tool/dataprivacy:' . $name, CAP_ALLOW, $roleid, $system->id);
+            role_assign($roleid, $target->id, $system->id);
+            role_assign($roleid, $same->id, $system->id);
+            $this->assertTrue(has_capability('tool/dataprivacy:' . $name, $system, $same), $name);
+            $this->assertFalse(has_capability('tool/dataprivacy:' . $name, $system), $name);
+        }
+
+        // Control: the account's own session.
+        $this->setUser($target);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertTrue(\tool_dataprivacy\api::can_create_data_deletion_request_for_self());
+    }
+
+    /**
+     * Prevent also reaches the guest role core gives the account inside require_login(), in the request that gives it: the
+     * first page of a course with guest access is as restricted as the next one.
+     */
+    public function test_prevent_reaches_the_guest_role_given_by_require_login(): void {
+        global $CFG, $DB, $USER;
+
+        $course = $this->getDataGenerator()->create_course();
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_ENABLED, ['courseid' => $course->id, 'enrol' => 'guest']);
+        $context = \context_course::instance($course->id);
+
+        $this->open_session(['mod/resource:view' => CAP_PREVENT]);
+        $this->assertArrayNotHasKey($context->path, $USER->access['ra']);
+        require_login($course, false, null, false, true);
+        // Core gave the guest role: what it allows and nobody prevents is allowed.
+        $this->assertArrayHasKey($course->id, $USER->enrol['tempguest']);
+        $this->assertTrue(has_capability('mod/page:view', $context));
+        $this->assertFalse(has_capability('mod/resource:view', $context));
+
+        // Control: without the override the same visit allows it, through the guest role.
+        $this->open_session();
+        require_login($course, false, null, false, true);
+        $this->assertTrue(has_capability('mod/resource:view', $context));
+        $this->assertArrayHasKey((int)$CFG->guestroleid, $USER->access['ra'][$context->path]);
+    }
+
+    /**
      * Applying again on the next request starts from the roles of the account, so a removed override is gone.
      */
     public function test_apply_restores_between_requests(): void {

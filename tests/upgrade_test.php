@@ -135,4 +135,32 @@ final class upgrade_test extends \advanced_testcase {
         $this->assertSame(0, $lastused('unused'));
         $this->assertSame(5, $lastused('known'));
     }
+
+    /**
+     * A delegation from before the columns of the earlier periods existed gets them empty, and its next change fills them.
+     */
+    public function test_the_columns_of_the_earlier_periods_are_added(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $target = $this->getDataGenerator()->create_user();
+        $delegation = $this->getDataGenerator()->get_plugin_generator('local_delegateaccount')->create_delegation([
+            'realuserid' => get_admin()->id,
+            'delegateduserid' => $target->id,
+        ]);
+        $table = new \xmldb_table('local_delegateaccount');
+        foreach (['paststart', 'pastend'] as $name) {
+            $DB->get_manager()->drop_field($table, new \xmldb_field($name));
+        }
+        $this->assertArrayNotHasKey('paststart', $DB->get_columns('local_delegateaccount'));
+
+        $this->upgrade();
+
+        $record = $DB->get_record('local_delegateaccount', ['id' => $delegation->id], '*', MUST_EXIST);
+        $this->assertSame([0, 0], [(int)$record->paststart, (int)$record->pastend]);
+        manager::update_delegation((int)$record->id, time() + DAYSECS, 0, manager::NOTIFICATION_NEVER);
+        $record = $DB->get_record('local_delegateaccount', ['id' => $delegation->id], '*', MUST_EXIST);
+        $this->assertSame((int)$delegation->timestart, (int)$record->paststart);
+    }
 }

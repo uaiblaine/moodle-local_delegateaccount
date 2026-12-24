@@ -92,6 +92,35 @@ final class user_search_test extends \advanced_testcase {
     }
 
     /**
+     * A name core did not clean (written by an import) does not fail the services that return names: it comes as plain text.
+     */
+    public function test_a_name_with_an_angle_bracket_does_not_fail_the_services(): void {
+        global $DB;
+
+        foreach ([$this->realuser, $this->target, $this->candidate] as $user) {
+            $DB->set_field('user', 'lastname', 'Silva <b', ['id' => $user->id]);
+        }
+        $names = fn(string $name, array $args): array => array_column($this->call($name, $args)['data'] ?? [], 'name', 'id');
+
+        $options = $names('local_delegateaccount_get_authorised_user_options', ['query' => 'Ada']);
+        $this->assertSame([(int)$this->realuser->id => 'Ada Silva'], array_map('trim', $options));
+        $options = $names('local_delegateaccount_get_delegated_account_options', ['query' => 'Cid']);
+        $this->assertSame([(int)$this->candidate->id => 'Cid Silva'], array_map('trim', $options));
+
+        $calls = [
+            'local_delegateaccount_get_delegations' => [],
+            'local_delegateaccount_get_user_delegations' => ['realuserid' => (int)$this->realuser->id],
+        ];
+        foreach ($calls as $name => $args) {
+            $response = $this->call($name, $args);
+            $this->assertFalse($response['error'], $name);
+            $this->assertCount(1, $response['data']['delegations'], $name);
+            $this->assertSame('Ada Silva', trim($response['data']['delegations'][0]['realuserfullname']), $name);
+            $this->assertSame('Bea Silva', trim($response['data']['delegations'][0]['delegateduserfullname']), $name);
+        }
+    }
+
+    /**
      * The accounts the delegated account options service finds.
      *
      * @param string $query Search.

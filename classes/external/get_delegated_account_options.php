@@ -22,6 +22,7 @@ use core_external\external_value;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use local_delegateaccount\manager;
+use local_delegateaccount\output\exporter;
 use local_delegateaccount\permission;
 
 /**
@@ -73,7 +74,7 @@ class get_delegated_account_options extends external_api {
         foreach ($options as $id => $fullname) {
             $results[] = [
                 'id' => (int)$id,
-                'name' => $fullname,
+                'name' => exporter::text($fullname),
             ];
         }
 

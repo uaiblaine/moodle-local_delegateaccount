@@ -5,6 +5,31 @@ All notable changes to this plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- The person behind a delegated session can no longer enrol themselves in a course of the account, by any enrolment method, nor reactivate or extend an enrolment they already have: they kept that access after the delegation. The account still enrols and unenrols other people. A request that enrols several people stops, with a message, when it reaches the person themselves. An operation of Moodle that enrols people on its way is finished without the person: restoring a deleted course from the recycle bin, which also leaves out the roles they had in the course, and creating or moving a course in a category with the Category enrolments method.
+- More capabilities are always prohibited in a delegated session, because what they set would let the person in later: `enrol/self:config`, `enrol/cohort:config`, `enrol/guest:config`, `enrol/lti:config`, and `enrol/manual:manage` and `enrol/self:manage`, whose bulk form edits enrolments without the check above.
+- `moodle/course:enrolconfig` is always prohibited too: a course restore wrote the enrolment methods of the backup, such as an open self enrolment or a cohort sync, whatever the capabilities above say. A delegated session now restores a course without the methods of the backup and adds no enrolment method of any kind, manual enrolment and payment methods included.
+- `moodle/restore:userinfo` is always prohibited too: a restore queued from a session runs in the background, where the check above does not know the session, and enrolled the person when the backup held them. A delegated session now restores courses and activities without their people and user data, and does not download automated backups.
+- `moodle/user:editownmessageprofile` and `moodle/user:editmessageprofile` are always prohibited too: where the site lets people choose another address for their notifications, a session could send the account's to the person, for good. A session therefore changes no notification preference. An address saved before this version stays: on such a site, look for the user preference `message_processor_email_email` of the delegated accounts.
+- A delegated session files no request to delete personal data in the name of the account's owner (`tool/dataprivacy:requestdelete`, `tool/dataprivacy:requestdeleteforotheruser`, `tool/dataprivacy:makedatadeletionrequestsforchildren`).
+- A capability set to Prevent no longer works in the first request of a session into a course with guest access.
+
+### Fixed
+
+- Changing the period of a delegation, alone or with others, no longer takes out of its activity report what was done under the period it had before. Two new columns, `paststart` and `pastend`, keep it, and the Privacy API declares and exports them. Periods edited before this version are not recovered.
+- An event whose description holds markup or a `<` (a search, the error of a mail server, a file with a virus) no longer fails the whole page of the activity report. The field `description` of `local_delegateaccount_get_activity_list` is now `PARAM_RAW`: plain text that whoever prints it must escape.
+- An expired delegation that was created again no longer offers to be edited, revoked or selected, which always failed.
+- The form that creates delegations counts towards the limit per person only the ones it would create, as the web service does.
+- A period of exactly the maximum number of days is accepted when the clocks go back in it.
+- A name with a `<`, as an import can store it, no longer fails the services that list delegations and the pickers of people.
+
+### Upgrade
+
+- One step, 2026122401, adds the two columns. No setting changes.
+
 ## [1.3.7-m503+uai.1] - 2026-12-21
 
 Upstream 1.3.6 and 1.3.7 merged into the fork. The upstream sections below say what is new; this one says where the fork differs.

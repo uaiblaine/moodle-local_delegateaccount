@@ -127,8 +127,7 @@ final class assign_dynamic_form extends dynamic_form {
                         $errors['realuserids'] = $bulkerror;
                     }
                 } else {
-                    $newcounts = array_fill_keys($realuserids, count($delegateduserids));
-                    if ($limiterror = manager::get_delegation_limit_error($newcounts)) {
+                    if ($limiterror = manager::get_creation_limit_error($realuserids, $delegateduserids)) {
                         if (count($realuserids) === 1) {
                             $errors['delegateduserids'] = $limiterror;
                         } else {

@@ -140,7 +140,8 @@ final class get_activity_list extends list_service {
                 'time' => new external_value(PARAM_TEXT, 'When it happened.'),
                 'eventname' => new external_value(PARAM_TEXT, 'Name of the event.'),
                 'eventurl' => new external_value(PARAM_URL, 'Address of what the event is about, or empty.'),
-                'description' => new external_value(PARAM_TEXT, 'Description of the event.'),
+                // Any text, with what people typed in it: PARAM_TEXT would refuse the whole page over one `<`.
+                'description' => new external_value(PARAM_RAW, 'Description of the event, plain text to escape when printed.'),
                 'component' => new external_value(PARAM_TEXT, 'Name of the component.'),
                 'contextname' => new external_value(PARAM_TEXT, 'Where it happened.'),
                 'contexturl' => new external_value(PARAM_URL, 'Address of where it happened, or empty.'),

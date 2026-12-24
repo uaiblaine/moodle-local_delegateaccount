@@ -30,6 +30,16 @@ $observers = [
         'callback' => '\local_delegateaccount\observer::user_deleted',
         'internal' => false,
     ],
+    [
+        'eventname' => '\core\event\user_enrolment_created',
+        'callback' => '\local_delegateaccount\observer::user_enrolled',
+        'internal' => true,
+    ],
+    [
+        'eventname' => '\core\event\role_assigned',
+        'callback' => '\local_delegateaccount\observer::role_assigned',
+        'internal' => true,
+    ],
 ];
 
 // Core rebuilds the access data of the session, without the overrides of a delegated session, after these changes.

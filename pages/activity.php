@@ -58,8 +58,8 @@ $PAGE->navbar->add(
 );
 $PAGE->navbar->add(get_string('view_delegated_activity', 'local_delegateaccount'), $url);
 
-// The date fields only offer the days of the delegation.
-$accessend = manager::get_delegation_access_end($delegation);
+// The date fields only offer the days of the delegation, the ones before a change of its period included.
+[$timestart, $accessend] = manager::get_activity_period($delegation);
 $timezone = core_date::get_user_timezone_object();
 $day = fn(int $time): string => (new DateTimeImmutable('@' . $time))->setTimezone($timezone)->format('Y-m-d');
 
@@ -67,13 +67,13 @@ echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_delegateaccount/activity/page', [
     'subtitle' => get_string('activity_subtitle', 'local_delegateaccount', $names),
     'period' => get_string('activity_period', 'local_delegateaccount', (object)[
-        'timestart' => userdate((int)$delegation->timestart),
+        'timestart' => userdate($timestart),
         'timeend' => $accessend > 0 ? userdate($accessend) : get_string('delegation_no_end', 'local_delegateaccount'),
     ]),
     'delegateduser' => deleted_user::export($delegateduser) + ['size' => 50],
     'list' => page::activity_list([
         'delegationid' => $delegationid,
-        'mindate' => $day((int)$delegation->timestart),
+        'mindate' => $day($timestart),
         'maxdate' => $day($accessend > 0 ? min($accessend, time()) : time()),
     ]),
 ]);
