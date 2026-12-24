@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A period of exactly the maximum number of days is accepted when the clocks go back in it.
 - A name with a `<`, as an import can store it, no longer fails the services that list delegations and the pickers of people.
 
+- README: restoring over an existing course keeps its enrolment methods and people only when the backup is merged into it. When the restore deletes the contents of the course first they go too, unless **Keep current roles and enrolments** is set to Yes.
+
 ### Upgrade
 
 - One step, 2026122401, adds the two columns. No setting changes.
